@@ -1,4 +1,0 @@
-# Sample sheet photos are private data, stored via Git LFS
-specs/samples/*.jpeg filter=lfs diff=lfs merge=lfs -text
-specs/samples/*.jpg filter=lfs diff=lfs merge=lfs -text
-specs/samples/*.png filter=lfs diff=lfs merge=lfs -text

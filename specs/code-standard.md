@@ -99,7 +99,7 @@ E2E follows same red → green → refactor: E2E test for user flow written and 
 ## Test layout
 
 - Python: `agent/tests/` and `backend/tests/`, mirroring package structure. Fixtures in `tests/fixtures/`.
-- Golden set: `specs/samples/` for photos (Git LFS), expected outputs beside them as `<photo-name>.expected.json`.
+- Golden set: `specs/samples/` = local clone of private repo `farazyb/newspaper-router-samples` (gitignored here). Expected outputs beside photos as `<photo-name>.expected.json`.
 - Frontend: `*.spec.ts` next to code under test.
 - E2E: `e2e/tests/<flow>.spec.ts`, one file per user flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`.
 - Test names describe behaviour in project domain terms (see `GLOSSARY.md` once it exists). E.g. `test_letter_after_house_number_is_kept_separately`.

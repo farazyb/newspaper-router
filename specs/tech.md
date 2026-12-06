@@ -87,7 +87,7 @@ All runs in Docker containers on a **RunPod** pod.
 - Raw photos never sent to tracing; traces keep structured output only.
 - **Customer names masked** client-side before traces leave app (Langfuse SDK `mask_otel_spans`). Addresses + paper codes kept for debugging and datasets.
 - Photos deleted after day exported. Structured stops kept.
-- Sample sheets in `specs/samples/` are real data. Live only in **private** repo via Git LFS; repo must never go public.
+- Sample sheets are real data. Live only in separate **private** repo `farazyb/newspaper-router-samples`, cloned into `specs/samples/` (gitignored). Main repo may go public; samples repo never.
 - **Single-user access:** one secret access token (env var) required on every API call. Pod URL public, so API cannot stay open.
 - Secrets (OpenRouter key, access token, DB password) only in env vars, never in repo.
 
@@ -105,7 +105,7 @@ All runs in Docker containers on a **RunPod** pod.
 
 - **TDD**, strict red → green → refactor. Rules in `code-standard.md`.
 - **Unit tests** never call real LLM or PDOK. Agent depends on interfaces; tests swap in stubs (see `code-standard.md`). Backend + agent: `pytest`. Frontend: Angular test runner.
-- **Golden set:** sample sheet photos, each with hand-checked expected output (JSON). Photos stored in private repo via **Git LFS**.
+- **Golden set:** sample sheet photos, each with hand-checked expected output (JSON). Photos + expected outputs in private samples repo, plain git (files small, no LFS).
 - **Evals:** real model via OpenRouter reads golden set; output scored per field and per stop. Run automatically on every PR changing prompts, output schemas or model config. **Score below 98% fails PR.** Also runnable via local command.
 
 ## End-to-end tests (Playwright)
@@ -145,7 +145,7 @@ All runs in Docker containers on a **RunPod** pod.
 
 | Stage | Runs | Blocks |
 |---|---|---|
-| pre-commit | `ruff` (lint + format), `mypy`, ESLint, Prettier, `gitleaks`, large-file check | Lint/type/format errors. Committed secrets. Commits directly on `main`. Photos or other binaries outside `specs/samples/`; sample photos not in LFS. |
+| pre-commit | `ruff` (lint + format), `mypy`, ESLint, Prettier, `gitleaks`, large-file check | Lint/type/format errors. Committed secrets. Commits directly on `main`. Photos or other binaries committed (sample photos belong in private samples repo). |
 | pre-push | **All unit tests** (Python + Angular, stubbed, no real LLM calls), then **`@smoke` E2E tests** (Playwright, stub mode) | Any failing test. Pushes to `main`. |
 
 Hooks installed once per clone. Skipping with `--no-verify` not allowed.
@@ -155,7 +155,7 @@ Hooks installed once per clone. Skipping with `--no-verify` not allowed.
 | Workflow | Trigger | Does |
 |---|---|---|
 | `ci.yml` | Every PR + every push to `main` | `gitleaks`. Python: `ruff`, `mypy`, `pytest` (unit). Frontend: lint, test, production build. Docker image builds (not pushed). **E2E:** full Playwright suite in stub mode, report + traces uploaded as artifacts. |
-| `evals.yml` | PRs changing prompts, schemas or model config | Golden-set evals against real model. Fails below 98%. Needs `OPENROUTER_API_KEY` repo secret. |
+| `evals.yml` | PRs changing prompts, schemas or model config | Golden-set evals against real model. Fails below 98%. Needs `OPENROUTER_API_KEY` + `SAMPLES_REPO_TOKEN` (read-only token for samples repo) repo secrets. Fork PRs get no secrets, so no real-data evals there. |
 | `release.yml` | Push to `main` (after merge) | Build Docker images, push to **GHCR**, tagged with commit SHA. |
 | `deploy.yml` | **Manual only** ("Run workflow" in GitHub Actions) | Deploy chosen image tag to RunPod pod. Pressing button *is* the approval. |
 

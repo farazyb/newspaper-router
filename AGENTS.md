@@ -32,7 +32,7 @@ Writing style for files:
 | `specs/` | Project constitution: `mission.md`, `tech.md`, `roadmap.md`, `code-standard.md`, `brand.md`. |
 | `specs/standards/` | Per-tech best practices + owner's rules (e.g. `angular.md`). Index in `code-standard.md`. |
 | `specs/plans/` | One plan per feature, distilled from owner–agent discussion. Grilled, then approved before tests. See [Plans workflow](#plans-workflow). |
-| `specs/samples/` | Real sheet photos (golden set, Git LFS, private) + `*.expected.json`. |
+| `specs/samples/` | Gitignored. Clone of private repo `farazyb/newspaper-router-samples`: real sheet photos + checked expected outputs (golden set). Get it: `git clone https://github.com/farazyb/newspaper-router-samples specs/samples`. |
 | `docs/agents/` | Config for Matt Pocock engineering skills (issue tracker, triage labels, domain docs). |
 | `docs/adr/` | Architecture decision records. *Created when first decision recorded.* |
 | `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`. |
