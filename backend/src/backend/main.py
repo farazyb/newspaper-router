@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
 from agent.health import check_health
@@ -11,7 +12,9 @@ class Health(BaseModel):
     agent: str
 
 
-def create_app(check_agent: Callable[[], str] = check_health) -> FastAPI:
+def create_app(
+    check_agent: Callable[[], str] = check_health, frontend_dist: Path | None = None
+) -> FastAPI:
     """Create the API app; `check_agent` reports whether the agent runs."""
     app = FastAPI()
 
