@@ -6,3 +6,4 @@
 package-lock.json
 uv.lock
 .angular
+*.md

@@ -2,9 +2,7 @@
   "name": "backend",
   "$schema": "../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "implicitDependencies": [
-    "agent"
-  ],
+  "implicitDependencies": ["agent"],
   "sourceRoot": "backend/src",
   "targets": {
     "lint": {
