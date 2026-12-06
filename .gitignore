@@ -33,3 +33,5 @@ dist/
 # Playwright
 test-results/
 playwright-report/
+
+__screenshots__/
