@@ -35,6 +35,7 @@ Writing style for files:
 | `specs/samples/` | Gitignored. Clone of private repo `farazyb/newspaper-router-samples`: real sheet photos + checked expected outputs (golden set). Get it: `git clone https://github.com/farazyb/newspaper-router-samples specs/samples`. |
 | `docs/agents/` | Config for Matt Pocock engineering skills (issue tracker, triage labels, domain docs). |
 | `docs/adr/` | Architecture decision records. **Local only**: gitignored, never pushed. *Created when first decision recorded.* |
+| `.sandcastle/` | Sandcastle: runs agents on `ready-for-agent` issues in Docker sandboxes, opens PRs into `develop`. **Local only**: gitignored, never pushed; own `package.json`. Run from `develop`: `npx tsx .sandcastle/main.mts`. Tokens in `.sandcastle/.env`. |
 | `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`. |
 | `.github/workflows/` | CI/CD: `ci.yml`, `release.yml`, `deploy.yml`. *Created in Phase 0.* |
 
