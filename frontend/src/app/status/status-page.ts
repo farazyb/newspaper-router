@@ -20,9 +20,9 @@ export class StatusPage {
   private readonly health = toSignal(inject(HealthService).fetchHealth());
 
   protected readonly serverStatus = computed(() =>
-    this.health() ? '' : 'Checking…',
+    this.health() ? 'Running' : 'Checking…',
   );
   protected readonly agentStatus = computed(() =>
-    this.health() ? '' : 'Checking…',
+    this.health() ? 'Running' : 'Checking…',
   );
 }
