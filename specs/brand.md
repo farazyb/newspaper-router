@@ -1,15 +1,15 @@
 # Brand
 
-> Status: **Approved** (2026-12-06). Look, colours, type and display rules only. No features, flows or navigation here. Change only by explicit owner decision.
+> Status: **Approved** (2026-12-06). Look only: colours, type, display. No features, flows or navigation. Change only by explicit owner decision.
 
-Reference preview: canvas "Newspaper Router — driver capture screen preview", page `v2 · One-handed` (claude.ai artifact). Pages under `v1 · Rejected` show what not to do.
+Reference: claude.ai canvas "Newspaper Router — driver capture screen preview", page `v2 · One-handed`. Pages `v1 · Rejected` = what not to do.
 
 ## Visual theme
 
-- Premium, restrained, calm working tool. Feels like a well-made consumer app, not a dashboard.
+- Premium, restrained, calm working tool. Well-made consumer app, not a dashboard.
 - Interface 90–95% neutral. Colour comes from status and content, not decoration.
 - Flat surfaces. Depth from ground steps (page → card) and 1px hairlines, not shadows.
-- One dark surface per screen allowed (e.g. a bar or camera view) for contrast against light ground.
+- Max one dark surface per screen (e.g. bar or camera view).
 
 ## Colour
 
@@ -51,7 +51,7 @@ Camera/scanner surface: `#0F0F0E`, inner `#1E1E1C`, text `#F2F1ED`, mute `#B9B7A
 
 - One accent only: **graphite** (default). Primary button = `on-dark` fill + `dark` label on dark surface, or `ink` fill + `card` label on light.
 - Previewed, not chosen: cobalt `#2F5BEA`, moss `#2E6A4C` (white label). Switch only by owner decision.
-- Accent used for: primary button, focus ring, selected state. Under 3% of any screen elsewhere.
+- Accent only for primary button, focus ring, selected state. Elsewhere under 3% of screen.
 
 ### Colour rules
 
@@ -137,4 +137,6 @@ One family, round:
 
 ## Sources
 
-Rules distilled from: taste-skill (`Leonxlnx/taste-skill`, MIT: neutral-first colour, one accent, type and motion scales, copy tells), web-design-guidelines (`vercel-labs/web-interface-guidelines`, MIT: focus, motion, typography details), awesome-design-md DESIGN.md structure (`voltagent/awesome-design-md`; no brand copied).
+- `Leonxlnx/taste-skill` (MIT): neutral-first colour, one accent, type and motion scales, copy tells.
+- `vercel-labs/web-interface-guidelines` (MIT): focus, motion, typography details.
+- `voltagent/awesome-design-md`: DESIGN.md structure; no brand copied.

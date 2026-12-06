@@ -4,11 +4,11 @@
 
 ## Best practices
 
-Paraphrased from official Angular docs (Angular v22, checked 2026-12-06). Sources:
+Paraphrased from official Angular docs (v22, checked 2026-12-06):
 - [best-practices.md](https://angular.dev/assets/context/best-practices.md) (Angular team's rules file for AI agents)
 - [Style guide](https://angular.dev/style-guide)
 
-Same rules on demand: Angular CLI MCP tool `get_best_practices`. Docs for agents: [llms.txt](https://angular.dev/llms.txt), [llms-full.txt](https://angular.dev/assets/context/llms-full.txt).
+Same rules via Angular CLI MCP `get_best_practices`. Agent docs: [llms.txt](https://angular.dev/llms.txt), [llms-full.txt](https://angular.dev/assets/context/llms-full.txt).
 
 ### TypeScript
 
@@ -74,6 +74,6 @@ Same rules on demand: Angular CLI MCP tool `get_best_practices`. Docs for agents
 
 ## Our rules
 
-- **No duplicate code.** No custom rule: covered by official rules above (small single-purpose components, logic moved out into functions/classes, one concept per file, feature folders, no generic `utils.ts`) plus ponytail's always-on reuse-first rule (use what already exists in codebase before writing new code).
+- **No duplicate code.** Covered by rules above (small components, logic in functions/classes, one concept per file, feature folders, no `utils.ts`) + ponytail reuse-first: use existing code before writing new.
 
-*Add further owner rules below only where official rules don't cover it.*
+Add owner rules only where official rules don't cover it.
