@@ -1,0 +1,32 @@
+[project]
+name = "newspaper-router"
+version = "0.0.0"
+requires-python = "==3.13.*"
+dependencies = ["agent", "backend"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+agent = { workspace = true }
+backend = { workspace = true }
+
+[tool.uv.workspace]
+members = ["agent", "backend"]
+
+[dependency-groups]
+dev = ["mypy", "pytest", "ruff", "httpx"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C90", "ANN", "SIM", "RUF"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+strict = true
+python_version = "3.13"

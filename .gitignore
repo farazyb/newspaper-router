@@ -17,3 +17,19 @@ docs/adr/
 
 # Sandcastle setup: local only, never pushed
 .sandcastle/
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Nx and build output
+dist/
+.nx/
+.angular/
+
+# Playwright
+test-results/
+playwright-report/
