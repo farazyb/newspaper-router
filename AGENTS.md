@@ -1,0 +1,66 @@
+# AGENTS.md
+
+## Core principles
+
+1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
+2. **SOLID, applied with KISS.** One responsibility per unit; depend on small interfaces, but add interface only with at least two implementations.
+3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
+
+## Working modes (always on)
+
+Every session in this repo starts in both modes. No command needed.
+
+- **caveman** (`.claude/skills/caveman/SKILL.md`): always on. Terse chat replies to save tokens.
+- **ponytail** (`.claude/skills/ponytail/SKILL.md`), level `full`: smallest complete change. Applies to all design and implementation work; this is how KISS is applied.
+
+Writing style for files:
+
+- Specs and agent docs (`specs/*.md`, `AGENTS.md`): caveman-compress style (`/caveman-compress` rules). Terse, every fact kept, code/paths/commands verbatim, headings unchanged.
+- Code, code comments, commit messages, issues, PRs: plain clear English.
+- Everything in English.
+
+"stop caveman", "stop ponytail" or "normal mode" switches one off for rest of session.
+
+## Folder map
+
+| Folder | Role |
+|---|---|
+| `agent/` | LangGraph agent (Python): extract, normalize, geocode, flag, review, export. |
+| `backend/` | FastAPI API (Python): serves PWA, starts/resumes agent runs, stores days. |
+| `frontend/` | Angular 22 SSR PWA: driver's phone app (capture, review, download). Own `AGENTS.md` points to Angular standard. |
+| `e2e/` | Playwright E2E tests + config, stub mode only. *Created in Phase 0.* |
+| `specs/` | Project constitution: `mission.md`, `tech.md`, `roadmap.md`, `code-standard.md`, `brand.md`. |
+| `specs/standards/` | Per-tech best practices + owner's rules (e.g. `angular.md`). Index in `code-standard.md`. |
+| `specs/plans/` | One plan per feature, distilled from owner–agent discussion. Grilled, then approved before tests. See [Plans workflow](#plans-workflow). |
+| `specs/samples/` | Real sheet photos (golden set, Git LFS, private) + `*.expected.json`. |
+| `docs/agents/` | Config for Matt Pocock engineering skills (issue tracker, triage labels, domain docs). |
+| `docs/adr/` | Architecture decision records. *Created when first decision recorded.* |
+| `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`. |
+| `.github/workflows/` | CI/CD: `ci.yml`, `evals.yml`, `release.yml`, `deploy.yml`. *Created in Phase 0.* |
+
+Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, `specs/tech.md`, `specs/roadmap.md`.
+
+## Plans workflow
+
+`specs/plans/` = where features get discussed and planned.
+
+1. **Discuss.** Owner + agent talk feature through in chat. Informal, any order, may be Persian.
+2. **Distill.** Agent extracts decisions, scope, scenarios, edge cases, open questions from discussion. Writes structured plan to `specs/plans/<feature>.md` (English, caveman-compress style). Drops chit-chat, keeps every fact.
+3. **Grill.** Owner runs `/grill-with-docs` on plan (user-invoked only). Answers go back into plan file; terms land in `GLOSSARY.md`, decisions in `docs/adr/`.
+4. **Approve.** Owner approves plan, incl. scenario + edge-case list. Then TDD starts (`specs/code-standard.md`).
+
+Plan file = source of truth, not chat. Update it whenever discussion changes a decision.
+
+## Agent skills
+
+### Issue tracker
+
+Issues in GitHub Issues on farazyb/newspaper-router, via `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Five default labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` + `docs/adr/` at repo root. See `docs/agents/domain.md`.
