@@ -14,3 +14,6 @@ specs/samples/
 # Plans and ADRs: local only, never pushed
 specs/plans/
 docs/adr/
+
+# Sandcastle setup: local only, never pushed
+.sandcastle/
