@@ -1,6 +1,6 @@
 # Tech
 
-> Status: **Approved** (2026-12-06). Sections "Quality and evals", "End-to-end tests", "Git workflow, hooks and CI/CD" await review. Change only by explicit owner decision.
+> Status: **Approved** (2026-12-06). Sections "Quality and evals", "End-to-end tests" await review. Change only by explicit owner decision.
 
 ## Rule: KISS
 
@@ -10,10 +10,10 @@ Use only tools and services listed here. Anything new (library, service, contain
 
 ```
 Android phone (Chrome)
-  └─ PWA: Angular 22 with SSR             frontend/
-       │  HTTPS (photos in, review + export out)
+  └─ PWA: Angular 22                      frontend/
+       │  HTTPS, same origin (photos in, review + export out)
        ▼
-  FastAPI backend (Python)                 backend/
+  FastAPI backend (Python), serves PWA     backend/
        │  runs
        ▼
   LangGraph agent (Python)                 agent/
@@ -26,7 +26,7 @@ Runs in Docker containers on a **RunPod** pod.
 
 ## Frontend: `frontend/`
 
-- **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22), **SSR** (`@angular/ssr`), **PWA** (`@angular/pwa`, service worker, installable to Android home screen).
+- **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22), **PWA** (`@angular/pwa`, service worker, installable to Android home screen). Built as static files; FastAPI serves them + `/api` from one origin.
 - Camera via browser (`<input type="file" capture>` / `getUserMedia`). No Play Store app.
 - v1 screens: capture sheets → processing progress → review doubtful rows → download Excel.
 - *Rejected:* React + Next.js. Revisit only by explicit decision.
@@ -78,7 +78,7 @@ Runs in Docker containers on a **RunPod** pod.
 ## Hosting: RunPod
 
 - **CPU pod**: model calls go to OpenRouter, no GPU.
-- Containers: `frontend` (Angular SSR, Node), `backend` (FastAPI + agent). No database container.
+- One container `app`: FastAPI + agent + built frontend. No database container.
 - Persistent data (SQLite, exports) on `/workspace`, never on container disk (wiped on every stop).
 - PWA via pod's HTTPS proxy URL. Camera and service worker need HTTPS.
 
@@ -107,7 +107,7 @@ Runs in Docker containers on a **RunPod** pod.
 
 - TDD, stubs, test layout: `code-standard.md`. Python: `pytest`. Frontend: Angular test runner.
 - **Golden set:** sample photos + hand-checked expected output (JSON), in private samples repo, plain git (no LFS).
-- **Evals:** real model via OpenRouter on golden set, scored per field and per stop. Run on every PR changing prompts, output schemas or model config; also via local command. **Below 98% fails PR.**
+- **Evals:** real model via OpenRouter on golden set, scored per field and per stop. **Local command only** (`nx run agent:eval`), run by owner when a prompt, output schema or model config changes. Not in CI. **Below 98%: don't merge.**
 
 ## End-to-end tests
 
@@ -129,20 +129,24 @@ Both in committed `.mcp.json` at repo root (project scope).
 
 ## Git workflow, hooks and CI/CD
 
-> Replaced by `specs/plans/ci-cd.md` once approved.
+Full plan: `specs/plans/ci-cd.md` (approved 2026-12-06).
 
 ### Branching
 
-- `main` always deployable. Work on short-lived branches, into `main` via PR.
-- Repo private on GitHub Free: GitHub **cannot block** merges. Gates = local hooks + owner discipline: never merge with red check.
+- `feature/*` (from `develop`) → `develop` → `main`. `feature` → `develop`: **squash** (PR title = commit message). `develop` → `main`: **merge commit**.
+- Repo **public**; samples stay in private repo. GitHub rulesets on `main` + `develop`: no direct push, no force push, no delete, PR required, `ci-ok` green.
+
+### Nx workspace
+
+Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`). Targets: `lint`, `typecheck` (Python), `test`, `build`; `backend` also `docker`; `e2e`: `e2e`. No Nx Cloud.
 
 ### Local hooks (`pre-commit` framework)
 
 | Stage | Runs | Blocks |
 |---|---|---|
-| pre-commit | `ruff` (lint, format, complexity), `mypy`, ESLint, Prettier, comment check, `gitleaks`, large-file check | Lint/type/format errors. Secrets. Commits on `main`. Photos or other binaries. |
+| pre-commit | `ruff` (lint, format, complexity), `mypy`, ESLint, Prettier, comment check, `gitleaks`, large-file check, branch check | Lint/type/format errors. Secrets. Photos or other binaries. Commits on `main` or `develop`. |
 | commit-msg | `conventional-pre-commit` | Message not in commit format (`code-standard.md`). |
-| pre-push | All unit tests (stubbed), then `@smoke` E2E (stub mode) | Failing test. Pushes to `main`. |
+| pre-push | `nx affected -t test` (unit, stubbed, base `origin/develop`), then `@smoke` E2E | Failing test. Pushes to `main` or `develop`. |
 
 Installed once per clone. `--no-verify` not allowed.
 
@@ -150,9 +154,8 @@ Installed once per clone. `--no-verify` not allowed.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | Every PR + push to `main` | `gitleaks`. Python: `ruff`, `mypy`, `pytest`. Frontend: lint, test, production build. Docker builds (not pushed). Full E2E suite (stub mode), report + traces as artifacts. |
-| `evals.yml` | PRs changing prompts, schemas or model config | Golden-set evals, real model, fails below 98%. Secrets `OPENROUTER_API_KEY`, `SAMPLES_REPO_TOKEN` (read-only). Fork PRs get no secrets: no real-data evals. |
-| `release.yml` | Push to `main` | Build images, push to **GHCR**, tag = commit SHA. |
+| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). |
+| `release.yml` | Push to `main` | Build one image `app`, push to **GHCR**, tag = commit SHA. |
 | `deploy.yml` | **Manual only** | Deploy chosen tag to RunPod. Pressing button = approval. |
 
 Secrets (OpenRouter key, RunPod API key) are repo secrets, never in workflow files or logs.
