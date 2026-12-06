@@ -18,3 +18,10 @@ def test_root_returns_frontend_index(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.text == INDEX_HTML
+
+
+def test_unknown_page_returns_frontend_index(client: TestClient) -> None:
+    response = client.get("/days/today")
+
+    assert response.status_code == 200
+    assert response.text == INDEX_HTML
