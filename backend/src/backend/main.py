@@ -39,6 +39,10 @@ def create_app(
     def read_health() -> Health:
         return Health(backend="ok", agent=check_agent())
 
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    def reject_unknown_api_path(path: str) -> None:
+        raise HTTPException(status_code=404)
+
     if frontend_dist is not None:
         app.mount("/", SinglePageApp(directory=frontend_dist, html=True))
 

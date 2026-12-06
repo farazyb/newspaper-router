@@ -2,20 +2,35 @@
   "name": "backend",
   "$schema": "../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "implicitDependencies": ["agent"],
+  "implicitDependencies": [
+    "agent"
+  ],
   "sourceRoot": "backend/src",
   "targets": {
     "lint": {
       "command": "uv run ruff check . && uv run ruff format --check .",
-      "options": { "cwd": "backend" }
+      "options": {
+        "cwd": "backend"
+      }
     },
     "typecheck": {
       "command": "uv run mypy src tests",
-      "options": { "cwd": "backend" }
+      "options": {
+        "cwd": "backend"
+      }
     },
     "test": {
       "command": "uv run pytest",
-      "options": { "cwd": "backend" }
+      "options": {
+        "cwd": "backend"
+      }
+    },
+    "serve": {
+      "command": "uv run uvicorn backend.main:app --reload --port 8000",
+      "options": {
+        "cwd": "backend"
+      },
+      "continuous": true
     }
   }
 }
