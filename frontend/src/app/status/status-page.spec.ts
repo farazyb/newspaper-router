@@ -3,6 +3,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { StatusPage } from './status-page';
 
@@ -35,5 +36,15 @@ describe('StatusPage', () => {
     http.expectOne('/api/health');
     expect(rowText(page, 'Server')).toContain('Checking…');
     expect(rowText(page, 'Agent')).toContain('Checking…');
+  });
+
+  it('shows both rows as running when backend and agent are ok', async () => {
+    const { page, http } = await renderStatusPage();
+
+    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(rowText(page, 'Server')).toContain('Running');
+    expect(rowText(page, 'Agent')).toContain('Running');
   });
 });
