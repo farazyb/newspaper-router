@@ -7,6 +7,21 @@ from agent.health import check_health
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException
+from starlette.responses import Response
+from starlette.types import Scope
+
+
+class SinglePageApp(StaticFiles):
+    """Static files that fall back to `index.html` for unknown paths."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as error:
+            if error.status_code != 404:
+                raise
+            return await super().get_response("index.html", scope)
 
 
 class Health(BaseModel):
@@ -25,7 +40,7 @@ def create_app(
         return Health(backend="ok", agent=check_agent())
 
     if frontend_dist is not None:
-        app.mount("/", StaticFiles(directory=frontend_dist, html=True))
+        app.mount("/", SinglePageApp(directory=frontend_dist, html=True))
 
     return app
 
