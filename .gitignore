@@ -1,0 +1,9 @@
+# IDE
+.idea/
+
+# Dependencies
+node_modules/
+
+# Local env and secrets
+.env
+.env.*
