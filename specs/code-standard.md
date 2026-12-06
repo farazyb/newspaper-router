@@ -1,105 +1,154 @@
 # Code standard
 
-> Status: **Draft**, awaiting review. Principles (KISS, SOLID, few tests) and testing rules agreed in discussion. Code style covered by tools in `tech.md` (`ruff`, `mypy --strict`, ESLint, Prettier) until more decided here.
+> Status: **Draft**, awaiting review. Agreed in discussion: principles, code style, testing rules. Tools: `tech.md`.
 
 ## Principles
 
-These come first. Conflict with a rule below? Principles win.
+Come first. Conflict with a rule below: principles win.
 
-### 1. Keep it simple (KISS)
+### 1. KISS
 
-- Build simplest thing that meets spec and passes tests. Nothing for imagined future needs.
-- Fewer moving parts: function over class, module over package, standard library over new dependency.
-- New dependency, service, layer or abstraction only when current spec needs it; state reason in PR.
+- Simplest thing that meets spec and passes tests. Nothing for imagined future needs.
+- Function over class, module over package, standard library over new dependency.
+- New dependency, service, layer or abstraction only when current spec needs it; reason in PR.
 - No speculative config, plugin systems or generic frameworks.
 - Boring and obvious beats clever.
 
 ### 2. SOLID, applied with KISS
 
-- **S, single responsibility:** each module/class/function has one reason to change. E.g. extraction, normalizing, geocoding, export separate.
-- **O, open/closed:** add behaviour by adding code (new implementation), not editing working code, *only* where a second variant actually exists.
-- **L, Liskov substitution:** any implementation of an interface (real or stub) replaces another without callers noticing. Makes stubs trustworthy.
-- **I, interface segregation:** small focused interfaces (`Geocoder`, `VisionExtractor`), not one big "service" interface.
-- **D, dependency inversion:** core logic depends on interfaces; concrete OpenRouter, PDOK, Postgres clients passed in at the edge.
+- **S:** one reason to change per module/class/function. E.g. extraction, normalizing, geocoding, export separate.
+- **O:** add behaviour by adding an implementation, not editing working code, *only* where a second variant exists.
+- **L:** any implementation of an interface (real or stub) replaces another unnoticed. Makes stubs trustworthy.
+- **I:** small interfaces (`Geocoder`, `VisionExtractor`), not one big "service".
+- **D:** core logic depends on interfaces; OpenRouter, PDOK, SQLite clients passed in at the edge.
 
-SOLID is no reason to add layers. Interface exists only with at least two implementations, e.g. real one + test stub.
+SOLID adds no layers. Interface only with at least two implementations (e.g. real + test stub).
 
 ### 3. Few tests, the right ones
 
-- **One test per behaviour or edge case.** Not ten tests for one simple scenario.
-- Each test fails for its own reason. Two tests that always fail together: one is redundant.
-- Cover edge cases that matter (listed below), not variations of happy path.
+- **One test per behaviour or edge case.**
+- Each test fails for its own reason. Two tests always failing together: one is redundant.
+- Edge cases that matter (below), not happy-path variations.
 - Test behaviour through public interfaces, not implementation details.
+
+## Code style
+
+Enforced by tools in pre-commit + CI. Tool says no: fix code, never silence tool inline.
+
+### Type safety
+
+- Python: `mypy --strict`, no `Any` (ruff `ANN401`). Pydantic models at every boundary (API, LLM output, DB rows).
+- TypeScript: `strict`, `typescript-eslint` `strictTypeChecked`, no `any`.
+
+### Complexity
+
+- Max **cyclomatic complexity 10** per function: ruff `C901` (`max-complexity = 10`), ESLint `complexity: ["error", 10]`. McCabe's limit, adopted by NIST ([SP 500-235](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication500-235.pdf)).
+- Over limit: split into well-named functions.
+
+### Comments
+
+Names explain code. **No comments** that teach, explain how code works, or justify a decision. Why goes in ADR (`docs/adr/`) or commit message; comments rot when code changes.
+
+Allowed, nothing else:
+- **Tool descriptions** the LLM reads (e.g. LangGraph/LangChain tool docstring).
+- **Usage docs** of public function, method or class: what it does, inputs, output. Python docstring, TypeScript JSDoc `/** */`. No rationale, no history.
+
+Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TODO`, inline suppressions (`# type: ignore`, `# noqa`, `eslint-disable`). Exceptions go in tool config (`pyproject.toml`, `eslint.config.*`). Comment check fails on any.
+
+### Naming (Clean Code)
+
+*Clean Code* ch. 2 "Meaningful Names" (R. C. Martin):
+- **Reveal intent.** Name needs a comment: rename.
+- **Classes and types: nouns** (`Stop`, `SheetExtractor`, `DayRepository`). No `Manager`, `Processor`, `Data`, `Info`, `Helper`.
+- **Functions: verbs** (`geocode_address`, `extractSheet`). Booleans: `is_`/`has_`/`can_` (`isFlagged`).
+- **Meaningful distinctions.** No `stop`/`stop_data`/`stop_info` side by side, no number series (`a1`, `a2`).
+- **One word per concept.** `get` or `fetch`, not both.
+- **No encodings or abbreviations.** No type in name (`stops_list`), no Hungarian, no `addr`. Short names only in tiny loops (`i`).
+- **Domain words** from `GLOSSARY.md`.
+- Casing: Python PEP 8 (ruff `N`), TypeScript `@typescript-eslint/naming-convention`.
+
+### Commit messages
+
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<scope>): <summary>
+```
+
+- **type:** `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`.
+- **scope** (optional): `frontend`, `agent`, `backend`, `e2e`.
+- **summary:** imperative, lowercase, no period, max 72 chars. E.g. `feat(agent): geocode stops with pdok`.
+- Body optional: *why*, not how.
+- Squash merge uses PR title as commit: PR title same format.
 
 ## Technology standards
 
-Per-technology best practices + owner's rules live in `specs/standards/<tech>.md`. Each file has two sections: **Best practices** (with sources) and **Our rules** (owner's; win on conflict). Code folder points to its standard via one-line `AGENTS.md`, auto-loaded when agent works there.
+Per-tech rules in `specs/standards/<tech>.md`, two sections: **Best practices** (with sources) and **Our rules** (owner's; win on conflict). Code folder points to its standard via one-line `AGENTS.md`.
 
 | Tech | Standard | Pointer |
 |---|---|---|
 | Angular | `specs/standards/angular.md` | `frontend/AGENTS.md` |
 
-New tech standard: add file + row here + pointer `AGENTS.md` in its code folder. Only when needed (KISS).
+New standard only when needed: file + row here + pointer `AGENTS.md`.
 
 ## Testing and TDD
 
 ### The rule
 
-No production code before a failing test asks for it. Every change: **red → green → refactor**:
+No production code before a failing test asks for it:
 
-1. **Spec.** Feature has spec in `specs/plans/<feature>.md`.
-2. **Scenarios and edge cases first.** Spec lists every scenario and edge case to test. Owner approves list before any test written.
-3. **Red.** Write tests, run them. Must **fail, for the right reason**: behaviour missing. Import error, syntax error or broken fixture is not valid red.
-4. **Green.** Minimum code to pass. Nothing beyond what tests ask.
-5. **Refactor.** Clean up, all tests green.
+1. **Spec** in `specs/plans/<feature>.md`.
+2. **Scenarios and edge cases first.** Spec lists all; owner approves list before any test.
+3. **Red.** Tests run and **fail for the right reason**: behaviour missing. Import error, syntax error or broken fixture is not valid red.
+4. **Green.** Minimum code to pass.
+5. **Refactor.** Clean up, all green.
 
-**Vertical slices (tracer bullets), always.** Build one behaviour at a time through every layer it needs (agent → API → UI → tests), smallest version that is visible or verifiable end to end. Never a whole layer first. Holds with or without `/to-tickets`.
+**Vertical slices (tracer bullets), always.** One behaviour at a time through every layer it needs (agent → API → UI → tests), smallest version visible or verifiable end to end. Never a whole layer first. With or without `/to-tickets`.
 
 ### Evidence in git history
 
-- Red tests committed **before** implementation, in separate commit. E.g. `test: extract house number letters (red)` before `feat: extract house number letters`.
-- PR whose implementation has no earlier failing-test commit is not merged.
-- Bug fixes same order: first failing test reproducing bug, then fix.
+- Red tests committed **before** implementation, separate commit. E.g. `test: extract house number letters (red)`, then `feat: extract house number letters`.
+- PR without earlier failing-test commit is not merged.
+- Bug fix: failing test reproducing bug first, then fix.
 
-### Edge cases to cover from the start
+### Edge cases from the start
 
-Sample sheets already show these; extraction and normalize specs must cover all, **one test each**:
+Seen in sample sheets. Extraction and normalize specs cover all, **one test each**:
 
 - House-number letters: `123 A`, `72 K`, `39 B`.
 - Units at one address: `5 11`, `5 19`.
 - One address, two papers: `70 DG VA` and `70 HFD`.
 - Note wrapping to second line (`in huisbus (zijkant h` / `uis)`).
 - Street continuing onto next page (`1/2` → `2/2`).
-- Town given on first street only, carries down to following streets.
+- Town on first street only, carries down to following streets.
 - *Mutaties* and *Klachten* rows linked to their stops.
-- Product summary totals must match counted stops.
+- Product summary totals match counted stops.
 - Part of sheet covered or curled (thumb over a column).
 
-## Stubs for the agent and external services
+## Stubs
 
-- Agent and backend code depend on **interfaces** (`typing.Protocol`), never directly on OpenRouter, PDOK or database. E.g. `VisionExtractor`, `Geocoder`, `DayRepository`.
-- **Unit tests use stubs**, never real services:
-  - *LLM:* stub returns fixed valid Pydantic object (e.g. known `Sheet`). Also stubs returning invalid JSON or schema violation, to test retry/flag path. LangChain `GenericFakeChatModel` where a chat model object is needed.
-  - *PDOK:* HTTP stubbed with `respx`, recorded real responses as fixtures.
-  - *Database:* in-memory repository stub for unit tests. Integration tests use real Postgres container.
-- Unit tests make **no network calls**. Test reaching network = bug.
-- Tests calling real services marked (`@pytest.mark.eval`, `@pytest.mark.integration`), excluded from default `pytest` run and pre-push hook.
+- Agent and backend depend on **interfaces** (`typing.Protocol`), never directly on OpenRouter, PDOK or database. E.g. `VisionExtractor`, `Geocoder`, `DayRepository`.
+- **Unit tests use stubs:**
+  - *LLM:* fixed valid Pydantic object (e.g. known `Sheet`); also invalid JSON and schema violation, for retry/flag path. LangChain `GenericFakeChatModel` where a chat model object is needed.
+  - *PDOK:* `respx`, recorded real responses as fixtures.
+  - *Database:* in-memory repository stub. Integration tests: real temp SQLite file, fresh per test.
+- Unit test reaching network = bug.
+- Real-service tests marked `@pytest.mark.eval` / `@pytest.mark.integration`, excluded from default `pytest` and pre-push.
 
-## End-to-end tests (Playwright)
+## End-to-end tests
 
-E2E follows same red → green → refactor: E2E test for user flow written and seen failing before flow built. Keep few: **one E2E test per user flow**. Edge cases go in unit tests, not E2E. Other rules from Playwright official best practices:
+Same red → green → refactor: E2E test seen failing before flow built. **One E2E test per user flow.** Edge cases in unit tests. From Playwright best practices:
 
-- **Isolation:** every test independent, runs alone or in any order. No shared state, no serial mode. Each test sets up own data.
-- **Locators:** user-facing: `getByRole`, `getByLabel`, `getByText`. `data-testid` only where no user-facing handle. No CSS/XPath selectors, no `.first()` / `.nth()` to pick element.
-- **Assertions:** Playwright auto-waiting `expect(...)`. Never fixed `waitForTimeout` sleeps.
-- **Tags:** main happy path tagged `@smoke`, run by pre-push hook. Rest runs in CI.
-- **Stub mode only:** E2E never calls real OpenRouter or PDOK.
-- **Route mocks** (`page.route`) never replace our own backend. If needed for an edge case: set up per test, never shared.
+- **Isolation:** every test independent, any order. No shared state, no serial mode. Each test sets up own data.
+- **Locators:** `getByRole`, `getByLabel`, `getByText`. `data-testid` only without user-facing handle. No CSS/XPath, no `.first()` / `.nth()`.
+- **Assertions:** auto-waiting `expect(...)`. Never `waitForTimeout`.
+- **Tags:** main happy path `@smoke` (pre-push). Rest in CI.
+- **Route mocks** (`page.route`) never replace our backend. Edge-case only, per test, never shared.
 
 ## Test layout
 
-- Python: `agent/tests/` and `backend/tests/`, mirroring package structure. Fixtures in `tests/fixtures/`.
-- Golden set: `specs/samples/` = local clone of private repo `farazyb/newspaper-router-samples` (gitignored here). Expected outputs beside photos as `<photo-name>.expected.json`.
-- Frontend: `*.spec.ts` next to code under test.
-- E2E: `e2e/tests/<flow>.spec.ts`, one file per user flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`.
-- Test names describe behaviour in project domain terms (see `GLOSSARY.md` once it exists). E.g. `test_letter_after_house_number_is_kept_separately`.
+- Python: `agent/tests/`, `backend/tests/`, mirroring package structure. Fixtures in `tests/fixtures/`.
+- Golden set: `specs/samples/`. Expected output beside photo: `<photo-name>.expected.json`.
+- Frontend: `*.spec.ts` beside code.
+- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`.
+- Test names = behaviour in domain terms (`GLOSSARY.md`). E.g. `test_letter_after_house_number_is_kept_separately`.
