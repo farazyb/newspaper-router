@@ -1,0 +1,39 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { StatusPage } from './status-page';
+
+async function renderStatusPage(): Promise<{
+  page: HTMLElement;
+  http: HttpTestingController;
+}> {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
+  const fixture = TestBed.createComponent(StatusPage);
+  await fixture.whenStable();
+  return {
+    page: fixture.nativeElement as HTMLElement,
+    http: TestBed.inject(HttpTestingController),
+  };
+}
+
+function rowText(page: HTMLElement, name: string): string {
+  const row = Array.from(page.querySelectorAll('li')).find((item) =>
+    item.textContent.includes(name),
+  );
+  return row?.textContent ?? '';
+}
+
+describe('StatusPage', () => {
+  it('shows both rows as checking before the health response', async () => {
+    const { page, http } = await renderStatusPage();
+
+    http.expectOne('/api/health');
+    expect(rowText(page, 'Server')).toContain('Checking…');
+    expect(rowText(page, 'Agent')).toContain('Checking…');
+  });
+});
