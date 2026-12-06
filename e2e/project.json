@@ -1,0 +1,14 @@
+{
+  "name": "e2e",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "e2e",
+  "implicitDependencies": ["frontend", "backend"],
+  "targets": {
+    "e2e": {
+      "command": "playwright test",
+      "options": { "cwd": "e2e" },
+      "dependsOn": [{ "projects": ["frontend"], "target": "build" }]
+    }
+  }
+}
