@@ -1,7 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { AdminAccess } from './admin-access';
+import { AdminLogin } from './admin-login';
 
 @Component({
   selector: 'app-admin-page',
-  template: '',
+  imports: [AdminLogin],
+  templateUrl: './admin-page.html',
+  styleUrl: './admin-page.css',
 })
-export class AdminPage {}
+export class AdminPage {
+  private readonly adminAccess = inject(AdminAccess);
+
+  protected readonly currentUser = rxResource({
+    stream: () => this.adminAccess.fetchCurrentUser(),
+  });
+}
