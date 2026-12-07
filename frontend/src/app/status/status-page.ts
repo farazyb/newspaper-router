@@ -7,12 +7,11 @@ import { HealthService } from './health';
   template: `
     <h1>Status</h1>
     <ul aria-live="polite">
-      <li>
-        Server <span>{{ serverStatus() }}</span>
-      </li>
-      <li>
-        Agent <span>{{ agentStatus() }}</span>
-      </li>
+      @for (row of rows(); track row.name) {
+        <li>
+          {{ row.name }} <span>{{ row.words }}</span>
+        </li>
+      }
     </ul>
     <button
       type="button"
@@ -44,6 +43,11 @@ export class StatusPage {
     }
     return this.health.value().agent === 'ok' ? 'Running' : 'Not responding';
   });
+
+  protected readonly rows = computed(() => [
+    { name: 'Server', words: this.serverStatus() },
+    { name: 'Agent', words: this.agentStatus() },
+  ]);
 
   protected checkAgain(): void {
     this.health.reload();
