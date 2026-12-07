@@ -6,7 +6,7 @@ import { HealthService } from './health';
   selector: 'app-status-page',
   template: `
     <h1>Status</h1>
-    <ul>
+    <ul aria-live="polite">
       <li>
         Server <span>{{ serverStatus() }}</span>
       </li>
@@ -14,7 +14,13 @@ import { HealthService } from './health';
         Agent <span>{{ agentStatus() }}</span>
       </li>
     </ul>
-    <button type="button" [disabled]="health.isLoading()">Check again</button>
+    <button
+      type="button"
+      [disabled]="health.isLoading()"
+      (click)="checkAgain()"
+    >
+      Check again
+    </button>
   `,
 })
 export class StatusPage {
@@ -38,4 +44,8 @@ export class StatusPage {
     }
     return this.health.value().agent === 'ok' ? 'Running' : 'Not responding';
   });
+
+  protected checkAgain(): void {
+    this.health.reload();
+  }
 }
