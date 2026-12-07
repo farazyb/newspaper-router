@@ -7,15 +7,15 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { StatusPage } from './status-page';
 
-async function renderStatusPage(): Promise<{
+function renderStatusPage(): {
   page: HTMLElement;
   http: HttpTestingController;
-}> {
+} {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
   const fixture = TestBed.createComponent(StatusPage);
-  await fixture.whenStable();
+  fixture.detectChanges();
   return {
     page: fixture.nativeElement as HTMLElement,
     http: TestBed.inject(HttpTestingController),
@@ -36,23 +36,23 @@ function checkAgainButton(page: HTMLElement): HTMLButtonElement | undefined {
 }
 
 describe('StatusPage', () => {
-  it('shows both rows as checking before the health response', async () => {
-    const { page, http } = await renderStatusPage();
+  it('shows both rows as checking before the health response', () => {
+    const { page, http } = renderStatusPage();
 
     http.expectOne('/api/health');
     expect(rowText(page, 'Server')).toContain('Checking…');
     expect(rowText(page, 'Agent')).toContain('Checking…');
   });
 
-  it('disables the check again button before the health response', async () => {
-    const { page, http } = await renderStatusPage();
+  it('disables the check again button before the health response', () => {
+    const { page, http } = renderStatusPage();
 
     http.expectOne('/api/health');
     expect(checkAgainButton(page)?.disabled).toBe(true);
   });
 
   it('shows both rows as running when backend and agent are ok', async () => {
-    const { page, http } = await renderStatusPage();
+    const { page, http } = renderStatusPage();
 
     http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
     await TestBed.inject(ApplicationRef).whenStable();
@@ -62,7 +62,7 @@ describe('StatusPage', () => {
   });
 
   it('shows server running and agent not responding when the agent is down', async () => {
-    const { page, http } = await renderStatusPage();
+    const { page, http } = renderStatusPage();
 
     http.expectOne('/api/health').flush({ backend: 'ok', agent: 'down' });
     await TestBed.inject(ApplicationRef).whenStable();
@@ -72,7 +72,7 @@ describe('StatusPage', () => {
   });
 
   it('shows server not reachable and agent unknown when the request fails', async () => {
-    const { page, http } = await renderStatusPage();
+    const { page, http } = renderStatusPage();
 
     http.expectOne('/api/health').error(new ProgressEvent('error'));
     await TestBed.inject(ApplicationRef).whenStable();

@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { HealthService } from './health';
 
 @Component({
@@ -14,21 +14,28 @@ import { HealthService } from './health';
         Agent <span>{{ agentStatus() }}</span>
       </li>
     </ul>
-    <button type="button" [disabled]="isChecking()">Check again</button>
+    <button type="button" [disabled]="health.isLoading()">Check again</button>
   `,
 })
 export class StatusPage {
-  private readonly health = toSignal(inject(HealthService).fetchHealth());
+  private readonly healthService = inject(HealthService);
 
-  protected readonly isChecking = computed(() => !this.health());
-  protected readonly serverStatus = computed(() =>
-    this.isChecking() ? 'Checking…' : 'Running',
-  );
-  protected readonly agentStatus = computed(() => {
-    const health = this.health();
-    if (!health) {
+  protected readonly health = rxResource({
+    stream: () => this.healthService.fetchHealth(),
+  });
+  protected readonly serverStatus = computed(() => {
+    if (this.health.isLoading()) {
       return 'Checking…';
     }
-    return health.agent === 'ok' ? 'Running' : 'Not responding';
+    return this.health.hasValue() ? 'Running' : 'Not reachable';
+  });
+  protected readonly agentStatus = computed(() => {
+    if (this.health.isLoading()) {
+      return 'Checking…';
+    }
+    if (!this.health.hasValue()) {
+      return 'Unknown';
+    }
+    return this.health.value().agent === 'ok' ? 'Running' : 'Not responding';
   });
 }
