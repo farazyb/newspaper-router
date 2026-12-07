@@ -24,4 +24,4 @@ ENV FRONTEND_DIST=/app/frontend-dist
 ENV DATABASE_PATH=/workspace/newspaper-router.db
 RUN mkdir /workspace
 EXPOSE 8000
-CMD ["uv", "run", "--no-sync", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000", "--forwarded-allow-ips", "*"]

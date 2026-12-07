@@ -9,7 +9,7 @@ from backend.access import (
     AdminSessionId,
     clear_session_cookie,
     current_user,
-    hash_session_id,
+    hash_secret,
     set_session_cookie,
     start_admin_session,
 )
@@ -66,7 +66,7 @@ def log_in(
 
 @router.post("/logout", status_code=204, dependencies=[Depends(current_user)])
 def log_out(admin_repository: AdminRepositoryDependency, session_id: AdminSessionId) -> Response:
-    admin_repository.delete_session(hash_session_id(session_id))
+    admin_repository.delete_session(hash_secret(session_id))
     response = Response(status_code=204)
     clear_session_cookie(response)
     return response
