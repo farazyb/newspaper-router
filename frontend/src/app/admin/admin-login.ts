@@ -3,7 +3,7 @@ import { Component, inject, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { AdminAccess } from './admin-access';
 
-const LOGIN_ERRORS: Record<number, string> = {
+const LOGIN_ERRORS: Partial<Record<number, string>> = {
   401: 'Wrong password. Try again.',
   409: 'No admin password is set. Run admin-password in the pod terminal.',
 };
@@ -30,7 +30,7 @@ export class AdminLogin {
         this.loggedIn.emit();
       },
       error: (error: HttpErrorResponse) => {
-        this.errorMessage.set(LOGIN_ERRORS[error.status]);
+        this.errorMessage.set(LOGIN_ERRORS[error.status] ?? '');
       },
     });
   }
