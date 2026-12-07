@@ -37,3 +37,13 @@ def test_admin_session_is_extended_each_time_it_is_used(
     response = logged_in_client.get("/api/me")
 
     assert response.status_code == 200
+
+
+def test_using_the_admin_session_renews_its_cookie_for_thirty_days(
+    logged_in_client: TestClient,
+) -> None:
+    response = logged_in_client.get("/api/me")
+
+    cookie = response.headers["set-cookie"]
+    assert cookie.startswith("__Host-admin-session=")
+    assert "Max-Age=2592000" in cookie
