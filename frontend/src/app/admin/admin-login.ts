@@ -7,6 +7,7 @@ import { AdminAccess } from './admin-access';
 const LOGIN_ERRORS: Partial<Record<number, string>> = {
   401: 'Wrong password. Try again.',
   409: 'No admin password is set. Run admin-password in the pod terminal.',
+  429: 'Too many wrong passwords. Wait up to 15 minutes and try again.',
 };
 const OTHER_LOGIN_ERROR = 'Could not log in. Try again.';
 

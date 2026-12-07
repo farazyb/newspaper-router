@@ -134,6 +134,25 @@ describe('AdminPage', () => {
     );
   });
 
+  it('tells the admin to wait after too many wrong passwords', async () => {
+    const { page, http } = renderAdminPage();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    typePassword(page, 'secret');
+    getButton(page, 'Log in').click();
+    http
+      .expectOne('/api/admin/login')
+      .flush(null, { status: 429, statusText: 'Too Many Requests' });
+    await settle();
+
+    expect(page.textContent).toContain(
+      'Too many wrong passwords. Wait up to 15 minutes and try again.',
+    );
+  });
+
   it('tells the admin when login fails for another reason', async () => {
     const { page, http } = renderAdminPage();
     http

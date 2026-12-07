@@ -19,6 +19,7 @@ from backend.admin import router as admin_router
 from backend.admin_repository import SqliteAdminRepository
 from backend.clock import utc_now
 from backend.database import database_path_from_env, migrate
+from backend.wrong_passwords import WrongPasswords
 
 
 class SinglePageApp(StaticFiles):
@@ -55,6 +56,7 @@ def create_app(
     app = FastAPI(lifespan=migrate_on_start)
     app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.clock = clock
+    app.state.wrong_passwords = WrongPasswords()
 
     @app.get("/api/health")
     async def read_health() -> Health:

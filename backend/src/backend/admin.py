@@ -15,6 +15,7 @@ from backend.access import (
 )
 from backend.admin_repository import AdminRepositoryDependency
 from backend.clock import Clock
+from backend.wrong_passwords import WrongPasswordsDependency
 
 router = APIRouter(prefix="/api/admin")
 
@@ -39,8 +40,18 @@ def is_password_correct(password: str, password_hash: str) -> bool:
 
 @router.post("/login", status_code=204)
 def log_in(
-    login: Login, response: Response, admin_repository: AdminRepositoryDependency, clock: Clock
+    login: Login,
+    response: Response,
+    admin_repository: AdminRepositoryDependency,
+    clock: Clock,
+    wrong_passwords: WrongPasswordsDependency,
 ) -> None:
+    now = clock()
+    if wrong_passwords.is_limit_reached(now):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many wrong passwords. Wait up to 15 minutes and try again.",
+        )
     password_hash = admin_repository.read_password_hash()
     if password_hash is None:
         raise HTTPException(
@@ -48,8 +59,9 @@ def log_in(
             detail="No admin password is set. Run admin-password in the pod terminal.",
         )
     if not is_password_correct(login.password, password_hash):
+        wrong_passwords.add(now)
         raise HTTPException(status_code=401, detail="Wrong password.")
-    set_session_cookie(response, start_admin_session(admin_repository, clock()))
+    set_session_cookie(response, start_admin_session(admin_repository, now))
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(current_user)])
