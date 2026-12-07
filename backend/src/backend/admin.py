@@ -2,11 +2,13 @@ import hashlib
 import hmac
 import os
 import secrets
-from datetime import timedelta
+import sqlite3
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
+from backend.clock import Clock
 from backend.database import DatabasePath, transaction
 
 ADMIN_COOKIE = "__Host-admin-session"
@@ -33,20 +35,41 @@ def is_password_correct(password: str, password_hash: str) -> bool:
     return hmac.compare_digest(derive_key(password, bytes.fromhex(salt)), bytes.fromhex(key))
 
 
+def hash_session_id(session_id: str) -> str:
+    return hashlib.sha256(session_id.encode()).hexdigest()
+
+
+def start_session(connection: sqlite3.Connection, now: datetime) -> str:
+    session_id = secrets.token_urlsafe(32)
+    connection.execute(
+        "INSERT INTO admin_sessions (session_hash, created, last_seen) VALUES (?, ?, ?)",
+        (hash_session_id(session_id), now.isoformat(), now.isoformat()),
+    )
+    return session_id
+
+
+def has_session(connection: sqlite3.Connection, session_id: str) -> bool:
+    row = connection.execute(
+        "SELECT 1 FROM admin_sessions WHERE session_hash = ?", (hash_session_id(session_id),)
+    ).fetchone()
+    return row is not None
+
+
 @router.post("/login", status_code=204)
-def log_in(login: Login, response: Response, database_path: DatabasePath) -> None:
+def log_in(login: Login, response: Response, database_path: DatabasePath, clock: Clock) -> None:
     with transaction(database_path) as connection:
         row = connection.execute("SELECT password_hash FROM admin").fetchone()
-    if row is None:
-        raise HTTPException(
-            status_code=409,
-            detail="No admin password is set. Run admin-password in the pod terminal.",
-        )
-    if not is_password_correct(login.password, row[0]):
-        raise HTTPException(status_code=401, detail="Wrong password.")
+        if row is None:
+            raise HTTPException(
+                status_code=409,
+                detail="No admin password is set. Run admin-password in the pod terminal.",
+            )
+        if not is_password_correct(login.password, row[0]):
+            raise HTTPException(status_code=401, detail="Wrong password.")
+        session_id = start_session(connection, clock())
     response.set_cookie(
         ADMIN_COOKIE,
-        secrets.token_urlsafe(32),
+        session_id,
         max_age=int(SESSION_LIFETIME.total_seconds()),
         secure=True,
         httponly=True,

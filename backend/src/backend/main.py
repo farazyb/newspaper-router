@@ -2,7 +2,7 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -14,7 +14,9 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
+from backend.access import router as access_router
 from backend.admin import router as admin_router
+from backend.clock import utc_now
 from backend.database import database_path_from_env, migrate
 
 
@@ -35,10 +37,6 @@ class Health(BaseModel):
     agent: str
 
 
-def utc_now() -> datetime:
-    return datetime.now(UTC)
-
-
 def create_app(
     database_path: Path,
     check_agent: Callable[[], str] = check_health,
@@ -55,6 +53,7 @@ def create_app(
 
     app = FastAPI(lifespan=migrate_on_start)
     app.state.database_path = database_path
+    app.state.clock = clock
 
     @app.get("/api/health")
     async def read_health() -> Health:
@@ -64,6 +63,7 @@ def create_app(
             agent = "down"
         return Health(backend="ok", agent=agent)
 
+    app.include_router(access_router)
     app.include_router(admin_router)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
