@@ -27,3 +27,20 @@ test.describe('light mode', () => {
     );
   });
 });
+
+test.describe('dark mode', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('page is near-black with light text', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(18, 18, 17)',
+    );
+    await expect(page.getByRole('heading', { name: 'Status' })).toHaveCSS(
+      'color',
+      'rgb(237, 236, 232)',
+    );
+  });
+});
