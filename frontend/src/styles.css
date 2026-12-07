@@ -3,6 +3,7 @@
 @import '@fontsource/geist/600.css';
 
 :root {
+  color-scheme: light dark;
   --ground: #f4f3ef;
   --card: #ffffff;
   --alt: #ebe9e3;
