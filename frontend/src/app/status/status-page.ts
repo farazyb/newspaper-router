@@ -24,7 +24,11 @@ export class StatusPage {
   protected readonly serverStatus = computed(() =>
     this.isChecking() ? 'Checking…' : 'Running',
   );
-  protected readonly agentStatus = computed(() =>
-    this.isChecking() ? 'Checking…' : 'Running',
-  );
+  protected readonly agentStatus = computed(() => {
+    const health = this.health();
+    if (!health) {
+      return 'Checking…';
+    }
+    return health.agent === 'ok' ? 'Running' : 'Not responding';
+  });
 }
