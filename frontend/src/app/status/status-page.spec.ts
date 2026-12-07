@@ -81,6 +81,16 @@ describe('StatusPage', () => {
     expect(rowText(page, 'Agent')).toContain('Running');
   });
 
+  it('shows ok dots on both rows when backend and agent are ok', async () => {
+    const { page, http } = renderStatusPage();
+
+    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(dotTone(page, 'Server')).toBe('ok');
+    expect(dotTone(page, 'Agent')).toBe('ok');
+  });
+
   it('shows server running and agent not responding when the agent is down', async () => {
     const { page, http } = renderStatusPage();
 
