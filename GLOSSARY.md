@@ -1,0 +1,20 @@
+# Glossary
+
+Domain terms. Use these words in code, issues, tests and specs; avoid the listed synonyms.
+
+## Access
+
+| Term | Meaning | Avoid |
+|---|---|---|
+| **Owner** | Person running the app. Acts as admin. | — |
+| **Admin** | Role that manages drivers and may read every driver's data. One admin, password only. Has no delivery days. | superuser, root |
+| **Driver** | Person delivering newspapers. Identified by driver code, not name. Owns delivery days and data. | user (too broad), courier |
+| **Driver code** | Unique, system-made, sequential id of a driver, e.g. `D001`. Shown in admin page; Langfuse `user_id`. | driver id (internal DB key), username |
+| **Driver name** | Label for a driver. May repeat. | — |
+| **Invite link** | One-time link `https://<app>/join#<code>` that lets one phone join as a driver. Expires after 7 days unused. | login link, magic link |
+| **New link** | Admin action: kills driver's unused invite link, makes a fresh one. Driver's devices stay active. | reset, re-invite |
+| **Device** | One browser on one phone (or laptop) that joined through an invite link. Holds a device session. | phone (a phone can hold more than one device) |
+| **Device session** | Long-lived cookie tying a device to its driver. | token, login |
+| **Admin session** | Cookie from admin login. | — |
+| **Revoke** | Admin action that ends access at once. Revoke device: that device only. Revoke driver: final, all devices, no new link, data kept. | delete, ban |
+| **Current user** | Who is calling the API: driver (with driver code) or admin. Every route gets it from `current_user()`. | principal, account |
