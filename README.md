@@ -22,6 +22,18 @@ npm start
 
 Opens on http://localhost:4200. Stop with Ctrl+C or `npm stop`.
 
+The backend keeps its data in `newspaper-router.db` in the repo root (set `DATABASE_PATH` to change it).
+
+## Admin password
+
+Set the admin password, or reset a forgotten one, from the terminal. It asks twice with hidden input. A reset logs out every open admin session.
+
+```sh
+uv run admin-password
+```
+
+In the pod terminal run `uv run --no-sync admin-password`. With Docker Compose run `docker compose exec app uv run --no-sync admin-password`. Then log in on the `/admin` page.
+
 ## Run with Docker
 
 ```sh

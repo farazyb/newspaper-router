@@ -2,7 +2,15 @@
 name = "backend"
 version = "0.0.0"
 requires-python = "==3.13.*"
-dependencies = ["agent", "fastapi", "uvicorn"]
+dependencies = [
+    "agent",
+    "alembic>=1.20.1",
+    "fastapi",
+    "uvicorn",
+]
+
+[project.scripts]
+admin-password = "backend.admin_password:main"
 
 [tool.uv.sources]
 agent = { workspace = true }

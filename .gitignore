@@ -42,3 +42,6 @@ tmp/
 # Coverage
 .coverage
 coverage/
+
+# SQLite files
+*.db

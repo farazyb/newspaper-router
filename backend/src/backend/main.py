@@ -1,6 +1,8 @@
 import asyncio
 import os
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -11,6 +13,12 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
+
+from backend.access import router as access_router
+from backend.admin import router as admin_router
+from backend.admin_repository import SqliteAdminRepository
+from backend.clock import utc_now
+from backend.database import database_path_from_env, migrate
 
 
 class SinglePageApp(StaticFiles):
@@ -31,12 +39,22 @@ class Health(BaseModel):
 
 
 def create_app(
+    database_path: Path,
     check_agent: Callable[[], str] = check_health,
     agent_timeout_seconds: float = 2,
     frontend_dist: Path | None = None,
+    clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
-    app = FastAPI()
+
+    @asynccontextmanager
+    async def migrate_on_start(app: FastAPI) -> AsyncGenerator[None]:
+        migrate(database_path)
+        yield
+
+    app = FastAPI(lifespan=migrate_on_start)
+    app.state.admin_repository = SqliteAdminRepository(database_path)
+    app.state.clock = clock
 
     @app.get("/api/health")
     async def read_health() -> Health:
@@ -45,6 +63,9 @@ def create_app(
         except Exception:
             agent = "down"
         return Health(backend="ok", agent=agent)
+
+    app.include_router(access_router)
+    app.include_router(admin_router)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def reject_unknown_api_path(path: str) -> None:
@@ -61,4 +82,4 @@ def frontend_dist_from_env() -> Path | None:
     return Path(frontend_dist) if frontend_dist else None
 
 
-app = create_app(frontend_dist=frontend_dist_from_env())
+app = create_app(database_path=database_path_from_env(), frontend_dist=frontend_dist_from_env())

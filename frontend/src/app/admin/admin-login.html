@@ -1,0 +1,19 @@
+<form (submit)="logIn($event)">
+  <label for="password">Password</label>
+  <input
+    id="password"
+    type="password"
+    autocomplete="current-password"
+    [formField]="loginForm.password"
+  />
+  @if (errorMessage()) {
+  <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+  <button
+    type="submit"
+    class="button button-primary"
+    [disabled]="isLoggingIn()"
+  >
+    {{ isLoggingIn() ? 'Logging in…' : 'Log in' }}
+  </button>
+</form>
