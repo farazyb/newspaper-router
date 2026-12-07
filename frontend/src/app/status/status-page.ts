@@ -56,7 +56,7 @@ export class StatusPage {
     }
     return this.health.value().agent === 'ok'
       ? { tone: 'ok', words: 'Running' }
-      : { tone: 'neutral', words: 'Not responding' };
+      : { tone: 'warn', words: 'Not responding' };
   });
 
   protected readonly rows = computed(() => [
