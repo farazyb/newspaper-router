@@ -3,6 +3,7 @@
 .sandcastle
 .env
 .env.*
+*.db
 .venv
 .nx
 .angular
