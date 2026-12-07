@@ -121,6 +121,16 @@ describe('StatusPage', () => {
     expect(rowText(page, 'Agent')).toContain('Unknown');
   });
 
+  it('shows a warn dot on server and a neutral dot on agent when the request fails', async () => {
+    const { page, http } = renderStatusPage();
+
+    http.expectOne('/api/health').error(new ProgressEvent('error'));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(dotTone(page, 'Server')).toBe('warn');
+    expect(dotTone(page, 'Agent')).toBe('neutral');
+  });
+
   it('shows server not reachable and agent unknown when the request times out', async () => {
     vi.useFakeTimers();
     const { page, http } = renderStatusPage();
