@@ -41,3 +41,16 @@ def test_login_sets_a_host_only_admin_session_cookie_for_thirty_days(
     assert cookie.startswith("__Host-admin-session=")
     attributes = {attribute.strip().lower() for attribute in cookie.split(";")[1:]}
     assert attributes == {"max-age=2592000", "path=/", "samesite=strict", "secure", "httponly"}
+
+
+def test_logout_ends_the_admin_session_and_clears_its_cookie(logged_in_client: TestClient) -> None:
+    session = logged_in_client.cookies["__Host-admin-session"]
+
+    response = logged_in_client.post("/api/admin/logout")
+
+    assert response.status_code == 204
+    assert "__Host-admin-session" not in logged_in_client.cookies
+    replayed = logged_in_client.get(
+        "/api/me", headers={"Cookie": f"__Host-admin-session={session}"}
+    )
+    assert replayed.status_code == 401
