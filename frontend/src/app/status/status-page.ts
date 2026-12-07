@@ -9,7 +9,9 @@ import { HealthService } from './health';
     <ul aria-live="polite">
       @for (row of rows(); track row.name) {
         <li>
-          {{ row.name }} <span>{{ row.words }}</span>
+          {{ row.name }}
+          <span class="dot" data-tone="neutral" aria-hidden="true"></span>
+          <span>{{ row.words }}</span>
         </li>
       }
     </ul>
