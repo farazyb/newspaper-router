@@ -85,4 +85,21 @@ describe('AdminPage', () => {
     await settle();
     expect(findButton(page, 'Log out')).toBeDefined();
   });
+
+  it('tells the admin when the password is wrong', async () => {
+    const { page, http } = renderAdminPage();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    typePassword(page, 'wrong');
+    findButton(page, 'Log in')?.click();
+    http
+      .expectOne('/api/admin/login')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    expect(page.textContent).toContain('Wrong password. Try again.');
+  });
 });
