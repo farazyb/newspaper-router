@@ -23,6 +23,10 @@
         "cwd": "backend"
       }
     },
+    "docker": {
+      "command": "docker build -f backend/Dockerfile -t app .",
+      "dependsOn": [{ "projects": ["frontend"], "target": "build" }]
+    },
     "serve": {
       "command": "uv run uvicorn backend.main:app --reload --port 8000",
       "options": {

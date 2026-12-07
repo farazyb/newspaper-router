@@ -1,0 +1,8 @@
+.git
+.venv
+.nx
+.angular
+dist
+tmp
+**/node_modules
+**/__pycache__
