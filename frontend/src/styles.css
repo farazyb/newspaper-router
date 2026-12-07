@@ -1,0 +1,19 @@
+:root {
+  --ground: #f4f3ef;
+  --card: #ffffff;
+  --alt: #ebe9e3;
+  --ink: #1c1b18;
+  --mute: #5e5c56;
+  --hair: rgba(28, 27, 24, 0.12);
+  --dark: #1c1b18;
+  --on-dark: #f4f3ef;
+  --dark-soft: rgba(244, 243, 239, 0.12);
+  --ok: #2f7d4f;
+  --warn: #a4501a;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
