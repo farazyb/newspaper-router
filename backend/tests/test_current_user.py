@@ -25,3 +25,15 @@ def test_admin_session_ends_after_thirty_days_without_use(
     response = logged_in_client.get("/api/me")
 
     assert response.status_code == 401
+
+
+def test_admin_session_is_extended_each_time_it_is_used(
+    logged_in_client: TestClient, clock: FakeClock
+) -> None:
+    clock.advance(timedelta(days=20))
+    assert logged_in_client.get("/api/me").status_code == 200
+    clock.advance(timedelta(days=20))
+
+    response = logged_in_client.get("/api/me")
+
+    assert response.status_code == 200
