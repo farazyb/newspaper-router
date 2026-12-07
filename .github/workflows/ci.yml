@@ -55,7 +55,9 @@ jobs:
           cache: npm
       - run: npm ci
       - id: list
-        run: echo "projects=$(npx nx show projects --affected --json)" >> "$GITHUB_OUTPUT"
+        run: |
+          projects=$(npx nx show projects --affected --json)
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
 
   check:
     needs: affected
