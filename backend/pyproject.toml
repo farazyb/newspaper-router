@@ -9,6 +9,9 @@ dependencies = [
     "uvicorn",
 ]
 
+[project.scripts]
+admin-password = "backend.admin_password:main"
+
 [tool.uv.sources]
 agent = { workspace = true }
 
