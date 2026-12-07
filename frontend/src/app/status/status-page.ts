@@ -18,7 +18,7 @@ export class StatusPage {
   protected readonly health = rxResource({
     stream: () => this.healthService.fetchHealth(),
   });
-  protected readonly serverStatus = computed<RowStatus>(() => {
+  private readonly serverStatus = computed<RowStatus>(() => {
     if (this.health.isLoading()) {
       return { tone: 'neutral', words: 'Checking…' };
     }
@@ -26,7 +26,7 @@ export class StatusPage {
       ? { tone: 'ok', words: 'Running' }
       : { tone: 'warn', words: 'Not reachable' };
   });
-  protected readonly agentStatus = computed<RowStatus>(() => {
+  private readonly agentStatus = computed<RowStatus>(() => {
     if (this.health.isLoading()) {
       return { tone: 'neutral', words: 'Checking…' };
     }

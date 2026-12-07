@@ -33,7 +33,9 @@ function rowText(page: HTMLElement, name: string): string {
 }
 
 function dotTone(page: HTMLElement, name: string): string | undefined {
-  const dot = findRow(page, name)?.querySelector<HTMLElement>('.dot');
+  const dot = findRow(page, name)?.querySelector<HTMLElement>(
+    '[data-testid="status-dot"]',
+  );
   return dot?.dataset['tone'];
 }
 
