@@ -13,3 +13,12 @@
 .dot[data-tone='warn'] {
   background: var(--warn);
 }
+
+h1 {
+  margin: 0 0 24px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
