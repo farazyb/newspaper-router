@@ -14,6 +14,7 @@ ENV UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock ./
 COPY agent/pyproject.toml agent/
 COPY backend/pyproject.toml backend/
+COPY tools/pyproject.toml tools/
 RUN uv sync --frozen --no-dev --package backend --no-install-workspace
 COPY agent/src agent/src
 COPY backend/src backend/src
