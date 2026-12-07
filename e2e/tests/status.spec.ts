@@ -107,3 +107,12 @@ test('title is 30px semibold with tight tracking', async ({ page }) => {
   await expect(title).toHaveCSS('font-weight', '600');
   await expect(title).toHaveCSS('letter-spacing', '-0.75px');
 });
+
+test('page keeps 20px side padding around the card', async ({ page }) => {
+  await page.goto('/');
+
+  const card = await page.getByRole('list').boundingBox();
+  const pageWidth = await page.evaluate(() => window.innerWidth);
+  expect(card?.x).toBe(20);
+  expect(card?.width).toBe(pageWidth - 40);
+});
