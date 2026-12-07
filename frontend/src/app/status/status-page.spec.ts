@@ -60,4 +60,14 @@ describe('StatusPage', () => {
     expect(rowText(page, 'Server')).toContain('Running');
     expect(rowText(page, 'Agent')).toContain('Running');
   });
+
+  it('shows server running and agent not responding when the agent is down', async () => {
+    const { page, http } = await renderStatusPage();
+
+    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'down' });
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(rowText(page, 'Server')).toContain('Running');
+    expect(rowText(page, 'Agent')).toContain('Not responding');
+  });
 });
