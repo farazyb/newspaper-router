@@ -8,10 +8,12 @@ from alembic import command
 from alembic.config import Config
 
 MIGRATIONS_PATH = Path(__file__).parent / "migrations"
+DEFAULT_DATABASE_PATH = Path(__file__).resolve().parents[3] / "newspaper-router.db"
 
 
 def database_path_from_env() -> Path:
-    return Path(os.environ.get("DATABASE_PATH", "newspaper-router.db"))
+    """Return the database file from `DATABASE_PATH`, or the one at the repository root."""
+    return Path(os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH))
 
 
 def migrate(database_path: Path) -> None:
