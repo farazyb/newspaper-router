@@ -149,7 +149,7 @@ describe('AdminPage', () => {
     await settle();
 
     expect(page.textContent).toContain(
-      'Too many wrong passwords. Wait 15 minutes and try again.',
+      'Too many wrong passwords. Wait up to 15 minutes and try again.',
     );
   });
 
