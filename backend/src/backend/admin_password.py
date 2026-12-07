@@ -16,3 +16,4 @@ def main(prompt: Callable[[str], str], database_path: Path) -> None:
             "INSERT OR REPLACE INTO admin (id, password_hash) VALUES (1, ?)",
             (hash_password(password),),
         )
+        connection.execute("DELETE FROM admin_sessions")
