@@ -45,7 +45,7 @@ export class StatusPage {
     }
     return this.health.hasValue()
       ? { tone: 'ok', words: 'Running' }
-      : { tone: 'neutral', words: 'Not reachable' };
+      : { tone: 'warn', words: 'Not reachable' };
   });
   protected readonly agentStatus = computed<RowStatus>(() => {
     if (this.health.isLoading()) {
