@@ -36,6 +36,8 @@ SOLID adds no layers. Interface only with at least two implementations (e.g. rea
 
 Enforced by tools in pre-commit + CI. Tool says no: fix code, never silence tool inline.
 
+**Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get a green run. Rule looks wrong: stop, ask owner. Approved exception goes in tool config, never inline.
+
 ### One check command
 
 `npm run check` runs every check, all must pass:
@@ -69,7 +71,7 @@ Allowed, nothing else:
 - **Tool descriptions** the LLM reads (e.g. LangGraph/LangChain tool docstring).
 - **Usage docs** of public function, method or class: what it does, inputs, output. Python docstring, TypeScript JSDoc `/** */`. No rationale, no history.
 
-Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TODO`, inline suppressions (`# type: ignore`, `# noqa`, `eslint-disable`). Exceptions go in tool config (`pyproject.toml`, `eslint.config.*`). Comment check fails on any.
+Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TODO`, inline suppressions (`# type: ignore`, `# noqa`, `eslint-disable`). Comment check fails on any.
 
 ### Naming (Clean Code)
 
@@ -96,6 +98,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 - **summary:** imperative, lowercase, no period, max 72 chars. E.g. `feat(agent): geocode stops with pdok`.
 - Body optional: *why*, not how.
 - Squash merge uses PR title as commit: PR title same format.
+- Outside a plan: commit each change once checked. Never `git commit --no-verify`.
 
 ## Technology standards
 
@@ -151,7 +154,8 @@ Seen in sample sheets. Extraction and normalize specs cover all, **one test each
   - *PDOK:* `respx`, recorded real responses as fixtures.
   - *Database:* in-memory repository stub. Integration tests: real temp SQLite file, fresh per test.
 - Unit test reaching network = bug.
-- Real-service tests marked `@pytest.mark.eval` / `@pytest.mark.integration`, excluded from default `pytest` and pre-push.
+- **Tests never call a model**: stub model always. Real model only in evals (`nx run agent:eval`, `tech.md`), which are not tests.
+- Other real-service tests (e.g. PDOK) marked `@pytest.mark.integration`, excluded from default `pytest` and pre-push.
 
 ## End-to-end tests
 
