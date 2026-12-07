@@ -17,3 +17,19 @@ body {
   background: var(--ground);
   color: var(--ink);
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #121211;
+    --card: #1c1c1a;
+    --alt: #2a2a27;
+    --ink: #edece8;
+    --mute: #a8a69e;
+    --hair: rgba(237, 236, 232, 0.12);
+    --dark: #2a2a27;
+    --on-dark: #edece8;
+    --dark-soft: rgba(237, 236, 232, 0.1);
+    --ok: #6fcf97;
+    --warn: #e79a63;
+  }
+}
