@@ -2,6 +2,11 @@ import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HealthService } from './health';
 
+interface RowStatus {
+  tone: 'ok' | 'warn' | 'neutral';
+  words: string;
+}
+
 @Component({
   selector: 'app-status-page',
   template: `
@@ -10,7 +15,11 @@ import { HealthService } from './health';
       @for (row of rows(); track row.name) {
         <li>
           {{ row.name }}
-          <span class="dot" data-tone="neutral" aria-hidden="true"></span>
+          <span
+            class="dot"
+            [attr.data-tone]="row.tone"
+            aria-hidden="true"
+          ></span>
           <span>{{ row.words }}</span>
         </li>
       }
@@ -30,25 +39,29 @@ export class StatusPage {
   protected readonly health = rxResource({
     stream: () => this.healthService.fetchHealth(),
   });
-  protected readonly serverStatus = computed(() => {
+  protected readonly serverStatus = computed<RowStatus>(() => {
     if (this.health.isLoading()) {
-      return 'Checking…';
+      return { tone: 'neutral', words: 'Checking…' };
     }
-    return this.health.hasValue() ? 'Running' : 'Not reachable';
+    return this.health.hasValue()
+      ? { tone: 'ok', words: 'Running' }
+      : { tone: 'neutral', words: 'Not reachable' };
   });
-  protected readonly agentStatus = computed(() => {
+  protected readonly agentStatus = computed<RowStatus>(() => {
     if (this.health.isLoading()) {
-      return 'Checking…';
+      return { tone: 'neutral', words: 'Checking…' };
     }
     if (!this.health.hasValue()) {
-      return 'Unknown';
+      return { tone: 'neutral', words: 'Unknown' };
     }
-    return this.health.value().agent === 'ok' ? 'Running' : 'Not responding';
+    return this.health.value().agent === 'ok'
+      ? { tone: 'ok', words: 'Running' }
+      : { tone: 'neutral', words: 'Not responding' };
   });
 
   protected readonly rows = computed(() => [
-    { name: 'Server', words: this.serverStatus() },
-    { name: 'Agent', words: this.agentStatus() },
+    { name: 'Server', ...this.serverStatus() },
+    { name: 'Agent', ...this.agentStatus() },
   ]);
 
   protected checkAgain(): void {
