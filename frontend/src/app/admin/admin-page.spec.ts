@@ -73,6 +73,9 @@ describe('AdminPage', () => {
 
     expect(findButton(page, 'Log out')).toBeDefined();
     expect(page.querySelector('input[type="password"]')).toBeNull();
+    expect(
+      page.querySelector('section[aria-label="Dashboard"]')?.textContent,
+    ).toContain('Nothing here yet.');
   });
 
   it('shows the dashboard after logging in with the right password', async () => {
@@ -129,6 +132,56 @@ describe('AdminPage', () => {
     expect(page.textContent).toContain(
       'No admin password is set. Run admin-password in the pod terminal.',
     );
+  });
+
+  it('tells the admin when login fails for another reason', async () => {
+    const { page, http } = renderAdminPage();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    typePassword(page, 'secret');
+    getButton(page, 'Log in').click();
+    http
+      .expectOne('/api/admin/login')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.textContent).toContain('Could not log in. Try again.');
+  });
+
+  it('disables the login button while logging in', async () => {
+    const { page, http } = renderAdminPage();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    typePassword(page, 'secret');
+    getButton(page, 'Log in').click();
+    http.expectOne('/api/admin/login');
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(getButton(page, 'Logging in…').disabled).toBe(true);
+  });
+
+  it('shows the login form when Log out finds the session already ended', async () => {
+    const { page, http } = renderAdminPage();
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await settle();
+
+    getButton(page, 'Log out').click();
+
+    http
+      .expectOne('/api/admin/logout')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    TestBed.inject(ApplicationRef).tick();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    expect(page.querySelector('input[type="password"]')).not.toBeNull();
   });
 
   it('shows the login form again after Log out', async () => {
