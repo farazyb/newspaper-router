@@ -85,12 +85,12 @@ describe('StatusPage', () => {
     expect(rowText(page, 'Agent')).toContain('Unknown');
   });
 
-  it('shows server not reachable and agent unknown when the request times out', () => {
+  it('shows server not reachable and agent unknown when the request times out', async () => {
     vi.useFakeTimers();
     const { page, http } = renderStatusPage();
     http.expectOne('/api/health');
 
-    vi.advanceTimersByTime(5000);
+    await vi.advanceTimersByTimeAsync(5000);
     TestBed.inject(ApplicationRef).tick();
 
     expect(rowText(page, 'Server')).toContain('Not reachable');
