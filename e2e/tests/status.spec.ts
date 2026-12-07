@@ -161,3 +161,19 @@ test('check again shows a visible focus outline for keyboard users', async ({
   await expect(button).toHaveCSS('outline', '2px solid rgb(28, 27, 24)');
   await expect(button).toHaveCSS('outline-offset', '3px');
 });
+
+test('check again scales down over 90ms while pressed', async ({ page }) => {
+  await page.goto('/');
+
+  const button = page.getByRole('button', { name: 'Check again' });
+  await expect(button).toBeEnabled();
+  await button.hover();
+  await page.mouse.down();
+
+  await expect(button).toHaveCSS(
+    'transform',
+    'matrix(0.985, 0, 0, 0.985, 0, 0)',
+  );
+  await expect(button).toHaveCSS('transition-property', 'transform');
+  await expect(button).toHaveCSS('transition-duration', '0.09s');
+});
