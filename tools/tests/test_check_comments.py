@@ -70,3 +70,13 @@ def test_html_comment_fails_naming_file_and_line(
 
     assert main([str(source)]) == 1
     assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_css_block_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "styles.css"
+    source.write_text("body {}\n/* explain body */\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
