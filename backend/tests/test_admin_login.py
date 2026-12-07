@@ -28,3 +28,16 @@ def test_login_with_a_wrong_password_is_refused(
     response = client.post("/api/admin/login", json={"password": "wrong"})
 
     assert response.status_code == 401
+
+
+def test_login_sets_a_host_only_admin_session_cookie_for_thirty_days(
+    client: TestClient, set_admin_password: Callable[[str], None]
+) -> None:
+    set_admin_password("secret")
+
+    response = client.post("/api/admin/login", json={"password": "secret"})
+
+    cookie = response.headers["set-cookie"]
+    assert cookie.startswith("__Host-admin-session=")
+    attributes = {attribute.strip().lower() for attribute in cookie.split(";")[1:]}
+    assert attributes == {"max-age=2592000", "path=/", "samesite=strict", "secure", "httponly"}
