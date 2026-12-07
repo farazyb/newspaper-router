@@ -59,6 +59,7 @@ repos:
         language: system
         always_run: true
         pass_filenames: false
+        fail_fast: true
         stages: [pre-push]
       - id: git-fetch
         name: git fetch
@@ -73,6 +74,7 @@ repos:
         language: system
         always_run: true
         pass_filenames: false
+        fail_fast: true
         stages: [pre-push]
       - id: smoke-test
         name: smoke e2e test
