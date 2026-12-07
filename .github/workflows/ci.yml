@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the title is in Conventional Commits format
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|test|refactor|docs|chore|ci)(\([a-z0-9-]+\))?: .+$'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "PR title must be '<type>(<scope>): <summary>' with type feat, fix, test, refactor, docs, chore or ci."
+            exit 1
+          fi
+
+  affected:
+    runs-on: ubuntu-latest
+    outputs:
+      projects: ${{ steps.list.outputs.projects }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: nrwl/nx-set-shas@v5
+        with:
+          main-branch-name: develop
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --check .
+      - id: list
+        run: |
+          projects=$(npx nx show projects --affected --json)
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: affected
+    if: needs.affected.outputs.projects != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.affected.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: npm ci
+      - run: uv sync --locked
+      - if: matrix.project == 'e2e'
+        run: npx playwright install --with-deps chromium
+      - run: npx nx run-many -t lint typecheck test build e2e -p ${{ matrix.project }}
+      - if: always() && matrix.project == 'e2e'
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+
+  ci-ok:
+    if: always()
+    needs: [gitleaks, pr-title, affected, check]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

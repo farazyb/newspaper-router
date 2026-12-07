@@ -27,4 +27,24 @@ npm run check
 
 Runs formatting, lint, type checks, unit tests (80% coverage) and E2E tests.
 
+## CI
+
+`.github/workflows/ci.yml` runs on pull requests into `develop` or `main` and on pushes to `develop`. It scans for secrets, checks the PR title is in Conventional Commits format, checks formatting with Prettier, and runs the checks of affected projects only, one parallel job each. The job `ci-ok` is green when all of them pass or nothing was affected. E2E report and traces are uploaded as the artifact `e2e-report`.
+
+## Rulesets
+
+The owner sets these once in GitHub: Settings, Rules, Rulesets, New branch ruleset. Run CI once first, so `ci-ok` can be chosen as a required check.
+
+Two rulesets, enforcement Active, one targeting `main` and one targeting `develop`. Both:
+
+- Restrict deletions.
+- Block force pushes.
+- Require a pull request before merging, so nobody pushes directly.
+- Require status checks to pass: `ci-ok`, the only required check.
+
+Allowed merge methods in the pull request rule:
+
+- `develop`: squash only. The PR title becomes the commit message.
+- `main`: merge commit only.
+
 Project rules and plans: `specs/`, `AGENTS.md`.
