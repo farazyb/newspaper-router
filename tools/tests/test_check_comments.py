@@ -60,3 +60,13 @@ def test_typescript_slashes_inside_a_string_pass(tmp_path: Path) -> None:
     source.write_text("const baseUrl = 'http://localhost:8100';\n")
 
     assert main([str(source)]) == 0
+
+
+def test_html_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "page.html"
+    source.write_text("<main></main>\n<!-- explain main -->\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
