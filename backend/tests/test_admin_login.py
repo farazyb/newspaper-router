@@ -1,6 +1,14 @@
 from collections.abc import Callable
+from datetime import timedelta
 
+from conftest import FakeClock
 from fastapi.testclient import TestClient
+
+
+def log_in_wrong(client: TestClient, times: int, clock: FakeClock, gap: timedelta) -> None:
+    for _ in range(times):
+        client.post("/api/admin/login", json={"password": "wrong"})
+        clock.advance(gap)
 
 
 def test_login_tells_the_admin_to_run_admin_password_when_none_is_set(client: TestClient) -> None:
@@ -65,3 +73,37 @@ def test_logout_without_a_valid_admin_session_is_refused(logged_in_client: TestC
     )
 
     assert response.status_code == 401
+
+
+def test_login_after_five_wrong_passwords_is_refused_even_with_the_right_one(
+    client: TestClient, set_admin_password: Callable[[str], None], clock: FakeClock
+) -> None:
+    set_admin_password("secret")
+    log_in_wrong(client, 5, clock, gap=timedelta(minutes=1))
+
+    response = client.post("/api/admin/login", json={"password": "secret"})
+
+    assert response.status_code == 429
+
+
+def test_login_works_again_fifteen_minutes_after_the_first_counted_wrong_password(
+    client: TestClient, set_admin_password: Callable[[str], None], clock: FakeClock
+) -> None:
+    set_admin_password("secret")
+    log_in_wrong(client, 5, clock, gap=timedelta(0))
+    clock.advance(timedelta(minutes=15))
+
+    response = client.post("/api/admin/login", json={"password": "secret"})
+
+    assert response.status_code == 204
+
+
+def test_wrong_passwords_spread_over_more_than_fifteen_minutes_never_refuse_login(
+    client: TestClient, set_admin_password: Callable[[str], None], clock: FakeClock
+) -> None:
+    set_admin_password("secret")
+    log_in_wrong(client, 5, clock, gap=timedelta(minutes=4))
+
+    response = client.post("/api/admin/login", json={"password": "secret"})
+
+    assert response.status_code == 204
