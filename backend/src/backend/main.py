@@ -15,11 +15,11 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from backend.access import router as access_router
-from backend.admin import WrongPasswords
 from backend.admin import router as admin_router
 from backend.admin_repository import SqliteAdminRepository
 from backend.clock import utc_now
 from backend.database import database_path_from_env, migrate
+from backend.wrong_passwords import WrongPasswords
 
 
 class SinglePageApp(StaticFiles):

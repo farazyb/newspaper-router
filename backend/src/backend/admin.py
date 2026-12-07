@@ -1,10 +1,8 @@
 import hashlib
 import hmac
 import os
-from datetime import datetime, timedelta
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from backend.access import (
@@ -17,36 +15,13 @@ from backend.access import (
 )
 from backend.admin_repository import AdminRepositoryDependency
 from backend.clock import Clock
-
-MAX_WRONG_PASSWORDS = 5
-WRONG_PASSWORD_WINDOW = timedelta(minutes=15)
+from backend.wrong_passwords import WrongPasswordsDependency
 
 router = APIRouter(prefix="/api/admin")
 
 
 class Login(BaseModel):
     password: str
-
-
-class WrongPasswords:
-    """Times of wrong admin passwords, kept in memory until the process restarts."""
-
-    def __init__(self) -> None:
-        self.times: list[datetime] = []
-
-    def is_limit_reached(self, now: datetime) -> bool:
-        self.times = [time for time in self.times if now - time < WRONG_PASSWORD_WINDOW]
-        return len(self.times) >= MAX_WRONG_PASSWORDS
-
-    def add(self, now: datetime) -> None:
-        self.times.append(now)
-
-
-def get_wrong_passwords(request: Request) -> WrongPasswords:
-    return request.app.state.wrong_passwords
-
-
-WrongPasswordsDependency = Annotated[WrongPasswords, Depends(get_wrong_passwords)]
 
 
 def derive_key(password: str, salt: bytes) -> bytes:
@@ -71,8 +46,12 @@ def log_in(
     clock: Clock,
     wrong_passwords: WrongPasswordsDependency,
 ) -> None:
-    if wrong_passwords.is_limit_reached(clock()):
-        raise HTTPException(status_code=429, detail="Too many wrong passwords. Wait and try again.")
+    now = clock()
+    if wrong_passwords.is_limit_reached(now):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many wrong passwords. Wait up to 15 minutes and try again.",
+        )
     password_hash = admin_repository.read_password_hash()
     if password_hash is None:
         raise HTTPException(
@@ -80,9 +59,9 @@ def log_in(
             detail="No admin password is set. Run admin-password in the pod terminal.",
         )
     if not is_password_correct(login.password, password_hash):
-        wrong_passwords.add(clock())
+        wrong_passwords.add(now)
         raise HTTPException(status_code=401, detail="Wrong password.")
-    set_session_cookie(response, start_admin_session(admin_repository, clock()))
+    set_session_cookie(response, start_admin_session(admin_repository, now))
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(current_user)])
