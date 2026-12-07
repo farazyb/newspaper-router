@@ -65,17 +65,17 @@ describe('AdminPage', () => {
     expect(findButton(page, 'Log in')).toBeDefined();
   });
 
-  it('shows the empty dashboard with Log out when logged in', async () => {
+  it('shows the drivers dashboard with Log out when logged in', async () => {
     const { page, http } = renderAdminPage();
 
     http.expectOne('/api/me').flush({ role: 'admin' });
+    TestBed.inject(ApplicationRef).tick();
+    http.expectOne('/api/admin/drivers').flush([]);
     await settle();
 
     expect(findButton(page, 'Log out')).toBeDefined();
     expect(page.querySelector('input[type="password"]')).toBeNull();
-    expect(
-      page.querySelector('section[aria-label="Dashboard"]')?.textContent,
-    ).toContain('Nothing here yet.');
+    expect(page.textContent).toContain('No drivers yet.');
   });
 
   it('shows the dashboard after logging in with the right password', async () => {
