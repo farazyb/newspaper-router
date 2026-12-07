@@ -46,3 +46,10 @@ def test_typescript_block_comment_fails_naming_its_first_line(
 
     assert main([str(source)]) == 1
     assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_typescript_jsdoc_passes(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("/** Return the answer. */\nexport const answer = 42;\n")
+
+    assert main([str(source)]) == 0
