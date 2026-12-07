@@ -54,6 +54,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npx prettier --check .
       - id: list
         run: |
           projects=$(npx nx show projects --affected --json)
