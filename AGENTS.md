@@ -5,6 +5,8 @@
 1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
 2. **SOLID, applied with KISS.** One responsibility per unit; depend on small interfaces, but add interface only with at least two implementations.
 3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
+4. **No defensive code.** Handle exception only when spec needs it.
+5. **Commands.** `npm run check` before every PR. Python always `uv run`, never `python3`.
 
 ## Working modes (always on)
 

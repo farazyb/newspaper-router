@@ -13,6 +13,7 @@ Come first. Conflict with a rule below: principles win.
 - New dependency, service, layer or abstraction only when current spec needs it; reason in PR.
 - No speculative config, plugin systems or generic frameworks.
 - Boring and obvious beats clever.
+- **No defensive code.** Catch exception only where spec needs other outcome (retry, flag, fallback, user message). Otherwise let it raise. No checks for states that cannot happen.
 
 ### 2. SOLID, applied with KISS
 
@@ -35,9 +36,24 @@ SOLID adds no layers. Interface only with at least two implementations (e.g. rea
 
 Enforced by tools in pre-commit + CI. Tool says no: fix code, never silence tool inline.
 
+### One check command
+
+`npm run check` runs every check, all must pass:
+
+- Python: ruff (lint + format), pyright (`strict`), pytest with **80% coverage**.
+- TypeScript: ESLint, Prettier, `tsc`, Vitest with **80% coverage**.
+- Playwright E2E.
+
+Python tools always via `uv run` (`uv run pytest`), never `python3` / `python` / `pip` directly.
+
+### Concise
+
+- README short: what it is, how to run, how to check. Details in `specs/`.
+- No emojis: code, docs, commits, PRs, UI.
+
 ### Type safety
 
-- Python: `mypy --strict`, no `Any` (ruff `ANN401`). Pydantic models at every boundary (API, LLM output, DB rows).
+- Python: pyright `typeCheckingMode = "strict"`, no `Any` (ruff `ANN401`). Pydantic models at every boundary (API, LLM output, DB rows).
 - TypeScript: `strict`, `typescript-eslint` `strictTypeChecked`, no `any`.
 
 ### Complexity
@@ -102,6 +118,8 @@ No production code before a failing test asks for it:
 3. **Red.** Tests run and **fail for the right reason**: behaviour missing. Import error, syntax error or broken fixture is not valid red.
 4. **Green.** Minimum code to pass.
 5. **Refactor.** Clean up, all green.
+
+**Coverage:** at least **80%** lines, Python (`pytest-cov`, `--cov-fail-under=80`) and TypeScript (Vitest `coverage.thresholds`). Floor, not goal: one test per behaviour still applies, no tests written only to raise number.
 
 **Vertical slices (tracer bullets), always.** One behaviour at a time through every layer it needs (agent → API → UI → tests), smallest version visible or verifiable end to end. Never a whole layer first. With or without `/to-tickets`.
 
