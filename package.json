@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "license": "UNLICENSED",
+  "scripts": {
+    "start": "node tools/dev.mjs start",
+    "stop": "node tools/dev.mjs stop"
+  },
   "engines": {
     "node": "24.x"
   },

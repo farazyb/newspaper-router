@@ -35,3 +35,6 @@ test-results/
 playwright-report/
 
 __screenshots__/
+
+# Dev server pid file
+tmp/
