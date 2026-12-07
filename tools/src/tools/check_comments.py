@@ -11,6 +11,7 @@ TYPESCRIPT_JSDOC = r"/\*\*.*?\*/"
 TYPESCRIPT_COMMENT = re.compile(
     rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|(?P<comment>//[^\n]*|/\*.*?\*/)", re.DOTALL
 )
+HTML_COMMENT = re.compile(r"(?P<comment><!--.*?-->)", re.DOTALL)
 
 
 def find_python_comment_lines(text: str) -> Iterator[int]:
@@ -28,6 +29,7 @@ def find_pattern_comment_lines(pattern: re.Pattern[str], text: str) -> Iterator[
 COMMENT_FINDERS: dict[str, Callable[[str], Iterator[int]]] = {
     ".py": find_python_comment_lines,
     ".ts": partial(find_pattern_comment_lines, TYPESCRIPT_COMMENT),
+    ".html": partial(find_pattern_comment_lines, HTML_COMMENT),
 }
 
 
