@@ -19,6 +19,14 @@ npm start
 
 Opens on http://localhost:4200. Stop with Ctrl+C or `npm stop`.
 
+## Run with Docker
+
+```sh
+docker compose up
+```
+
+Runs the whole app like production on http://localhost:8000. Build only the image with `npx nx docker backend`.
+
 ## Check
 
 ```sh
