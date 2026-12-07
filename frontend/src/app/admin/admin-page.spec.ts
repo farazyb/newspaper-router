@@ -35,12 +35,21 @@ function findButton(
   );
 }
 
+function getButton(page: HTMLElement, name: string): HTMLButtonElement {
+  const button = findButton(page, name);
+  if (!button) {
+    throw new Error(`No "${name}" button on the page`);
+  }
+  return button;
+}
+
 function typePassword(page: HTMLElement, password: string): void {
   const input = page.querySelector<HTMLInputElement>('input[type="password"]');
-  if (input) {
-    input.value = password;
-    input.dispatchEvent(new Event('input'));
+  if (!input) {
+    throw new Error('No password input on the page');
   }
+  input.value = password;
+  input.dispatchEvent(new Event('input'));
 }
 
 describe('AdminPage', () => {
@@ -74,7 +83,7 @@ describe('AdminPage', () => {
     await settle();
 
     typePassword(page, 'secret');
-    findButton(page, 'Log in')?.click();
+    getButton(page, 'Log in').click();
 
     const login = http.expectOne('/api/admin/login');
     expect(login.request.method).toBe('POST');
@@ -94,7 +103,7 @@ describe('AdminPage', () => {
     await settle();
 
     typePassword(page, 'wrong');
-    findButton(page, 'Log in')?.click();
+    getButton(page, 'Log in').click();
     http
       .expectOne('/api/admin/login')
       .flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -111,7 +120,7 @@ describe('AdminPage', () => {
     await settle();
 
     typePassword(page, 'secret');
-    findButton(page, 'Log in')?.click();
+    getButton(page, 'Log in').click();
     http
       .expectOne('/api/admin/login')
       .flush(null, { status: 409, statusText: 'Conflict' });
@@ -127,7 +136,7 @@ describe('AdminPage', () => {
     http.expectOne('/api/me').flush({ role: 'admin' });
     await settle();
 
-    findButton(page, 'Log out')?.click();
+    getButton(page, 'Log out').click();
 
     http
       .expectOne('/api/admin/logout')
