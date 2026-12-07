@@ -63,3 +63,38 @@ test('page text is set in Geist served by the app itself', async ({ page }) => {
   );
   expect([...origins]).toEqual([new URL(page.url()).origin]);
 });
+
+test('running rows show an 8px round dot in the ok colour', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const row = page.getByRole('listitem').filter({ hasText: 'Server' });
+  const dot = row.getByTestId('status-dot');
+  await expect(row).toContainText('Running');
+  await expect(dot).toHaveCSS('width', '8px');
+  await expect(dot).toHaveCSS('height', '8px');
+  await expect(dot).toHaveCSS('border-radius', '50%');
+  await expect(dot).toHaveCSS('background-color', 'rgb(47, 125, 79)');
+});
+
+test('unreachable server shows a warn dot and an unknown agent a hairline dot', async ({
+  page,
+}) => {
+  await page.route('**/api/health', (route) => route.abort());
+
+  await page.goto('/');
+
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: 'Server' })
+      .getByTestId('status-dot'),
+  ).toHaveCSS('background-color', 'rgb(164, 80, 26)');
+  await expect(
+    page
+      .getByRole('listitem')
+      .filter({ hasText: 'Agent' })
+      .getByTestId('status-dot'),
+  ).toHaveCSS('background-color', 'rgba(28, 27, 24, 0.12)');
+});
