@@ -41,7 +41,7 @@ def create_app(
     @app.get("/api/health")
     async def read_health() -> Health:
         try:
-            agent = await asyncio.to_thread(check_agent)
+            agent = await asyncio.wait_for(asyncio.to_thread(check_agent), agent_timeout_seconds)
         except Exception:
             agent = "down"
         return Health(backend="ok", agent=agent)
