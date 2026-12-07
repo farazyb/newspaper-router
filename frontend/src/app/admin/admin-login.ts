@@ -5,6 +5,7 @@ import { AdminAccess } from './admin-access';
 
 const LOGIN_ERRORS: Record<number, string> = {
   401: 'Wrong password. Try again.',
+  409: 'No admin password is set. Run admin-password in the pod terminal.',
 };
 
 @Component({
