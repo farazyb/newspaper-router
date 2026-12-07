@@ -98,3 +98,12 @@ test('unreachable server shows a warn dot and an unknown agent a hairline dot', 
       .getByTestId('status-dot'),
   ).toHaveCSS('background-color', 'rgba(28, 27, 24, 0.12)');
 });
+
+test('title is 30px semibold with tight tracking', async ({ page }) => {
+  await page.goto('/');
+
+  const title = page.getByRole('heading', { name: 'Status' });
+  await expect(title).toHaveCSS('font-size', '30px');
+  await expect(title).toHaveCSS('font-weight', '600');
+  await expect(title).toHaveCSS('letter-spacing', '-0.75px');
+});
