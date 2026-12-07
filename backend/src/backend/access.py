@@ -1,9 +1,9 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
-from backend.admin import AdminSessionId, use_session
+from backend.admin import AdminSessionId, set_session_cookie, use_session
 from backend.clock import Clock
 from backend.database import DatabasePath, transaction
 
@@ -15,11 +15,12 @@ class CurrentUser(BaseModel):
 
 
 def current_user(
-    database_path: DatabasePath, clock: Clock, session_id: AdminSessionId
+    response: Response, database_path: DatabasePath, clock: Clock, session_id: AdminSessionId
 ) -> CurrentUser:
     """Return the caller, or answer 401 when there is no valid session."""
     with transaction(database_path) as connection:
         if use_session(connection, session_id, clock()):
+            set_session_cookie(response, session_id)
             return CurrentUser(role="admin")
     raise HTTPException(status_code=401)
 

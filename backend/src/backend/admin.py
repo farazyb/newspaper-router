@@ -47,6 +47,17 @@ def is_password_correct(password: str, password_hash: str) -> bool:
     return hmac.compare_digest(derive_key(password, bytes.fromhex(salt)), bytes.fromhex(key))
 
 
+def set_session_cookie(response: Response, session_id: str) -> None:
+    response.set_cookie(
+        ADMIN_COOKIE,
+        session_id,
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+
+
 def format_time(moment: datetime) -> str:
     return moment.isoformat(timespec="seconds")
 
@@ -85,14 +96,7 @@ def log_in(login: Login, response: Response, database_path: DatabasePath, clock:
         if not is_password_correct(login.password, row[0]):
             raise HTTPException(status_code=401, detail="Wrong password.")
         session_id = start_session(connection, clock())
-    response.set_cookie(
-        ADMIN_COOKIE,
-        session_id,
-        max_age=int(SESSION_LIFETIME.total_seconds()),
-        secure=True,
-        httponly=True,
-        samesite="strict",
-    )
+    set_session_cookie(response, session_id)
 
 
 @router.post("/logout", status_code=204)
