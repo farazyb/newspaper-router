@@ -53,3 +53,10 @@ def test_typescript_jsdoc_passes(tmp_path: Path) -> None:
     source.write_text("/** Return the answer. */\nexport const answer = 42;\n")
 
     assert main([str(source)]) == 0
+
+
+def test_typescript_slashes_inside_a_string_pass(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const baseUrl = 'http://localhost:8100';\n")
+
+    assert main([str(source)]) == 0
