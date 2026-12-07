@@ -17,4 +17,8 @@ export class AdminAccess {
   logIn(password: string): Observable<null> {
     return this.http.post<null>('/api/admin/login', { password });
   }
+
+  logOut(): Observable<null> {
+    return this.http.post<null>('/api/admin/logout', null);
+  }
 }

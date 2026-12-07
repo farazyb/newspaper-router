@@ -15,4 +15,10 @@ export class AdminPage {
   protected readonly currentUser = rxResource({
     stream: () => this.adminAccess.fetchCurrentUser(),
   });
+
+  protected logOut(): void {
+    this.adminAccess.logOut().subscribe(() => {
+      this.currentUser.reload();
+    });
+  }
 }
