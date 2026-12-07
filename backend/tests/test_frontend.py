@@ -8,9 +8,11 @@ INDEX_HTML = "<html><body>Status</body></html>"
 
 
 @pytest.fixture
-def client(tmp_path: Path) -> TestClient:
-    (tmp_path / "index.html").write_text(INDEX_HTML)
-    return TestClient(create_app(frontend_dist=tmp_path))
+def client(tmp_path: Path, database_path: Path) -> TestClient:
+    frontend_dist = tmp_path / "dist"
+    frontend_dist.mkdir()
+    (frontend_dist / "index.html").write_text(INDEX_HTML)
+    return TestClient(create_app(database_path=database_path, frontend_dist=frontend_dist))
 
 
 def test_root_returns_frontend_index(client: TestClient) -> None:

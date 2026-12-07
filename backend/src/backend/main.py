@@ -1,6 +1,7 @@
 import asyncio
 import os
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -11,6 +12,8 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
+
+from backend.database import database_path_from_env
 
 
 class SinglePageApp(StaticFiles):
@@ -30,10 +33,16 @@ class Health(BaseModel):
     agent: str
 
 
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 def create_app(
+    database_path: Path,
     check_agent: Callable[[], str] = check_health,
     agent_timeout_seconds: float = 2,
     frontend_dist: Path | None = None,
+    clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
     app = FastAPI()
@@ -61,4 +70,4 @@ def frontend_dist_from_env() -> Path | None:
     return Path(frontend_dist) if frontend_dist else None
 
 
-app = create_app(frontend_dist=frontend_dist_from_env())
+app = create_app(database_path=database_path_from_env(), frontend_dist=frontend_dist_from_env())
