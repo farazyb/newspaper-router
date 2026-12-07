@@ -10,3 +10,20 @@ test('driver sees server and agent running @smoke', async ({ page }) => {
     page.getByRole('listitem').filter({ hasText: 'Agent' }),
   ).toContainText('Running');
 });
+
+test.describe('light mode', () => {
+  test.use({ colorScheme: 'light' });
+
+  test('page is warm off-white with near-black text', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      'rgb(244, 243, 239)',
+    );
+    await expect(page.getByRole('heading', { name: 'Status' })).toHaveCSS(
+      'color',
+      'rgb(28, 27, 24)',
+    );
+  });
+});
