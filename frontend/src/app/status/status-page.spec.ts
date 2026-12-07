@@ -101,6 +101,16 @@ describe('StatusPage', () => {
     expect(rowText(page, 'Agent')).toContain('Not responding');
   });
 
+  it('shows an ok dot on server and a warn dot on agent when the agent is down', async () => {
+    const { page, http } = renderStatusPage();
+
+    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'down' });
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(dotTone(page, 'Server')).toBe('ok');
+    expect(dotTone(page, 'Agent')).toBe('warn');
+  });
+
   it('shows server not reachable and agent unknown when the request fails', async () => {
     const { page, http } = renderStatusPage();
 
