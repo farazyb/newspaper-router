@@ -22,11 +22,19 @@ function renderStatusPage(): {
   };
 }
 
-function rowText(page: HTMLElement, name: string): string {
-  const row = Array.from(page.querySelectorAll('li')).find((item) =>
+function findRow(page: HTMLElement, name: string): HTMLElement | undefined {
+  return Array.from(page.querySelectorAll('li')).find((item) =>
     item.textContent.includes(name),
   );
-  return row?.textContent ?? '';
+}
+
+function rowText(page: HTMLElement, name: string): string {
+  return findRow(page, name)?.textContent ?? '';
+}
+
+function dotTone(page: HTMLElement, name: string): string | undefined {
+  const dot = findRow(page, name)?.querySelector<HTMLElement>('.dot');
+  return dot?.dataset['tone'];
 }
 
 function checkAgainButton(page: HTMLElement): HTMLButtonElement | undefined {
@@ -46,6 +54,14 @@ describe('StatusPage', () => {
     http.expectOne('/api/health');
     expect(rowText(page, 'Server')).toContain('Checking…');
     expect(rowText(page, 'Agent')).toContain('Checking…');
+  });
+
+  it('shows neutral dots on both rows before the health response', () => {
+    const { page, http } = renderStatusPage();
+
+    http.expectOne('/api/health');
+    expect(dotTone(page, 'Server')).toBe('neutral');
+    expect(dotTone(page, 'Agent')).toBe('neutral');
   });
 
   it('disables the check again button before the health response', () => {
