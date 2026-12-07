@@ -42,3 +42,10 @@ def set_admin_password(database_path: Path) -> Callable[[str], None]:
         main(prompt=lambda label: password, database_path=database_path)
 
     return set_password
+
+
+@pytest.fixture
+def logged_in_client(client: TestClient, set_admin_password: Callable[[str], None]) -> TestClient:
+    set_admin_password("secret")
+    client.post("/api/admin/login", json={"password": "secret"})
+    return client
