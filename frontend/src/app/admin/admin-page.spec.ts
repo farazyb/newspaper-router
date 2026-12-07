@@ -47,4 +47,14 @@ describe('AdminPage', () => {
     expect(page.querySelector('input[type="password"]')).not.toBeNull();
     expect(findButton(page, 'Log in')).toBeDefined();
   });
+
+  it('shows the empty dashboard with Log out when logged in', async () => {
+    const { page, http } = renderAdminPage();
+
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await settle();
+
+    expect(findButton(page, 'Log out')).toBeDefined();
+    expect(page.querySelector('input[type="password"]')).toBeNull();
+  });
 });
