@@ -9,29 +9,8 @@ interface RowStatus {
 
 @Component({
   selector: 'app-status-page',
-  template: `
-    <h1>Status</h1>
-    <ul aria-live="polite">
-      @for (row of rows(); track row.name) {
-        <li>
-          {{ row.name }}
-          <span
-            class="dot"
-            [attr.data-tone]="row.tone"
-            aria-hidden="true"
-          ></span>
-          <span>{{ row.words }}</span>
-        </li>
-      }
-    </ul>
-    <button
-      type="button"
-      [disabled]="health.isLoading()"
-      (click)="checkAgain()"
-    >
-      Check again
-    </button>
-  `,
+  templateUrl: './status-page.html',
+  styleUrl: './status-page.css',
 })
 export class StatusPage {
   private readonly healthService = inject(HealthService);
