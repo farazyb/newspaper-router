@@ -86,6 +86,17 @@ def test_login_after_five_wrong_passwords_is_refused_even_with_the_right_one(
     assert response.status_code == 429
 
 
+def test_login_after_four_wrong_passwords_still_works(
+    client: TestClient, set_admin_password: Callable[[str], None], clock: FakeClock
+) -> None:
+    set_admin_password("secret")
+    log_in_wrong(client, 4, clock, gap=timedelta(minutes=1))
+
+    response = client.post("/api/admin/login", json={"password": "secret"})
+
+    assert response.status_code == 204
+
+
 def test_login_works_again_fifteen_minutes_after_the_first_counted_wrong_password(
     client: TestClient, set_admin_password: Callable[[str], None], clock: FakeClock
 ) -> None:
