@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
+from backend.admin import router as admin_router
 from backend.database import database_path_from_env, migrate
 
 
@@ -61,6 +62,8 @@ def create_app(
         except Exception:
             agent = "down"
         return Health(backend="ok", agent=agent)
+
+    app.include_router(admin_router)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def reject_unknown_api_path(path: str) -> None:
