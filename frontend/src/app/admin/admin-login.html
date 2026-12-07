@@ -6,5 +6,8 @@
     autocomplete="current-password"
     [formField]="loginForm.password"
   />
+  @if (errorMessage()) {
+  <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
   <button type="submit" class="button button-primary">Log in</button>
 </form>
