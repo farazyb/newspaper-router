@@ -158,6 +158,6 @@ test('check again shows a visible focus outline for keyboard users', async ({
   await page.keyboard.press('Tab');
 
   await expect(button).toBeFocused();
-  await expect(button).toHaveCSS('outline', 'rgb(28, 27, 24) solid 2px');
+  await expect(button).toHaveCSS('outline', '2px solid rgb(28, 27, 24)');
   await expect(button).toHaveCSS('outline-offset', '3px');
 });
