@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Request } from '@playwright/test';
 
 test('driver sees server and agent running @smoke', async ({ page }) => {
   await page.goto('/');
@@ -43,4 +43,23 @@ test.describe('dark mode', () => {
       'rgb(237, 236, 232)',
     );
   });
+});
+
+test('page text is set in Geist served by the app itself', async ({ page }) => {
+  const requests: Request[] = [];
+  page.on('request', (request) => requests.push(request));
+
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Status' })).toHaveCSS(
+    'font-family',
+    /^Geist,/,
+  );
+  await expect
+    .poll(() => requests.some((request) => request.resourceType() === 'font'))
+    .toBe(true);
+  const origins = new Set(
+    requests.map((request) => new URL(request.url()).origin),
+  );
+  expect([...origins]).toEqual([new URL(page.url()).origin]);
 });
