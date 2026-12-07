@@ -130,3 +130,20 @@ test('rows sit in one card with a hairline border and divider', async ({
     page.getByRole('listitem').filter({ hasText: 'Agent' }),
   ).toHaveCSS('border-top', '1px solid rgba(28, 27, 24, 0.12)');
 });
+
+test('check again is a 56px ink pill at the bottom of the screen', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const button = page.getByRole('button', { name: 'Check again' });
+  await expect(button).toBeEnabled();
+  await expect(button).toHaveCSS('height', '56px');
+  await expect(button).toHaveCSS('border-radius', '999px');
+  await expect(button).toHaveCSS('background-color', 'rgb(28, 27, 24)');
+  await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
+  const gapBelow = await button.evaluate(
+    (element) => window.innerHeight - element.getBoundingClientRect().bottom,
+  );
+  expect(gapBelow).toBeLessThanOrEqual(24);
+});
