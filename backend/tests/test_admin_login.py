@@ -54,3 +54,14 @@ def test_logout_ends_the_admin_session_and_clears_its_cookie(logged_in_client: T
         "/api/me", headers={"Cookie": f"__Host-admin-session={session}"}
     )
     assert replayed.status_code == 401
+
+
+def test_logout_without_a_valid_admin_session_is_refused(logged_in_client: TestClient) -> None:
+    session = logged_in_client.cookies["__Host-admin-session"]
+    logged_in_client.post("/api/admin/logout")
+
+    response = logged_in_client.post(
+        "/api/admin/logout", headers={"Cookie": f"__Host-admin-session={session}"}
+    )
+
+    assert response.status_code == 401
