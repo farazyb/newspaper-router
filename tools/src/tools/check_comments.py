@@ -1,8 +1,12 @@
 import io
+import re
 import sys
 import tokenize
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
+
+TYPESCRIPT_COMMENT = re.compile(r"(?P<comment>//[^\n]*)")
 
 
 def find_python_comment_lines(text: str) -> Iterator[int]:
@@ -11,8 +15,15 @@ def find_python_comment_lines(text: str) -> Iterator[int]:
             yield token.start[0]
 
 
+def find_pattern_comment_lines(pattern: re.Pattern[str], text: str) -> Iterator[int]:
+    for match in pattern.finditer(text):
+        if match.group("comment"):
+            yield text.count("\n", 0, match.start()) + 1
+
+
 COMMENT_FINDERS: dict[str, Callable[[str], Iterator[int]]] = {
     ".py": find_python_comment_lines,
+    ".ts": partial(find_pattern_comment_lines, TYPESCRIPT_COMMENT),
 }
 
 
