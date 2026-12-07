@@ -35,6 +35,14 @@ function findButton(
   );
 }
 
+function typePassword(page: HTMLElement, password: string): void {
+  const input = page.querySelector<HTMLInputElement>('input[type="password"]');
+  if (input) {
+    input.value = password;
+    input.dispatchEvent(new Event('input'));
+  }
+}
+
 describe('AdminPage', () => {
   it('shows the login form when there is no admin session', async () => {
     const { page, http } = renderAdminPage();
@@ -56,5 +64,25 @@ describe('AdminPage', () => {
 
     expect(findButton(page, 'Log out')).toBeDefined();
     expect(page.querySelector('input[type="password"]')).toBeNull();
+  });
+
+  it('shows the dashboard after logging in with the right password', async () => {
+    const { page, http } = renderAdminPage();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    typePassword(page, 'secret');
+    findButton(page, 'Log in')?.click();
+
+    const login = http.expectOne('/api/admin/login');
+    expect(login.request.method).toBe('POST');
+    expect(login.request.body).toEqual({ password: 'secret' });
+    login.flush(null, { status: 204, statusText: 'No Content' });
+    TestBed.inject(ApplicationRef).tick();
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await settle();
+    expect(findButton(page, 'Log out')).toBeDefined();
   });
 });
