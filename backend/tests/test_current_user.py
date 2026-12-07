@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from conftest import FakeClock
 from fastapi.testclient import TestClient
 
 
@@ -10,5 +13,15 @@ def test_who_am_i_reports_the_admin_with_an_admin_session(logged_in_client: Test
 
 def test_who_am_i_refuses_a_caller_without_a_session(client: TestClient) -> None:
     response = client.get("/api/me")
+
+    assert response.status_code == 401
+
+
+def test_admin_session_ends_after_thirty_days_without_use(
+    logged_in_client: TestClient, clock: FakeClock
+) -> None:
+    clock.advance(timedelta(days=30, minutes=1))
+
+    response = logged_in_client.get("/api/me")
 
     assert response.status_code == 401
