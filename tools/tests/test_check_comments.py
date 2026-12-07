@@ -26,3 +26,13 @@ def test_config_files_are_not_checked(tmp_path: Path) -> None:
     source.write_text("name: demo\n# explain name\n")
 
     assert main([str(source)]) == 0
+
+
+def test_typescript_line_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const x = 1;\n// explain x\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
