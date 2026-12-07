@@ -28,10 +28,7 @@
       "dependsOn": [{ "projects": ["frontend"], "target": "build" }]
     },
     "serve": {
-      "command": "uv run uvicorn backend.main:app --reload --port 8000",
-      "options": {
-        "cwd": "backend"
-      },
+      "command": "uv run uvicorn backend.main:app --reload --reload-dir backend/src --reload-dir agent/src --port 8000",
       "continuous": true
     }
   }
