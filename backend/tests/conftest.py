@@ -1,8 +1,9 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from backend.admin_password import main
 from backend.main import create_app
 from fastapi.testclient import TestClient
 
@@ -33,3 +34,11 @@ def client(database_path: Path, clock: FakeClock) -> Iterator[TestClient]:
     app = create_app(database_path=database_path, clock=clock)
     with TestClient(app, base_url="https://testserver") as client:
         yield client
+
+
+@pytest.fixture
+def set_admin_password(database_path: Path) -> Callable[[str], None]:
+    def set_password(password: str) -> None:
+        main(prompt=lambda label: password, database_path=database_path)
+
+    return set_password
