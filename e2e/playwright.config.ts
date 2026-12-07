@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import path from 'node:path';
 
 const isCi = Boolean(process.env['CI']);
+const baseUrl = 'http://localhost:8100';
 
 export default defineConfig({
   testDir: './tests',
@@ -11,18 +12,18 @@ export default defineConfig({
   globalTimeout: 10 * 60 * 1000,
   reporter: 'html',
   use: {
-    baseURL: 'http://localhost:8000',
+    baseURL: baseUrl,
     trace: 'on-first-retry',
   },
   projects: [{ name: 'android', use: { ...devices['Pixel 7'] } }],
   webServer: {
-    command: 'uv run uvicorn backend.main:app --port 8000',
+    command: 'uv run uvicorn backend.main:app --port 8100',
     cwd: path.join(import.meta.dirname, '..'),
-    url: 'http://localhost:8000/api/health',
+    url: `${baseUrl}/api/health`,
     env: {
       FRONTEND_DIST: path.join(import.meta.dirname, '../dist/frontend/browser'),
     },
-    reuseExistingServer: !isCi,
+    reuseExistingServer: false,
     timeout: 120 * 1000,
   },
 });
