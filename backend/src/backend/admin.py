@@ -47,6 +47,10 @@ def is_password_correct(password: str, password_hash: str) -> bool:
     return hmac.compare_digest(derive_key(password, bytes.fromhex(salt)), bytes.fromhex(key))
 
 
+def format_time(moment: datetime) -> str:
+    return moment.isoformat(timespec="seconds")
+
+
 def hash_session_id(session_id: str) -> str:
     return hashlib.sha256(session_id.encode()).hexdigest()
 
@@ -55,14 +59,15 @@ def start_session(connection: sqlite3.Connection, now: datetime) -> str:
     session_id = secrets.token_urlsafe(32)
     connection.execute(
         "INSERT INTO admin_sessions (session_hash, created, last_seen) VALUES (?, ?, ?)",
-        (hash_session_id(session_id), now.isoformat(), now.isoformat()),
+        (hash_session_id(session_id), format_time(now), format_time(now)),
     )
     return session_id
 
 
-def has_session(connection: sqlite3.Connection, session_id: str) -> bool:
+def has_session(connection: sqlite3.Connection, session_id: str, now: datetime) -> bool:
     row = connection.execute(
-        "SELECT 1 FROM admin_sessions WHERE session_hash = ?", (hash_session_id(session_id),)
+        "SELECT 1 FROM admin_sessions WHERE session_hash = ? AND last_seen > ?",
+        (hash_session_id(session_id), format_time(now - SESSION_LIFETIME)),
     ).fetchone()
     return row is not None
 

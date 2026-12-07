@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from backend.admin import AdminSessionId, has_session
+from backend.clock import Clock
 from backend.database import DatabasePath, transaction
 
 router = APIRouter(prefix="/api")
@@ -13,10 +14,12 @@ class CurrentUser(BaseModel):
     role: Literal["admin"]
 
 
-def current_user(database_path: DatabasePath, session_id: AdminSessionId) -> CurrentUser:
+def current_user(
+    database_path: DatabasePath, clock: Clock, session_id: AdminSessionId
+) -> CurrentUser:
     """Return the caller, or answer 401 when there is no valid session."""
     with transaction(database_path) as connection:
-        if has_session(connection, session_id):
+        if has_session(connection, session_id, clock()):
             return CurrentUser(role="admin")
     raise HTTPException(status_code=401)
 
