@@ -2,12 +2,13 @@ import hashlib
 import hmac
 import os
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from backend.access import (
     AdminSessionId,
     clear_session_cookie,
+    current_user,
     hash_session_id,
     set_session_cookie,
     start_admin_session,
@@ -51,9 +52,9 @@ def log_in(
     set_session_cookie(response, start_admin_session(admin_repository, clock()))
 
 
-@router.post("/logout", status_code=204)
-def log_out(
-    response: Response, admin_repository: AdminRepositoryDependency, session_id: AdminSessionId
-) -> None:
+@router.post("/logout", status_code=204, dependencies=[Depends(current_user)])
+def log_out(admin_repository: AdminRepositoryDependency, session_id: AdminSessionId) -> Response:
     admin_repository.delete_session(hash_session_id(session_id))
+    response = Response(status_code=204)
     clear_session_cookie(response)
+    return response
