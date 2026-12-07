@@ -36,6 +36,10 @@ function checkAgainButton(page: HTMLElement): HTMLButtonElement | undefined {
 }
 
 describe('StatusPage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows both rows as checking before the health response', () => {
     const { page, http } = renderStatusPage();
 
@@ -76,6 +80,18 @@ describe('StatusPage', () => {
 
     http.expectOne('/api/health').error(new ProgressEvent('error'));
     await TestBed.inject(ApplicationRef).whenStable();
+
+    expect(rowText(page, 'Server')).toContain('Not reachable');
+    expect(rowText(page, 'Agent')).toContain('Unknown');
+  });
+
+  it('shows server not reachable and agent unknown when the request times out', () => {
+    vi.useFakeTimers();
+    const { page, http } = renderStatusPage();
+    http.expectOne('/api/health');
+
+    vi.advanceTimersByTime(5000);
+    TestBed.inject(ApplicationRef).tick();
 
     expect(rowText(page, 'Server')).toContain('Not reachable');
     expect(rowText(page, 'Agent')).toContain('Unknown');
