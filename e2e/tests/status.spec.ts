@@ -147,3 +147,17 @@ test('check again is a 56px ink pill at the bottom of the screen', async ({
   );
   expect(gapBelow).toBeLessThanOrEqual(24);
 });
+
+test('check again shows a visible focus outline for keyboard users', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const button = page.getByRole('button', { name: 'Check again' });
+  await expect(button).toBeEnabled();
+  await page.keyboard.press('Tab');
+
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline', 'rgb(28, 27, 24) solid 2px');
+  await expect(button).toHaveCSS('outline-offset', '3px');
+});
