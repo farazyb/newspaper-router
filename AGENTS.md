@@ -6,7 +6,9 @@
 2. **SOLID, applied with KISS.** One responsibility per unit; depend on small interfaces, but add interface only with at least two implementations.
 3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
 4. **No defensive code.** Handle exception only when spec needs it.
-5. **Commands.** `npm run check` before every PR. Python always `uv run`, never `python3`.
+5. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
+6. **Commit as you go.** Outside a plan, commit each change once checked.
+7. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
 
 ## Working modes (always on)
 
