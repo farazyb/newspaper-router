@@ -3,11 +3,9 @@ import sqlite3
 from collections.abc import Generator
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import Annotated
 
 from alembic import command
 from alembic.config import Config
-from fastapi import Depends, Request
 
 MIGRATIONS_PATH = Path(__file__).parent / "migrations"
 
@@ -26,13 +24,7 @@ def migrate(database_path: Path) -> None:
 
 @contextmanager
 def transaction(database_path: Path) -> Generator[sqlite3.Connection]:
-    """Open a connection, commit on success, roll back on error, close at the end."""
+    """Open a connection with named rows, commit on success, roll back on error, then close."""
     with closing(sqlite3.connect(database_path)) as connection, connection:
+        connection.row_factory = sqlite3.Row
         yield connection
-
-
-def get_database_path(request: Request) -> Path:
-    return request.app.state.database_path
-
-
-DatabasePath = Annotated[Path, Depends(get_database_path)]

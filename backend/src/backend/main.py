@@ -16,6 +16,7 @@ from starlette.types import Scope
 
 from backend.access import router as access_router
 from backend.admin import router as admin_router
+from backend.admin_repository import SqliteAdminRepository
 from backend.clock import utc_now
 from backend.database import database_path_from_env, migrate
 
@@ -52,7 +53,7 @@ def create_app(
         yield
 
     app = FastAPI(lifespan=migrate_on_start)
-    app.state.database_path = database_path
+    app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.clock = clock
 
     @app.get("/api/health")
