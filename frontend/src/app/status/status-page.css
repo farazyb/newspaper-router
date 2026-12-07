@@ -27,3 +27,34 @@ h1 {
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--hair);
+  border-radius: 24px;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+li + li {
+  border-top: 1px solid var(--hair);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

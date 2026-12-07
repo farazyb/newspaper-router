@@ -2,14 +2,16 @@
 <ul aria-live="polite">
   @for (row of rows(); track row.name) {
   <li>
-    {{ row.name }}
-    <span
-      class="dot"
-      data-testid="status-dot"
-      [attr.data-tone]="row.tone"
-      aria-hidden="true"
-    ></span>
-    <span>{{ row.words }}</span>
+    <span class="name">{{ row.name }}</span>
+    <span class="status">
+      <span
+        class="dot"
+        data-testid="status-dot"
+        [attr.data-tone]="row.tone"
+        aria-hidden="true"
+      ></span>
+      {{ row.words }}
+    </span>
   </li>
   }
 </ul>
