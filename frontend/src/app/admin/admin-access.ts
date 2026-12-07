@@ -13,4 +13,8 @@ export class AdminAccess {
   fetchCurrentUser(): Observable<CurrentUser> {
     return this.http.get<CurrentUser>('/api/me');
   }
+
+  logIn(password: string): Observable<null> {
+    return this.http.post<null>('/api/admin/login', { password });
+  }
 }

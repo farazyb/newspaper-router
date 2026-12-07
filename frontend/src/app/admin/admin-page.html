@@ -5,5 +5,5 @@
   }
 </header>
 @if (!currentUser.hasValue() && !currentUser.isLoading()) {
-<app-admin-login />
+<app-admin-login (loggedIn)="currentUser.reload()" />
 }
