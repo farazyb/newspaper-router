@@ -102,4 +102,23 @@ describe('AdminPage', () => {
 
     expect(page.textContent).toContain('Wrong password. Try again.');
   });
+
+  it('tells the admin to run admin-password when no password is set', async () => {
+    const { page, http } = renderAdminPage();
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+
+    typePassword(page, 'secret');
+    findButton(page, 'Log in')?.click();
+    http
+      .expectOne('/api/admin/login')
+      .flush(null, { status: 409, statusText: 'Conflict' });
+    await settle();
+
+    expect(page.textContent).toContain(
+      'No admin password is set. Run admin-password in the pod terminal.',
+    );
+  });
 });
