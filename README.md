@@ -9,7 +9,10 @@ Needs Node 24 and uv.
 ```sh
 npm install
 uv sync
+uv run pre-commit install
 ```
+
+The last command installs the git hooks (pre-commit, commit-msg, pre-push). They block bad commits and pushes; never skip them with `--no-verify`.
 
 ## Run
 

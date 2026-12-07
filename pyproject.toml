@@ -22,6 +22,7 @@ dev = [
  "httpx",
  "pyright",
  "pytest-cov",
+ "pre-commit",
 ]
 
 [tool.ruff]
