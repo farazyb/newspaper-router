@@ -82,3 +82,9 @@ button:focus-visible {
 button:active:enabled {
   transform: scale(0.985);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
