@@ -1,3 +1,4 @@
+import asyncio
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -36,8 +37,12 @@ def create_app(
     app = FastAPI()
 
     @app.get("/api/health")
-    def read_health() -> Health:
-        return Health(backend="ok", agent=check_agent())
+    async def read_health() -> Health:
+        try:
+            agent = await asyncio.to_thread(check_agent)
+        except Exception:
+            agent = "down"
+        return Health(backend="ok", agent=agent)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def reject_unknown_api_path(path: str) -> None:
