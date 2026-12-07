@@ -1,11 +1,16 @@
 import hashlib
 import hmac
 import os
+import secrets
+from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from backend.database import DatabasePath, transaction
+
+ADMIN_COOKIE = "__Host-admin-session"
+SESSION_LIFETIME = timedelta(days=30)
 
 router = APIRouter(prefix="/api/admin")
 
@@ -29,7 +34,7 @@ def is_password_correct(password: str, password_hash: str) -> bool:
 
 
 @router.post("/login", status_code=204)
-def log_in(login: Login, database_path: DatabasePath) -> None:
+def log_in(login: Login, response: Response, database_path: DatabasePath) -> None:
     with transaction(database_path) as connection:
         row = connection.execute("SELECT password_hash FROM admin").fetchone()
     if row is None:
@@ -39,3 +44,11 @@ def log_in(login: Login, database_path: DatabasePath) -> None:
         )
     if not is_password_correct(login.password, row[0]):
         raise HTTPException(status_code=401, detail="Wrong password.")
+    response.set_cookie(
+        ADMIN_COOKIE,
+        secrets.token_urlsafe(32),
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
