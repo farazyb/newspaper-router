@@ -7,8 +7,18 @@
   "targets": {
     "e2e": {
       "command": "playwright test",
-      "options": { "cwd": "e2e" },
-      "dependsOn": [{ "projects": ["frontend"], "target": "build" }]
+      "options": {
+        "cwd": "e2e"
+      },
+      "dependsOn": [
+        {
+          "projects": ["frontend"],
+          "target": "build"
+        }
+      ]
+    },
+    "typecheck": {
+      "command": "tsc --noEmit -p e2e/tsconfig.json"
     }
   }
 }

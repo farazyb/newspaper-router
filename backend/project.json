@@ -12,7 +12,7 @@
       }
     },
     "typecheck": {
-      "command": "uv run mypy src tests",
+      "command": "uv run pyright",
       "options": {
         "cwd": "backend"
       }

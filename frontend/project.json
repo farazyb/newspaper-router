@@ -67,8 +67,15 @@
     "test": {
       "executor": "@angular/build:unit-test",
       "options": {
-        "watch": false
+        "watch": false,
+        "coverage": true,
+        "coverageThresholds": {
+          "lines": 80
+        }
       }
+    },
+    "typecheck": {
+      "command": "tsc --noEmit -p frontend/tsconfig.app.json && tsc --noEmit -p frontend/tsconfig.spec.json"
     }
   }
 }

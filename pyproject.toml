@@ -15,7 +15,13 @@ backend = { workspace = true }
 members = ["agent", "backend"]
 
 [dependency-groups]
-dev = ["mypy", "pytest", "ruff", "httpx"]
+dev = [
+ "pytest",
+ "ruff",
+ "httpx",
+ "pyright",
+ "pytest-cov",
+]
 
 [tool.ruff]
 target-version = "py313"
@@ -27,6 +33,8 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "C90", "ANN", "SIM", "RUF"]
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
-[tool.mypy]
-strict = true
-python_version = "3.13"
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
