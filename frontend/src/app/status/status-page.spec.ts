@@ -96,4 +96,20 @@ describe('StatusPage', () => {
     expect(rowText(page, 'Server')).toContain('Not reachable');
     expect(rowText(page, 'Agent')).toContain('Unknown');
   });
+
+  it('checks again and shows the new result when check again is clicked', async () => {
+    const { page, http } = renderStatusPage();
+    http.expectOne('/api/health').error(new ProgressEvent('error'));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    checkAgainButton(page)?.click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(rowText(page, 'Server')).toContain('Checking…');
+    expect(rowText(page, 'Agent')).toContain('Checking…');
+    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(rowText(page, 'Server')).toContain('Running');
+    expect(rowText(page, 'Agent')).toContain('Running');
+  });
 });
