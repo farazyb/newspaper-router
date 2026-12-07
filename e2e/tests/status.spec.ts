@@ -116,3 +116,17 @@ test('page keeps 20px side padding around the card', async ({ page }) => {
   expect(card?.x).toBe(20);
   expect(card?.width).toBe(pageWidth - 40);
 });
+
+test('rows sit in one card with a hairline border and divider', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const card = page.getByRole('list');
+  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(card).toHaveCSS('border', '1px solid rgba(28, 27, 24, 0.12)');
+  await expect(card).toHaveCSS('border-radius', '24px');
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Agent' }),
+  ).toHaveCSS('border-top', '1px solid rgba(28, 27, 24, 0.12)');
+});
