@@ -19,3 +19,10 @@ def test_python_docstring_passes(tmp_path: Path) -> None:
     source.write_text('def answer() -> int:\n    """Return the answer."""\n    return 42\n')
 
     assert main([str(source)]) == 0
+
+
+def test_config_files_are_not_checked(tmp_path: Path) -> None:
+    source = tmp_path / "settings.yaml"
+    source.write_text("name: demo\n# explain name\n")
+
+    assert main([str(source)]) == 0
