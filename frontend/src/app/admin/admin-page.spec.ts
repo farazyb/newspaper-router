@@ -43,6 +43,12 @@ function getButton(page: HTMLElement, name: string): HTMLButtonElement {
   return button;
 }
 
+async function flushNoDrivers(http: HttpTestingController): Promise<void> {
+  await vi.waitFor(() => {
+    http.expectOne('/api/admin/drivers').flush([]);
+  });
+}
+
 function typePassword(page: HTMLElement, password: string): void {
   const input = page.querySelector<HTMLInputElement>('input[type="password"]');
   if (!input) {
@@ -69,8 +75,7 @@ describe('AdminPage', () => {
     const { page, http } = renderAdminPage();
 
     http.expectOne('/api/me').flush({ role: 'admin' });
-    TestBed.inject(ApplicationRef).tick();
-    http.expectOne('/api/admin/drivers').flush([]);
+    await flushNoDrivers(http);
     await settle();
 
     expect(findButton(page, 'Log out')).toBeDefined();
@@ -94,6 +99,7 @@ describe('AdminPage', () => {
     login.flush(null, { status: 204, statusText: 'No Content' });
     TestBed.inject(ApplicationRef).tick();
     http.expectOne('/api/me').flush({ role: 'admin' });
+    await flushNoDrivers(http);
     await settle();
     expect(findButton(page, 'Log out')).toBeDefined();
   });
@@ -188,6 +194,7 @@ describe('AdminPage', () => {
   it('shows the login form when Log out finds the session already ended', async () => {
     const { page, http } = renderAdminPage();
     http.expectOne('/api/me').flush({ role: 'admin' });
+    await flushNoDrivers(http);
     await settle();
 
     getButton(page, 'Log out').click();
@@ -206,6 +213,7 @@ describe('AdminPage', () => {
   it('shows the login form again after Log out', async () => {
     const { page, http } = renderAdminPage();
     http.expectOne('/api/me').flush({ role: 'admin' });
+    await flushNoDrivers(http);
     await settle();
 
     getButton(page, 'Log out').click();

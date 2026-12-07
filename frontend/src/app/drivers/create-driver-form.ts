@@ -1,0 +1,38 @@
+import { Component, inject, output, signal } from '@angular/core';
+import { form, FormField, required } from '@angular/forms/signals';
+import { finalize } from 'rxjs';
+import { CreatedDriver, Drivers } from './drivers';
+
+@Component({
+  selector: 'app-create-driver-form',
+  imports: [FormField],
+  templateUrl: './create-driver-form.html',
+  styleUrl: './create-driver-form.css',
+})
+export class CreateDriverForm {
+  private readonly drivers = inject(Drivers);
+
+  readonly created = output<CreatedDriver>();
+
+  private readonly newDriver = signal({ name: '' });
+  protected readonly driverForm = form(this.newDriver, (driver) => {
+    required(driver.name);
+  });
+  protected readonly isCreating = signal(false);
+
+  protected createDriver(event: SubmitEvent): void {
+    event.preventDefault();
+    this.isCreating.set(true);
+    this.drivers
+      .createDriver(this.newDriver().name)
+      .pipe(
+        finalize(() => {
+          this.isCreating.set(false);
+        }),
+      )
+      .subscribe((driver) => {
+        this.newDriver.set({ name: '' });
+        this.created.emit(driver);
+      });
+  }
+}

@@ -13,25 +13,8 @@ header {
   gap: 16px;
 }
 
-.dashboard {
-  min-height: 360px;
-  padding: 32px;
-  border-radius: 24px;
-  background: var(--card);
-  color: var(--mute);
-}
-
-.dashboard p {
-  margin: 0;
-}
-
 @media (max-width: 640px) {
   :host {
     padding: 24px 20px;
-  }
-
-  .dashboard {
-    min-height: 0;
-    padding: 24px;
   }
 }

@@ -1,10 +1,31 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input, linkedSignal } from '@angular/core';
 import { CreatedDriver } from './drivers';
+import { drawQrCode } from './qr-code';
 
 @Component({
   selector: 'app-invite-link-panel',
-  template: '',
+  templateUrl: './invite-link-panel.html',
+  styleUrl: './invite-link-panel.css',
 })
 export class InviteLinkPanel {
   readonly driver = input.required<CreatedDriver>();
+
+  protected readonly canShare = 'share' in navigator;
+  protected readonly qrCode = computed(() =>
+    drawQrCode(this.driver().invite_link),
+  );
+  protected readonly isCopied = linkedSignal({
+    source: this.driver,
+    computation: () => false,
+  });
+
+  protected copyLink(): void {
+    void navigator.clipboard.writeText(this.driver().invite_link).then(() => {
+      this.isCopied.set(true);
+    });
+  }
+
+  protected shareLink(): void {
+    void navigator.share({ url: this.driver().invite_link });
+  }
 }
