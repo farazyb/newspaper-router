@@ -4,8 +4,9 @@ import os
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from backend.clock import Clock
@@ -15,6 +16,17 @@ ADMIN_COOKIE = "__Host-admin-session"
 SESSION_LIFETIME = timedelta(days=30)
 
 router = APIRouter(prefix="/api/admin")
+
+
+def get_admin_session_id(
+    admin_session: Annotated[str | None, Cookie(alias=ADMIN_COOKIE)] = None,
+) -> str:
+    if admin_session is None:
+        raise HTTPException(status_code=401)
+    return admin_session
+
+
+AdminSessionId = Annotated[str, Depends(get_admin_session_id)]
 
 
 class Login(BaseModel):
@@ -75,3 +87,12 @@ def log_in(login: Login, response: Response, database_path: DatabasePath, clock:
         httponly=True,
         samesite="strict",
     )
+
+
+@router.post("/logout", status_code=204)
+def log_out(response: Response, database_path: DatabasePath, session_id: AdminSessionId) -> None:
+    with transaction(database_path) as connection:
+        connection.execute(
+            "DELETE FROM admin_sessions WHERE session_hash = ?", (hash_session_id(session_id),)
+        )
+    response.delete_cookie(ADMIN_COOKIE, secure=True, httponly=True, samesite="strict")
