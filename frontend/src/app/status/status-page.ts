@@ -14,15 +14,17 @@ import { HealthService } from './health';
         Agent <span>{{ agentStatus() }}</span>
       </li>
     </ul>
+    <button type="button" [disabled]="isChecking()">Check again</button>
   `,
 })
 export class StatusPage {
   private readonly health = toSignal(inject(HealthService).fetchHealth());
 
+  protected readonly isChecking = computed(() => !this.health());
   protected readonly serverStatus = computed(() =>
-    this.health() ? 'Running' : 'Checking…',
+    this.isChecking() ? 'Checking…' : 'Running',
   );
   protected readonly agentStatus = computed(() =>
-    this.health() ? 'Running' : 'Checking…',
+    this.isChecking() ? 'Checking…' : 'Running',
   );
 }
