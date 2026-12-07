@@ -1,6 +1,7 @@
 import asyncio
 import os
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -13,7 +14,7 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
-from backend.database import database_path_from_env
+from backend.database import database_path_from_env, migrate
 
 
 class SinglePageApp(StaticFiles):
@@ -45,7 +46,13 @@ def create_app(
     clock: Callable[[], datetime] = utc_now,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
-    app = FastAPI()
+
+    @asynccontextmanager
+    async def migrate_on_start(app: FastAPI) -> AsyncGenerator[None]:
+        migrate(database_path)
+        yield
+
+    app = FastAPI(lifespan=migrate_on_start)
 
     @app.get("/api/health")
     async def read_health() -> Health:
