@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  padding: 24px 20px;
+}
+
 .dot {
   display: inline-block;
   width: 8px;
