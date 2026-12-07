@@ -31,7 +31,9 @@ class Health(BaseModel):
 
 
 def create_app(
-    check_agent: Callable[[], str] = check_health, frontend_dist: Path | None = None
+    check_agent: Callable[[], str] = check_health,
+    agent_timeout_seconds: float = 2,
+    frontend_dist: Path | None = None,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
     app = FastAPI()
