@@ -196,3 +196,22 @@ test.describe('reduced motion', () => {
     await expect(button).toHaveCSS('transition-duration', '0s');
   });
 });
+
+test('page tells the browser it supports light and dark', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light dark');
+});
+
+test('check again taps without a highlight flash or double-tap zoom', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  const button = page.getByRole('button', { name: 'Check again' });
+  await expect(button).toHaveCSS(
+    '-webkit-tap-highlight-color',
+    'rgba(0, 0, 0, 0)',
+  );
+  await expect(button).toHaveCSS('touch-action', 'manipulation');
+});
