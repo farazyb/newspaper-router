@@ -2,7 +2,7 @@
 name = "newspaper-router"
 version = "0.0.0"
 requires-python = "==3.13.*"
-dependencies = ["agent", "backend"]
+dependencies = ["agent", "backend", "tools"]
 
 [tool.uv]
 package = false
@@ -10,9 +10,10 @@ package = false
 [tool.uv.sources]
 agent = { workspace = true }
 backend = { workspace = true }
+tools = { workspace = true }
 
 [tool.uv.workspace]
-members = ["agent", "backend"]
+members = ["agent", "backend", "tools"]
 
 [dependency-groups]
 dev = [

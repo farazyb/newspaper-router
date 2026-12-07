@@ -1,0 +1,82 @@
+from pathlib import Path
+
+import pytest
+from tools.check_comments import main
+
+
+def test_python_hash_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "module.py"
+    source.write_text("x = 1\n# explain x\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_python_docstring_passes(tmp_path: Path) -> None:
+    source = tmp_path / "module.py"
+    source.write_text('def answer() -> int:\n    """Return the answer."""\n    return 42\n')
+
+    assert main([str(source)]) == 0
+
+
+def test_config_files_are_not_checked(tmp_path: Path) -> None:
+    source = tmp_path / "settings.yaml"
+    source.write_text("name: demo\n# explain name\n")
+
+    assert main([str(source)]) == 0
+
+
+def test_typescript_line_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const x = 1;\n// explain x\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_typescript_block_comment_fails_naming_its_first_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const x = 1;\n/* explain\n   x */\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_typescript_jsdoc_passes(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("/** Return the answer. */\nexport const answer = 42;\n")
+
+    assert main([str(source)]) == 0
+
+
+def test_typescript_slashes_inside_a_string_pass(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const baseUrl = 'http://localhost:8100';\n")
+
+    assert main([str(source)]) == 0
+
+
+def test_html_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "page.html"
+    source.write_text("<main></main>\n<!-- explain main -->\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_css_block_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "styles.css"
+    source.write_text("body {}\n/* explain body */\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
