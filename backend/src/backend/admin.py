@@ -64,12 +64,13 @@ def start_session(connection: sqlite3.Connection, now: datetime) -> str:
     return session_id
 
 
-def has_session(connection: sqlite3.Connection, session_id: str, now: datetime) -> bool:
-    row = connection.execute(
-        "SELECT 1 FROM admin_sessions WHERE session_hash = ? AND last_seen > ?",
-        (hash_session_id(session_id), format_time(now - SESSION_LIFETIME)),
-    ).fetchone()
-    return row is not None
+def use_session(connection: sqlite3.Connection, session_id: str, now: datetime) -> bool:
+    """Return whether the session is still valid; a valid session is extended from now."""
+    cursor = connection.execute(
+        "UPDATE admin_sessions SET last_seen = ? WHERE session_hash = ? AND last_seen > ?",
+        (format_time(now), hash_session_id(session_id), format_time(now - SESSION_LIFETIME)),
+    )
+    return cursor.rowcount == 1
 
 
 @router.post("/login", status_code=204)
