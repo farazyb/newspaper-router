@@ -6,6 +6,10 @@
   </button>
   }
 </header>
-@if (!currentUser.hasValue() && !currentUser.isLoading()) {
+@if (currentUser.hasValue()) {
+<section class="dashboard" aria-label="Dashboard">
+  <p>Nothing here yet.</p>
+</section>
+} @else if (!currentUser.isLoading()) {
 <app-admin-login (loggedIn)="currentUser.reload()" />
 }

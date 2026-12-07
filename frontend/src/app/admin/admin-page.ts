@@ -17,8 +17,11 @@ export class AdminPage {
   });
 
   protected logOut(): void {
-    this.adminAccess.logOut().subscribe(() => {
+    const showCurrentUser = (): void => {
       this.currentUser.reload();
-    });
+    };
+    this.adminAccess
+      .logOut()
+      .subscribe({ next: showCurrentUser, error: showCurrentUser });
   }
 }
