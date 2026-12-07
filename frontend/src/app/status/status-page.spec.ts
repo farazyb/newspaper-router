@@ -29,6 +29,12 @@ function rowText(page: HTMLElement, name: string): string {
   return row?.textContent ?? '';
 }
 
+function checkAgainButton(page: HTMLElement): HTMLButtonElement | undefined {
+  return Array.from(page.querySelectorAll('button')).find((button) =>
+    button.textContent.includes('Check again'),
+  );
+}
+
 describe('StatusPage', () => {
   it('shows both rows as checking before the health response', async () => {
     const { page, http } = await renderStatusPage();
@@ -36,6 +42,13 @@ describe('StatusPage', () => {
     http.expectOne('/api/health');
     expect(rowText(page, 'Server')).toContain('Checking…');
     expect(rowText(page, 'Agent')).toContain('Checking…');
+  });
+
+  it('disables the check again button before the health response', async () => {
+    const { page, http } = await renderStatusPage();
+
+    http.expectOne('/api/health');
+    expect(checkAgainButton(page)?.disabled).toBe(true);
   });
 
   it('shows both rows as running when backend and agent are ok', async () => {
