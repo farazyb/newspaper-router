@@ -18,3 +18,13 @@ def test_login_with_the_password_set_by_admin_password_succeeds(
     response = client.post("/api/admin/login", json={"password": "secret"})
 
     assert response.status_code == 204
+
+
+def test_login_with_a_wrong_password_is_refused(
+    client: TestClient, set_admin_password: Callable[[str], None]
+) -> None:
+    set_admin_password("secret")
+
+    response = client.post("/api/admin/login", json={"password": "wrong"})
+
+    assert response.status_code == 401
