@@ -6,7 +6,11 @@ from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
 
-TYPESCRIPT_COMMENT = re.compile(r"/\*\*.*?\*/|(?P<comment>//[^\n]*|/\*.*?\*/)", re.DOTALL)
+TYPESCRIPT_STRING = r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`"""
+TYPESCRIPT_JSDOC = r"/\*\*.*?\*/"
+TYPESCRIPT_COMMENT = re.compile(
+    rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|(?P<comment>//[^\n]*|/\*.*?\*/)", re.DOTALL
+)
 
 
 def find_python_comment_lines(text: str) -> Iterator[int]:
