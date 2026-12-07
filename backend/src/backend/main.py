@@ -54,6 +54,7 @@ def create_app(
         yield
 
     app = FastAPI(lifespan=migrate_on_start)
+    app.state.database_path = database_path
 
     @app.get("/api/health")
     async def read_health() -> Health:
