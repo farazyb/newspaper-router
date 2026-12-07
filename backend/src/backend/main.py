@@ -15,6 +15,7 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from backend.access import router as access_router
+from backend.admin import WrongPasswords
 from backend.admin import router as admin_router
 from backend.admin_repository import SqliteAdminRepository
 from backend.clock import utc_now
@@ -55,6 +56,7 @@ def create_app(
     app = FastAPI(lifespan=migrate_on_start)
     app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.clock = clock
+    app.state.wrong_passwords = WrongPasswords()
 
     @app.get("/api/health")
     async def read_health() -> Health:
