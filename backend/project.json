@@ -1,0 +1,38 @@
+{
+  "name": "backend",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "implicitDependencies": ["agent"],
+  "sourceRoot": "backend/src",
+  "targets": {
+    "lint": {
+      "command": "uv run ruff check . && uv run ruff format --check .",
+      "options": {
+        "cwd": "backend"
+      }
+    },
+    "typecheck": {
+      "command": "uv run pyright",
+      "options": {
+        "cwd": "backend"
+      }
+    },
+    "test": {
+      "command": "uv run pytest",
+      "options": {
+        "cwd": "backend"
+      }
+    },
+    "docker": {
+      "command": "docker build -f backend/Dockerfile -t app .",
+      "dependsOn": [{ "projects": ["frontend"], "target": "build" }]
+    },
+    "serve": {
+      "command": "uv run uvicorn backend.main:app --reload --port 8000",
+      "options": {
+        "cwd": "backend"
+      },
+      "continuous": true
+    }
+  }
+}

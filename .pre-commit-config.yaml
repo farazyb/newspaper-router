@@ -1,0 +1,85 @@
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: [--branch, main, --branch, develop]
+      - id: check-added-large-files
+        args: [--maxkb=500]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, test, refactor, docs, chore, ci]
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+      - id: pyright
+        name: pyright
+        entry: uv run pyright
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: eslint
+        name: eslint
+        entry: npx eslint
+        language: system
+        files: \.(ts|mjs)$
+      - id: prettier
+        name: prettier
+        entry: npx prettier --check --ignore-unknown
+        language: system
+      - id: check-comments
+        name: comment checker
+        entry: uv run check-comments
+        language: system
+      - id: no-push-to-protected-branch
+        name: block push to main and develop
+        entry: bash -c 'case "$PRE_COMMIT_REMOTE_BRANCH" in refs/heads/main|refs/heads/develop) echo "Push to main or develop is blocked. Open a pull request."; exit 1;; esac'
+        language: system
+        always_run: true
+        pass_filenames: false
+        fail_fast: true
+        stages: [pre-push]
+      - id: git-fetch
+        name: git fetch
+        entry: git fetch origin
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]
+      - id: unit-tests
+        name: unit tests of affected projects
+        entry: npx nx affected -t test --base=origin/develop
+        language: system
+        always_run: true
+        pass_filenames: false
+        fail_fast: true
+        stages: [pre-push]
+      - id: smoke-test
+        name: smoke e2e test
+        entry: npx nx run e2e:e2e --grep @smoke
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]

@@ -1,0 +1,9 @@
+/dist
+/coverage
+/.nx/cache
+/.nx/workspace-data
+/.venv
+package-lock.json
+uv.lock
+.angular
+*.md

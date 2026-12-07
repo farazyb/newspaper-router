@@ -138,13 +138,13 @@ Full plan: `specs/plans/ci-cd.md` (approved 2026-12-06).
 
 ### Nx workspace
 
-Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`). Targets: `lint`, `typecheck` (Python), `test`, `build`; `backend` also `docker`; `e2e`: `e2e`. No Nx Cloud.
+Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`). Targets: `lint`, `typecheck` (Python: pyright; TypeScript: `tsc`), `test` (80% coverage), `build`; `backend` also `docker`; `e2e`: `e2e`. No Nx Cloud.
 
 ### Local hooks (`pre-commit` framework)
 
 | Stage | Runs | Blocks |
 |---|---|---|
-| pre-commit | `ruff` (lint, format, complexity), `mypy`, ESLint, Prettier, comment check, `gitleaks`, large-file check, branch check | Lint/type/format errors. Secrets. Photos or other binaries. Commits on `main` or `develop`. |
+| pre-commit | `ruff` (lint, format, complexity), pyright, ESLint, Prettier, comment check, `gitleaks`, large-file check, branch check | Lint/type/format errors. Secrets. Photos or other binaries. Commits on `main` or `develop`. |
 | commit-msg | `conventional-pre-commit` | Message not in commit format (`code-standard.md`). |
 | pre-push | `nx affected -t test` (unit, stubbed, base `origin/develop`), then `@smoke` E2E | Failing test. Pushes to `main` or `develop`. |
 
@@ -162,5 +162,6 @@ Secrets (OpenRouter key, RunPod API key) are repo secrets, never in workflow fil
 
 ## Tooling
 
-- Python: `uv` (envs + deps).
+- Python: `uv` (envs + deps). Always `uv run <tool>`, never `python3` / `python` / `pip`.
+- `npm run check`: every check in one command (`code-standard.md`).
 - Local runs: `docker compose`, matching RunPod setup.

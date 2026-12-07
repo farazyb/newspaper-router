@@ -1,0 +1,20 @@
+{
+  "name": "agent",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "agent/src",
+  "targets": {
+    "lint": {
+      "command": "uv run ruff check . && uv run ruff format --check .",
+      "options": { "cwd": "agent" }
+    },
+    "typecheck": {
+      "command": "uv run pyright",
+      "options": { "cwd": "agent" }
+    },
+    "test": {
+      "command": "uv run pytest",
+      "options": { "cwd": "agent" }
+    }
+  }
+}

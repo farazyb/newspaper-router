@@ -1,0 +1,64 @@
+import asyncio
+import os
+from collections.abc import Callable
+from pathlib import Path
+from typing import Literal
+
+from agent.health import check_health
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.exceptions import HTTPException
+from starlette.responses import Response
+from starlette.types import Scope
+
+
+class SinglePageApp(StaticFiles):
+    """Static files that fall back to `index.html` for unknown paths."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as error:
+            if error.status_code != 404:
+                raise
+            return await super().get_response("index.html", scope)
+
+
+class Health(BaseModel):
+    backend: Literal["ok"]
+    agent: str
+
+
+def create_app(
+    check_agent: Callable[[], str] = check_health,
+    agent_timeout_seconds: float = 2,
+    frontend_dist: Path | None = None,
+) -> FastAPI:
+    """Create the API app; serve the built frontend from `frontend_dist` when given."""
+    app = FastAPI()
+
+    @app.get("/api/health")
+    async def read_health() -> Health:
+        try:
+            agent = await asyncio.wait_for(asyncio.to_thread(check_agent), agent_timeout_seconds)
+        except Exception:
+            agent = "down"
+        return Health(backend="ok", agent=agent)
+
+    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    def reject_unknown_api_path(path: str) -> None:
+        raise HTTPException(status_code=404)
+
+    if frontend_dist is not None:
+        app.mount("/", SinglePageApp(directory=frontend_dist, html=True))
+
+    return app
+
+
+def frontend_dist_from_env() -> Path | None:
+    frontend_dist = os.environ.get("FRONTEND_DIST")
+    return Path(frontend_dist) if frontend_dist else None
+
+
+app = create_app(frontend_dist=frontend_dist_from_env())

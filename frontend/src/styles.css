@@ -1,0 +1,45 @@
+@import '@fontsource/geist/400.css';
+@import '@fontsource/geist/500.css';
+@import '@fontsource/geist/600.css';
+
+:root {
+  color-scheme: light dark;
+  --ground: #f4f3ef;
+  --card: #ffffff;
+  --alt: #ebe9e3;
+  --ink: #1c1b18;
+  --mute: #5e5c56;
+  --hair: rgba(28, 27, 24, 0.12);
+  --dark: #1c1b18;
+  --on-dark: #f4f3ef;
+  --dark-soft: rgba(244, 243, 239, 0.12);
+  --ok: #2f7d4f;
+  --warn: #a4501a;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    400 16px/1.5 Geist,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #121211;
+    --card: #1c1c1a;
+    --alt: #2a2a27;
+    --ink: #edece8;
+    --mute: #a8a69e;
+    --hair: rgba(237, 236, 232, 0.12);
+    --dark: #2a2a27;
+    --on-dark: #edece8;
+    --dark-soft: rgba(237, 236, 232, 0.1);
+    --ok: #6fcf97;
+    --warn: #e79a63;
+  }
+}

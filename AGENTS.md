@@ -5,6 +5,10 @@
 1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
 2. **SOLID, applied with KISS.** One responsibility per unit; depend on small interfaces, but add interface only with at least two implementations.
 3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
+4. **No defensive code.** Handle exception only when spec needs it.
+5. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
+6. **Commit as you go.** Outside a plan, commit each change once checked.
+7. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
 
 ## Working modes (always on)
 
@@ -36,7 +40,7 @@ Writing style for files:
 | `docs/agents/` | Config for Matt Pocock engineering skills (issue tracker, triage labels, domain docs). |
 | `docs/adr/` | Architecture decision records. **Local only**: gitignored, never pushed. *Created when first decision recorded.* |
 | `.sandcastle/` | Sandcastle: runs agents on `ready-for-agent` issues in Docker sandboxes, opens PRs into `develop`. **Local only**: gitignored, never pushed; own `package.json`. Run from `develop`: `npx tsx .sandcastle/main.mts`. Tokens in `.sandcastle/.env`. |
-| `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`. |
+| `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`, `web-design-guidelines` (Vercel, MIT: UI review rules for `frontend/`; `specs/brand.md` wins on conflict). |
 | `.github/workflows/` | CI/CD: `ci.yml`, `release.yml`, `deploy.yml`. *Created in Phase 0.* |
 
 Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, `specs/tech.md`, `specs/roadmap.md`.

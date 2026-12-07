@@ -13,6 +13,7 @@ Come first. Conflict with a rule below: principles win.
 - New dependency, service, layer or abstraction only when current spec needs it; reason in PR.
 - No speculative config, plugin systems or generic frameworks.
 - Boring and obvious beats clever.
+- **No defensive code.** Catch exception only where spec needs other outcome (retry, flag, fallback, user message). Otherwise let it raise. No checks for states that cannot happen.
 
 ### 2. SOLID, applied with KISS
 
@@ -35,9 +36,26 @@ SOLID adds no layers. Interface only with at least two implementations (e.g. rea
 
 Enforced by tools in pre-commit + CI. Tool says no: fix code, never silence tool inline.
 
+**Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get a green run. Rule looks wrong: stop, ask owner. Approved exception goes in tool config, never inline.
+
+### One check command
+
+`npm run check` runs every check, all must pass:
+
+- Python: ruff (lint + format), pyright (`strict`), pytest with **80% coverage**.
+- TypeScript: ESLint, Prettier, `tsc`, Vitest with **80% coverage**.
+- Playwright E2E.
+
+Python tools always via `uv run` (`uv run pytest`), never `python3` / `python` / `pip` directly.
+
+### Concise
+
+- README short: what it is, how to run, how to check. Details in `specs/`.
+- No emojis: code, docs, commits, PRs, UI.
+
 ### Type safety
 
-- Python: `mypy --strict`, no `Any` (ruff `ANN401`). Pydantic models at every boundary (API, LLM output, DB rows).
+- Python: pyright `typeCheckingMode = "strict"`, no `Any` (ruff `ANN401`). Pydantic models at every boundary (API, LLM output, DB rows).
 - TypeScript: `strict`, `typescript-eslint` `strictTypeChecked`, no `any`.
 
 ### Complexity
@@ -53,7 +71,7 @@ Allowed, nothing else:
 - **Tool descriptions** the LLM reads (e.g. LangGraph/LangChain tool docstring).
 - **Usage docs** of public function, method or class: what it does, inputs, output. Python docstring, TypeScript JSDoc `/** */`. No rationale, no history.
 
-Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TODO`, inline suppressions (`# type: ignore`, `# noqa`, `eslint-disable`). Exceptions go in tool config (`pyproject.toml`, `eslint.config.*`). Comment check fails on any.
+Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TODO`, inline suppressions (`# type: ignore`, `# noqa`, `eslint-disable`). Comment check fails on any.
 
 ### Naming (Clean Code)
 
@@ -80,6 +98,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 - **summary:** imperative, lowercase, no period, max 72 chars. E.g. `feat(agent): geocode stops with pdok`.
 - Body optional: *why*, not how.
 - Squash merge uses PR title as commit: PR title same format.
+- Outside a plan: commit each change once checked. Never `git commit --no-verify`.
 
 ## Technology standards
 
@@ -102,6 +121,8 @@ No production code before a failing test asks for it:
 3. **Red.** Tests run and **fail for the right reason**: behaviour missing. Import error, syntax error or broken fixture is not valid red.
 4. **Green.** Minimum code to pass.
 5. **Refactor.** Clean up, all green.
+
+**Coverage:** at least **80%** lines, Python (`pytest-cov`, `--cov-fail-under=80`) and TypeScript (Vitest `coverage.thresholds`). Floor, not goal: one test per behaviour still applies, no tests written only to raise number.
 
 **Vertical slices (tracer bullets), always.** One behaviour at a time through every layer it needs (agent → API → UI → tests), smallest version visible or verifiable end to end. Never a whole layer first. With or without `/to-tickets`.
 
@@ -133,7 +154,8 @@ Seen in sample sheets. Extraction and normalize specs cover all, **one test each
   - *PDOK:* `respx`, recorded real responses as fixtures.
   - *Database:* in-memory repository stub. Integration tests: real temp SQLite file, fresh per test.
 - Unit test reaching network = bug.
-- Real-service tests marked `@pytest.mark.eval` / `@pytest.mark.integration`, excluded from default `pytest` and pre-push.
+- **Tests never call a model**: stub model always. Real model only in evals (`nx run agent:eval`, `tech.md`), which are not tests.
+- Other real-service tests (e.g. PDOK) marked `@pytest.mark.integration`, excluded from default `pytest` and pre-push.
 
 ## End-to-end tests
 
