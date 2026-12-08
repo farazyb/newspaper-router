@@ -5,10 +5,11 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { settle, typeInto } from '../testing/page-actions';
+import { getButton, settle, typeInto } from '../testing/page-actions';
 import { DriversDashboard } from './drivers-dashboard';
 
 const INVITE_LINK = 'https://app.example/join#abcdefghijklmnopqrstuv';
+const NEW_LINK = 'https://app.example/join#zyxwvutsrqponmlkjihgfe';
 
 async function renderDashboard(drivers: { code: string; name: string }[]) {
   TestBed.configureTestingModule({
@@ -100,5 +101,59 @@ describe('DriversDashboard', () => {
     expect(page.querySelector<HTMLInputElement>('#driver-name')?.value).toBe(
       '',
     );
+  });
+
+  it('makes a new link for a driver and shows it in the link panel', async () => {
+    const { page, http } = await renderDashboard([
+      { code: 'D001', name: 'Anna' },
+    ]);
+
+    getButton(page, 'New link').click();
+    const newLink = http.expectOne('/api/admin/drivers/D001/invite-link');
+    expect(newLink.request.method).toBe('POST');
+    newLink.flush({ code: 'D001', name: 'Anna', invite_link: NEW_LINK });
+    await settle();
+
+    expect(page.textContent).toContain(NEW_LINK);
+  });
+
+  it('moves focus to the new invite link so it is in view', async () => {
+    const { page, http } = await renderDashboard([
+      { code: 'D001', name: 'Anna' },
+    ]);
+
+    getButton(page, 'New link').click();
+    http
+      .expectOne('/api/admin/drivers/D001/invite-link')
+      .flush({ code: 'D001', name: 'Anna', invite_link: NEW_LINK });
+    await settle();
+
+    expect(document.activeElement?.textContent).toContain(
+      'Invite link for Anna (D001)',
+    );
+  });
+
+  it('keeps New link disabled while the link is being made', async () => {
+    const { page } = await renderDashboard([{ code: 'D001', name: 'Anna' }]);
+
+    getButton(page, 'New link').click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(getButton(page, 'New link').disabled).toBe(true);
+  });
+
+  it('tells the admin when the new link could not be made', async () => {
+    const { page, http } = await renderDashboard([
+      { code: 'D001', name: 'Anna' },
+    ]);
+
+    getButton(page, 'New link').click();
+    http
+      .expectOne('/api/admin/drivers/D001/invite-link')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.textContent).toContain('Could not make a new link. Try again.');
+    expect(getButton(page, 'New link').disabled).toBe(false);
   });
 });
