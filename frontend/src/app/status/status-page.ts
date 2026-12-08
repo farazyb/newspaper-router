@@ -10,7 +10,9 @@ interface RowStatus {
 @Component({
   selector: 'app-status-page',
   templateUrl: './status-page.html',
-  styleUrl: './status-page.css',
+  host: {
+    class: 'mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 py-6',
+  },
 })
 export class StatusPage {
   private readonly healthService = inject(HealthService);

@@ -13,7 +13,9 @@ import { drawQrCode } from './qr-code';
 @Component({
   selector: 'app-invite-link-panel',
   templateUrl: './invite-link-panel.html',
-  styleUrl: './invite-link-panel.css',
+  host: {
+    class: 'flex flex-col items-stretch gap-6 sm:flex-row sm:items-start',
+  },
 })
 export class InviteLinkPanel {
   readonly driver = input.required<DriverInviteLink>();

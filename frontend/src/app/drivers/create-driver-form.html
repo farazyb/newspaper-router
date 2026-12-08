@@ -1,15 +1,16 @@
 <form (submit)="createDriver($event)">
   <label for="driver-name">Driver name</label>
-  <div class="row">
+  <div class="flex flex-wrap gap-3">
     <input
       id="driver-name"
       type="text"
       autocomplete="off"
+      class="min-w-0 flex-[1_1_220px]"
       [formField]="driverForm.name"
     />
     <button
       type="submit"
-      class="button button-primary"
+      class="button button-primary flex-[1_0_auto]"
       [disabled]="isCreating() || driverForm().invalid()"
     >
       {{ isCreating() ? 'Creating…' : 'Create driver' }}

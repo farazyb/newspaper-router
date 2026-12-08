@@ -9,7 +9,7 @@ import { InviteLinkPanel } from './invite-link-panel';
   selector: 'app-drivers-dashboard',
   imports: [CreateDriverForm, DriverList, InviteLinkPanel],
   templateUrl: './drivers-dashboard.html',
-  styleUrl: './drivers-dashboard.css',
+  host: { class: 'grid grid-cols-1 items-start gap-6 lg:grid-cols-2' },
 })
 export class DriversDashboard {
   private readonly drivers = inject(Drivers);

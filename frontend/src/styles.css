@@ -159,3 +159,9 @@
     }
   }
 }
+
+@utility grid-cols-drivers {
+  grid-template-columns:
+    4.5rem minmax(0, 1fr) minmax(0, 2fr)
+    6.5rem 3rem 4.5rem 4.5rem 8.5rem;
+}

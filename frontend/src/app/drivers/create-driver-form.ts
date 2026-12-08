@@ -7,7 +7,6 @@ import { DriverInviteLink, Drivers } from './drivers';
   selector: 'app-create-driver-form',
   imports: [FormField],
   templateUrl: './create-driver-form.html',
-  styleUrl: './create-driver-form.css',
 })
 export class CreateDriverForm {
   private readonly drivers = inject(Drivers);

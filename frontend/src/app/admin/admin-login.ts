@@ -15,7 +15,7 @@ const OTHER_LOGIN_ERROR = 'Could not log in. Try again.';
   selector: 'app-admin-login',
   imports: [FormField],
   templateUrl: './admin-login.html',
-  styleUrl: './admin-login.css',
+  host: { class: 'block max-w-md' },
 })
 export class AdminLogin {
   private readonly adminAccess = inject(AdminAccess);

@@ -18,14 +18,7 @@ import { DriverInviteLink, Drivers } from './drivers';
       <p class="error" role="alert">{{ errorMessage() }}</p>
     }
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 8px;
-    }
-  `,
+  host: { class: 'flex flex-col gap-2 lg:items-end lg:text-right' },
 })
 export class NewLinkButton {
   private readonly drivers = inject(Drivers);

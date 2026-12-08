@@ -1,55 +1,75 @@
 @if (drivers().length === 0) {
-<p class="empty">No drivers yet.</p>
+<p class="text-mute">No drivers yet.</p>
 } @else {
-<div class="scroll">
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Driver code</th>
-        <th scope="col">Name</th>
-        <th scope="col">Devices</th>
-        <th scope="col">Last active</th>
-        <th scope="col" class="number">Days</th>
-        <th scope="col" class="number">Tokens</th>
-        <th scope="col" class="number">Cost</th>
-        <th scope="col"><span class="visually-hidden">Actions</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (driver of drivers(); track driver.code) {
-      <tr>
-        <td>{{ driver.code }}</td>
-        <td>{{ driver.name }}</td>
-        <td>
-          @if (driver.devices.length === 0) {
-          <span class="mute">No devices</span>
-          } @else {
-          <ul class="devices">
-            @for (device of driver.devices; track $index) {
-            <li>
-              <span>{{ describeUserAgent(device.user_agent) }}</span>
-              <span class="mute">
-                Joined {{ device.created | date: 'd MMM y' }} · Last seen {{
-                device.last_seen | date: 'd MMM y' }}
-              </span>
-            </li>
-            }
-          </ul>
-          }
-        </td>
-        <td>{{ (driver.usage.last_active | date: 'd MMM y') ?? 'Never' }}</td>
-        <td class="number">{{ driver.usage.days | number }}</td>
-        <td class="number">{{ driver.usage.tokens | number }}</td>
-        <td class="number">{{ driver.usage.cost | currency: 'EUR' }}</td>
-        <td class="actions">
-          <app-new-link-button
-            [driverCode]="driver.code"
-            (made)="newLinkMade.emit($event)"
-          />
-        </td>
-      </tr>
-      }
-    </tbody>
-  </table>
+<div
+  aria-hidden="true"
+  class="hidden gap-x-4 pb-2 text-label font-medium text-mute lg:grid lg:grid-cols-drivers"
+>
+  <span>Driver code</span>
+  <span>Name</span>
+  <span>Devices</span>
+  <span>Last active</span>
+  <span class="text-right">Days</span>
+  <span class="text-right">Tokens</span>
+  <span class="text-right">Cost</span>
 </div>
+<ul aria-label="Drivers" class="divide-y divide-hair border-t border-hair">
+  @for (driver of drivers(); track driver.code) {
+  <li
+    class="grid grid-cols-2 gap-x-4 gap-y-3 py-4 sm:grid-cols-4 lg:grid-cols-drivers lg:items-start"
+  >
+    <p
+      class="col-span-full text-secondary text-mute lg:col-span-1 lg:text-base lg:text-ink"
+    >
+      {{ driver.code }}
+    </p>
+    <p
+      class="col-span-full font-semibold wrap-anywhere lg:col-span-1 lg:font-normal"
+    >
+      {{ driver.name }}
+    </p>
+    <div class="col-span-full lg:col-span-1">
+      <span class="text-label font-medium text-mute lg:sr-only">Devices</span>
+      @if (driver.devices.length === 0) {
+      <p class="text-secondary text-mute">No devices</p>
+      } @else {
+      <ul aria-label="Devices" class="flex flex-col gap-2">
+        @for (device of driver.devices; track $index) {
+        <li class="flex flex-col">
+          <span>{{ describeUserAgent(device.user_agent) }}</span>
+          <span class="text-secondary text-mute">
+            Joined {{ device.created | date: 'd MMM y' }} · Last seen {{
+            device.last_seen | date: 'd MMM y' }}
+          </span>
+        </li>
+        }
+      </ul>
+      }
+    </div>
+    <div>
+      <span class="text-label font-medium text-mute lg:sr-only"
+        >Last active</span
+      >
+      <p>{{ (driver.usage.last_active | date: 'd MMM y') ?? 'Never' }}</p>
+    </div>
+    <div class="lg:text-right">
+      <span class="text-label font-medium text-mute lg:sr-only">Days</span>
+      <p>{{ driver.usage.days | number }}</p>
+    </div>
+    <div class="lg:text-right">
+      <span class="text-label font-medium text-mute lg:sr-only">Tokens</span>
+      <p>{{ driver.usage.tokens | number }}</p>
+    </div>
+    <div class="lg:text-right">
+      <span class="text-label font-medium text-mute lg:sr-only">Cost</span>
+      <p>{{ driver.usage.cost | currency: 'EUR' }}</p>
+    </div>
+    <app-new-link-button
+      class="col-span-full lg:col-span-1"
+      [driverCode]="driver.code"
+      (made)="newLinkMade.emit($event)"
+    />
+  </li>
+  }
+</ul>
 }

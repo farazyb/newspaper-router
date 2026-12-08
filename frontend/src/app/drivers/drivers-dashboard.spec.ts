@@ -44,8 +44,9 @@ function withDevices(userAgents: string[]): DriverOverview {
 }
 
 function readDevices(page: HTMLElement): string[][] {
-  return Array.from(page.querySelectorAll('tbody li')).map((device) =>
-    Array.from(device.children).map((line) => line.textContent.trim()),
+  return Array.from(page.querySelectorAll('ul[aria-label="Devices"] > li')).map(
+    (device) =>
+      Array.from(device.children).map((line) => line.textContent.trim()),
   );
 }
 
@@ -70,10 +71,11 @@ function getCreateButton(page: HTMLElement): HTMLButtonElement {
 }
 
 function readDriverRows(page: HTMLElement): string[][] {
-  return Array.from(page.querySelectorAll('tbody tr')).map((row) =>
-    Array.from(row.querySelectorAll('td')).map((cell) =>
-      cell.textContent.trim(),
-    ),
+  return Array.from(page.querySelectorAll('ul[aria-label="Drivers"] > li')).map(
+    (row) =>
+      Array.from(row.children).map((cell) =>
+        (cell.lastElementChild ?? cell).textContent.trim(),
+      ),
   );
 }
 

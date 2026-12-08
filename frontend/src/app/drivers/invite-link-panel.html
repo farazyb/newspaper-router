@@ -1,5 +1,5 @@
 <svg
-  class="qr"
+  class="size-55 flex-none self-center rounded-xl sm:size-46 sm:self-start"
   role="img"
   aria-label="QR code of the invite link"
   shape-rendering="crispEdges"
@@ -8,18 +8,28 @@
   <rect width="100%" height="100%" fill="#ffffff" />
   <path fill="#1c1b18" [attr.d]="qrCode().path" />
 </svg>
-<div class="details">
+<div class="flex min-w-0 flex-col gap-2">
   <h2 #heading tabindex="-1">
     Invite link for {{ driver().name }} ({{ driver().code }})
   </h2>
-  <p class="link">{{ driver().invite_link }}</p>
-  <p class="hint">Open it once on the driver's phone. It works for 7 days.</p>
-  <div class="actions">
-    <button type="button" class="button button-secondary" (click)="copyLink()">
+  <p class="wrap-anywhere">{{ driver().invite_link }}</p>
+  <p class="text-secondary text-mute">
+    Open it once on the driver's phone. It works for 7 days.
+  </p>
+  <div class="mt-2 flex flex-wrap gap-3">
+    <button
+      type="button"
+      class="button button-secondary max-sm:flex-1"
+      (click)="copyLink()"
+    >
       {{ isCopied() ? 'Copied' : 'Copy link' }}
     </button>
     @if (canShare) {
-    <button type="button" class="button button-secondary" (click)="shareLink()">
+    <button
+      type="button"
+      class="button button-secondary max-sm:flex-1"
+      (click)="shareLink()"
+    >
       Share link
     </button>
     }
