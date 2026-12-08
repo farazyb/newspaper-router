@@ -11,6 +11,24 @@ export interface DriverInviteLink extends Driver {
   invite_link: string;
 }
 
+export interface DeviceDetails {
+  created: string;
+  last_seen: string;
+  user_agent: string;
+}
+
+export interface Usage {
+  last_active: string | null;
+  days: number;
+  tokens: number;
+  cost: number;
+}
+
+export interface DriverDetails extends Driver {
+  devices: DeviceDetails[];
+  usage: Usage;
+}
+
 @Service()
 export class Drivers {
   private readonly http = inject(HttpClient);
