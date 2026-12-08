@@ -7,7 +7,7 @@ import { Component, input } from '@angular/core';
     <p role="status" class="text-mute">{{ text() }}</p>
   `,
   host: {
-    class: 'driver-screen justify-end pt-6 pb-12',
+    class: 'driver-screen justify-end pt-6 pb-12 sm:justify-center',
   },
 })
 export class DriverMessage {
