@@ -19,10 +19,12 @@ export class CreateDriverForm {
     required(driver.name);
   });
   protected readonly isCreating = signal(false);
+  protected readonly errorMessage = signal('');
 
   protected createDriver(event: SubmitEvent): void {
     event.preventDefault();
     this.isCreating.set(true);
+    this.errorMessage.set('');
     this.drivers
       .createDriver(this.newDriver().name)
       .pipe(
@@ -30,9 +32,14 @@ export class CreateDriverForm {
           this.isCreating.set(false);
         }),
       )
-      .subscribe((driver) => {
-        this.newDriver.set({ name: '' });
-        this.created.emit(driver);
+      .subscribe({
+        next: (driver) => {
+          this.newDriver.set({ name: '' });
+          this.created.emit(driver);
+        },
+        error: () => {
+          this.errorMessage.set('Could not create the driver. Try again.');
+        },
       });
   }
 }

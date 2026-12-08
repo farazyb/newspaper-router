@@ -20,12 +20,15 @@ export class InviteLinkPanel {
   });
 
   protected copyLink(): void {
-    void navigator.clipboard.writeText(this.driver().invite_link).then(() => {
-      this.isCopied.set(true);
-    });
+    navigator.clipboard.writeText(this.driver().invite_link).then(
+      () => {
+        this.isCopied.set(true);
+      },
+      () => undefined,
+    );
   }
 
   protected shareLink(): void {
-    void navigator.share({ url: this.driver().invite_link });
+    navigator.share({ url: this.driver().invite_link }).catch(() => undefined);
   }
 }
