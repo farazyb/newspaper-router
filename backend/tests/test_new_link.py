@@ -1,7 +1,7 @@
 import pytest
+from conftest import INVITE_LINK
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from test_drivers import INVITE_LINK
 
 
 def open_on_phone(app: FastAPI) -> TestClient:
@@ -46,18 +46,7 @@ def test_new_link_cancels_the_unused_link(
     assert response.status_code == 404
 
 
-def test_new_link_keeps_joined_devices_working(
-    app: FastAPI, logged_in_client: TestClient, first_link: str
-) -> None:
-    phone = open_on_phone(app)
-    phone.post("/api/join", json={"code": invite_code(first_link)})
-
-    make_new_link(logged_in_client, "D001")
-
-    assert phone.get("/api/me").json() == {"role": "driver", "driver_code": "D001"}
-
-
-def test_a_second_phone_joins_the_same_driver_through_a_new_link(
+def test_a_second_phone_joins_through_a_new_link_and_the_first_phone_keeps_working(
     app: FastAPI, logged_in_client: TestClient, first_link: str
 ) -> None:
     first_phone = open_on_phone(app)
@@ -77,3 +66,4 @@ def test_new_link_for_an_unknown_driver_code_is_refused(logged_in_client: TestCl
     response = logged_in_client.post("/api/admin/drivers/D404/invite-link")
 
     assert response.status_code == 404
+    assert response.json()["detail"] == "No driver has this driver code."

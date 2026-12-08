@@ -5,7 +5,7 @@ from pydantic import BaseModel, StringConstraints
 
 from backend.access.adapters.http import admin_user
 from backend.drivers.domain.driver import Driver
-from backend.drivers.domain.driver_details import DriverDetails
+from backend.drivers.domain.driver_overview import DriverOverview
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
 from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
@@ -54,10 +54,10 @@ def make_new_invite_link(
     try:
         invited = make_new_link(driver_code, driver_repository, clock())
     except UnknownDriverError:
-        raise HTTPException(status_code=404) from None
+        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
     return to_invite_link(invited, request)
 
 
 @router.get("")
-def list_drivers(driver_repository: DriverRepositoryDependency) -> list[DriverDetails]:
+def list_drivers(driver_repository: DriverRepositoryDependency) -> list[DriverOverview]:
     return driver_repository.list_drivers()

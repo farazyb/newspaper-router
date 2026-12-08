@@ -11,7 +11,7 @@ export interface DriverInviteLink extends Driver {
   invite_link: string;
 }
 
-export interface DeviceDetails {
+export interface JoinedDevice {
   created: string;
   last_seen: string;
   user_agent: string;
@@ -24,8 +24,8 @@ export interface Usage {
   cost: number;
 }
 
-export interface DriverDetails extends Driver {
-  devices: DeviceDetails[];
+export interface DriverOverview extends Driver {
+  devices: JoinedDevice[];
   usage: Usage;
 }
 
@@ -33,8 +33,8 @@ export interface DriverDetails extends Driver {
 export class Drivers {
   private readonly http = inject(HttpClient);
 
-  listDrivers(): Observable<DriverDetails[]> {
-    return this.http.get<DriverDetails[]>('/api/admin/drivers');
+  listDrivers(): Observable<DriverOverview[]> {
+    return this.http.get<DriverOverview[]>('/api/admin/drivers');
   }
 
   createDriver(name: string): Observable<DriverInviteLink> {

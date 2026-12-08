@@ -1,4 +1,3 @@
-import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -6,11 +5,10 @@ from backend.access.adapters.cli import main
 from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepository
 from backend.database import migrate
 from backend.main import create_app
-from conftest import FakeClock
+from conftest import INVITE_LINK, FakeClock
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
 ANDROID_CHROME = (
     "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36"
     " (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"

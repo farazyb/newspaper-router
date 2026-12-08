@@ -7,7 +7,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { getButton, settle, typeInto } from '../testing/page-actions';
 import { DriversDashboard } from './drivers-dashboard';
-import { DriverDetails } from './drivers';
+import { DriverOverview } from './drivers';
 
 const INVITE_LINK = 'https://app.example/join#abcdefghijklmnopqrstuv';
 const NEW_LINK = 'https://app.example/join#zyxwvutsrqponmlkjihgfe';
@@ -17,7 +17,7 @@ const ANDROID_CHROME =
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 
-function withoutDevices(code: string, name: string): DriverDetails {
+function withoutDevices(code: string, name: string): DriverOverview {
   return {
     code,
     name,
@@ -26,7 +26,7 @@ function withoutDevices(code: string, name: string): DriverDetails {
   };
 }
 
-function withDevices(userAgents: string[]): DriverDetails {
+function withDevices(userAgents: string[]): DriverOverview {
   return {
     ...withoutDevices('D001', 'Anna'),
     devices: userAgents.map((userAgent) => ({
@@ -49,7 +49,7 @@ function readDevices(page: HTMLElement): string[][] {
   );
 }
 
-async function renderDashboard(drivers: DriverDetails[]) {
+async function renderDashboard(drivers: DriverOverview[]) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });

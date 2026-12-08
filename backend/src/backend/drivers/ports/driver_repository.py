@@ -1,7 +1,7 @@
 from typing import Protocol
 
 from backend.drivers.domain.driver import Driver
-from backend.drivers.domain.driver_details import DriverDetails
+from backend.drivers.domain.driver_overview import DriverOverview
 from backend.drivers.domain.invite import Invite
 
 
@@ -19,6 +19,6 @@ class DriverRepository(Protocol):
         """
         ...
 
-    def list_drivers(self) -> list[DriverDetails]:
+    def list_drivers(self) -> list[DriverOverview]:
         """Return every driver in driver code order, with their devices and usage."""
         ...

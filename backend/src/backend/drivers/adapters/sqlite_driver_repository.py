@@ -1,10 +1,10 @@
 from pathlib import Path
 
 from backend.database import transaction
-from backend.drivers.domain.device_details import DeviceDetails
 from backend.drivers.domain.driver import Driver
-from backend.drivers.domain.driver_details import DriverDetails
+from backend.drivers.domain.driver_overview import DriverOverview
 from backend.drivers.domain.invite import Invite
+from backend.drivers.domain.joined_device import JoinedDevice
 from backend.drivers.domain.usage import Usage
 
 
@@ -42,7 +42,7 @@ class SqliteDriverRepository:
             )
         return Driver(code=row["code"], name=row["name"])
 
-    def list_drivers(self) -> list[DriverDetails]:
+    def list_drivers(self) -> list[DriverOverview]:
         with transaction(self.database_path) as connection:
             drivers = connection.execute(
                 "SELECT drivers.id, drivers.code, drivers.name,"
@@ -55,11 +55,11 @@ class SqliteDriverRepository:
                 " ORDER BY created, rowid"
             ).fetchall()
         return [
-            DriverDetails(
+            DriverOverview(
                 code=driver["code"],
                 name=driver["name"],
                 devices=[
-                    DeviceDetails.model_validate(dict(device))
+                    JoinedDevice.model_validate(dict(device))
                     for device in devices
                     if device["driver_id"] == driver["id"]
                 ],

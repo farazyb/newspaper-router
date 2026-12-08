@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
-import { DriverDetails, DriverInviteLink } from './drivers';
+import { DriverOverview, DriverInviteLink } from './drivers';
 import { NewLinkButton } from './new-link-button';
 import { describeUserAgent } from './user-agent';
 
@@ -11,7 +11,7 @@ import { describeUserAgent } from './user-agent';
   styleUrl: './driver-list.css',
 })
 export class DriverList {
-  readonly drivers = input.required<DriverDetails[]>();
+  readonly drivers = input.required<DriverOverview[]>();
   readonly newLinkMade = output<DriverInviteLink>();
 
   protected readonly describeUserAgent = describeUserAgent;

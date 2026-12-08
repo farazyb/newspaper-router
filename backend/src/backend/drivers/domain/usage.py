@@ -4,7 +4,7 @@ from pydantic import BaseModel
 
 
 class Usage(BaseModel):
-    """What a driver used; days, tokens and cost stay 0 until delivery days exist."""
+    """What a driver used: when they were last active, days processed, tokens and cost."""
 
     last_active: datetime | None
     days: int = 0

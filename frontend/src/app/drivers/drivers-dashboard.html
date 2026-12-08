@@ -2,9 +2,9 @@
   <h2 id="new-driver-title">New driver</h2>
   <app-create-driver-form (created)="showCreatedDriver($event)" />
 </section>
-@if (shownInviteLink(); as driver) {
+@if (shownInviteLink(); as inviteLink) {
 <section class="card">
-  <app-invite-link-panel [driver]="driver" />
+  <app-invite-link-panel [driver]="inviteLink" />
 </section>
 }
 <section class="card drivers" aria-labelledby="drivers-title">
