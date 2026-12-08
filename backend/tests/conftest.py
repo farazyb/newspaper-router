@@ -107,6 +107,28 @@ class MemoryDriverRepository:
         )
         return Driver(code=driver.code, name=driver.name)
 
+    def replace_invite(self, driver_code: str, invite: Invite) -> Driver | None:
+        driver_id = next(
+            (
+                driver_id
+                for driver_id, driver in enumerate(self.tables.drivers, start=1)
+                if driver.code == driver_code
+            ),
+            None,
+        )
+        if driver_id is None:
+            return None
+        self.tables.invites = {
+            code_hash: existing
+            for code_hash, existing in self.tables.invites.items()
+            if existing.driver_id != driver_id or existing.is_used
+        }
+        self.tables.invites[invite.code_hash] = MemoryInvite(
+            driver_id=driver_id, expires=invite.expires
+        )
+        driver = self.tables.driver(driver_id)
+        return Driver(code=driver.code, name=driver.name)
+
     def list_drivers(self) -> list[Driver]:
         return [Driver(code=driver.code, name=driver.name) for driver in self.tables.drivers]
 

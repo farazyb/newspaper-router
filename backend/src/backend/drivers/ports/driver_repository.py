@@ -11,6 +11,13 @@ class DriverRepository(Protocol):
         """Add a driver with the next driver code and its first invite; return the driver."""
         ...
 
+    def replace_invite(self, driver_code: str, invite: Invite) -> Driver | None:
+        """Cancel the driver's unused invites and add this one.
+
+        Return the driver, or None, changing nothing, when no driver has this code.
+        """
+        ...
+
     def list_drivers(self) -> list[Driver]:
         """Return every driver in driver code order."""
         ...
