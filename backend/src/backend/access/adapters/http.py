@@ -7,6 +7,8 @@ from backend.access.domain.admin_session import SESSION_LIFETIME
 from backend.access.domain.current_user import CurrentUser
 from backend.access.domain.wrong_passwords import WrongPasswords
 from backend.access.ports.admin_repository import AdminRepository
+from backend.access.ports.device_repository import DeviceRepository
+from backend.access.ports.invite_repository import InviteRepository
 from backend.access.use_cases.find_current_user import NoSessionError, find_current_user
 from backend.access.use_cases.log_in import (
     LoginLimitReachedError,
@@ -32,6 +34,14 @@ def get_admin_repository(request: Request) -> AdminRepository:
 
 def get_wrong_passwords(request: Request) -> WrongPasswords:
     return request.app.state.wrong_passwords
+
+
+def get_invite_repository(request: Request) -> InviteRepository:
+    return request.app.state.invite_repository
+
+
+def get_device_repository(request: Request) -> DeviceRepository:
+    return request.app.state.device_repository
 
 
 def get_admin_session_id(
