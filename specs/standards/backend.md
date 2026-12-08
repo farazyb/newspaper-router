@@ -53,7 +53,8 @@ Real example: `access/` (admin login, sessions, admin-password command), `driver
 - File name = main thing inside (`log_in.py` holds `log_in`, `admin_session.py` holds `AdminSession`). Reader finds code by folder + name, no searching.
 - Only files and folders a feature needs. No empty modules beyond `__init__.py`.
 - Feature lives in one package. New feature: new package, not edits across features.
-- Feature may import another feature's `domain`/`use_cases`, or an inbound dependency from its `adapters/http.py` (e.g. `current_user`). Never another feature's outbound adapters.
+- Feature may import another feature's `domain`/`use_cases`, or an inbound dependency from its `adapters/http.py` (e.g. `current_user`). Never another feature's `ports` or outbound adapters.
+- Feature needs data another feature owns: define own port in own `ports/` for exactly what it needs, plus own adapter. Tables may be shared (one database). E.g. join in `access/`: `access/ports/` gets invite port (find by hash, mark used, is driver revoked) + `access/adapters/sqlite_*.py` on `invites`/`drivers` tables.
 
 ### Layer rules
 
