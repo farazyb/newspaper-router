@@ -22,4 +22,11 @@ export class Drivers {
   createDriver(name: string): Observable<DriverInviteLink> {
     return this.http.post<DriverInviteLink>('/api/admin/drivers', { name });
   }
+
+  makeNewLink(driverCode: string): Observable<DriverInviteLink> {
+    return this.http.post<DriverInviteLink>(
+      `/api/admin/drivers/${driverCode}/invite-link`,
+      null,
+    );
+  }
 }

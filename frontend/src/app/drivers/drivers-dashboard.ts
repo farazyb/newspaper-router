@@ -21,7 +21,7 @@ export class DriversDashboard {
     undefined,
   );
 
-  protected showInviteLink(driver: DriverInviteLink): void {
+  protected showCreatedDriver(driver: DriverInviteLink): void {
     this.shownInviteLink.set(driver);
     this.driverList.reload();
   }

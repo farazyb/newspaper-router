@@ -9,7 +9,9 @@
   <path fill="#1c1b18" [attr.d]="qrCode().path" />
 </svg>
 <div class="details">
-  <h3>Invite link for {{ driver().name }} ({{ driver().code }})</h3>
+  <h2 #heading tabindex="-1">
+    Invite link for {{ driver().name }} ({{ driver().code }})
+  </h2>
   <p class="link">{{ driver().invite_link }}</p>
   <p class="hint">Open it once on the driver's phone. It works for 7 days.</p>
   <div class="actions">

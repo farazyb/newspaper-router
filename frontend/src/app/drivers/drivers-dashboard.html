@@ -1,13 +1,18 @@
 <section class="card" aria-labelledby="new-driver-title">
   <h2 id="new-driver-title">New driver</h2>
-  <app-create-driver-form (created)="showInviteLink($event)" />
-  @if (shownInviteLink(); as driver) {
-  <app-invite-link-panel [driver]="driver" />
-  }
+  <app-create-driver-form (created)="showCreatedDriver($event)" />
 </section>
-<section class="card" aria-labelledby="drivers-title">
+@if (shownInviteLink(); as driver) {
+<section class="card">
+  <app-invite-link-panel [driver]="driver" />
+</section>
+}
+<section class="card drivers" aria-labelledby="drivers-title">
   <h2 id="drivers-title">Drivers</h2>
   @if (driverList.hasValue()) {
-  <app-driver-list [drivers]="driverList.value()" />
+  <app-driver-list
+    [drivers]="driverList.value()"
+    (newLinkMade)="shownInviteLink.set($event)"
+  />
   }
 </section>

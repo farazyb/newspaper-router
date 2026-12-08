@@ -47,8 +47,8 @@ describe('DriversDashboard', () => {
     ]);
 
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna'],
-      ['D002', 'Bram'],
+      ['D001', 'Anna', 'New link'],
+      ['D002', 'Bram', 'New link'],
     ]);
   });
 
@@ -97,7 +97,7 @@ describe('DriversDashboard', () => {
     await settle();
 
     expect(page.textContent).toContain(INVITE_LINK);
-    expect(readDriverRows(page)).toEqual([['D001', 'Anna']]);
+    expect(readDriverRows(page)).toEqual([['D001', 'Anna', 'New link']]);
     expect(page.querySelector<HTMLInputElement>('#driver-name')?.value).toBe(
       '',
     );

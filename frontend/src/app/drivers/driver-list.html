@@ -6,6 +6,7 @@
     <tr>
       <th scope="col">Driver code</th>
       <th scope="col">Name</th>
+      <th scope="col"><span class="visually-hidden">Actions</span></th>
     </tr>
   </thead>
   <tbody>
@@ -13,6 +14,12 @@
     <tr>
       <td>{{ driver.code }}</td>
       <td>{{ driver.name }}</td>
+      <td class="actions">
+        <app-new-link-button
+          [driverCode]="driver.code"
+          (made)="newLinkMade.emit($event)"
+        />
+      </td>
     </tr>
     }
   </tbody>
