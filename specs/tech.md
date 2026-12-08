@@ -114,6 +114,7 @@ Runs in Docker containers on a **RunPod** pod.
 ## End-to-end tests
 
 - **Playwright Test** (`@playwright/test`, TypeScript) in top-level **`e2e/`**: own `package.json`, `playwright.config.ts`, tests, fixtures.
+- **`eslint-plugin-playwright`** in `e2e/`: only rule `prefer-web-first-assertions` on, so assertions auto-wait (`specs/code-standard.md`).
 - Runs real Angular app, real FastAPI, fresh SQLite file. LLM and PDOK **always stubs**. AI quality: evals only.
 - Android device emulation (screen, touch, user agent). Photos from golden set fed to capture screen.
 - CI: 1 worker, global timeout, traces on first retry only, HTML report + traces as artifacts.

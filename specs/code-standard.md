@@ -119,7 +119,7 @@ New standard only when needed: file + row here + pointer `AGENTS.md`.
 No production code before a failing test asks for it:
 
 1. **Spec** in `specs/plans/<feature>.md`.
-2. **Scenarios and edge cases first.** Spec lists all; owner approves list before any test.
+2. **Scenarios and edge cases first.** Spec lists all, incl. [edge-case checklist](#edge-case-checklist); owner approves list before any test.
 3. **Red.** Tests run and **fail for the right reason**: behaviour missing. Import error, syntax error or broken fixture is not valid red.
 4. **Green.** Minimum code to pass.
 5. **Refactor.** Clean up, all green.
@@ -133,6 +133,16 @@ No production code before a failing test asks for it:
 - Red tests committed **before** implementation, separate commit. E.g. `test: extract house number letters (red)`, then `feat: extract house number letters`.
 - PR without earlier failing-test commit is not merged.
 - Bug fix: failing test reproducing bug first, then fix.
+
+### Edge-case checklist
+
+Every plan and issue answers each line. Answer = test, or `n/a` + reason in plan.
+
+- **Twice or at once:** same action repeated; two devices or tabs at same time (double submit, race). Only one wins.
+- **Failure on the way:** offline, timeout, server `5xx`. Message for a status (e.g. `401`) shows for that status only, not for every error.
+- **Exact boundary:** value at limit and just past it (e.g. exactly 7 days, 7 days + 1 s). Spec words decide: "older than" → `>`, "at least" → `>=`.
+- **Ended state:** revoked, expired, deleted, logged out. Checked on every use, not only at start.
+- **Missing input:** absent header, cookie or field; empty value.
 
 ### Edge cases from the start
 
@@ -165,7 +175,7 @@ Same red → green → refactor: E2E test seen failing before flow built. **One 
 
 - **Isolation:** every test independent, any order. No shared state, no serial mode. Each test sets up own data.
 - **Locators:** `getByRole`, `getByLabel`, `getByText`. `data-testid` only without user-facing handle. No CSS/XPath, no `.first()` / `.nth()`.
-- **Assertions:** auto-waiting `expect(...)`. Never `waitForTimeout`.
+- **Assertions:** auto-waiting `expect(...)`. Never `waitForTimeout`. ESLint enforces it in `e2e/`: `playwright/prefer-web-first-assertions`, and no `expect(page.url())` / `expect(await page.title())` (use `toHaveURL` / `toHaveTitle`).
 - **Tags:** main happy path `@smoke` (pre-push). Rest in CI.
 - **Route mocks** (`page.route`) never replace our backend. Edge-case only, per test, never shared.
 
