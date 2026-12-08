@@ -100,6 +100,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 - Body optional: *why*, not how.
 - Squash merge uses PR title as commit: PR title same format.
 - Outside a plan: commit each change once checked. Never `git commit --no-verify`.
+- Before opening PR: `npm run check` green, then `/mattpocock-skills:code-review develop`. Fix every finding, or write in PR body why not.
 
 ## Technology standards
 
@@ -136,9 +137,9 @@ No production code before a failing test asks for it:
 
 ### Edge-case checklist
 
-Every plan and issue answers each line. Answer = test, or `n/a` + reason in plan.
+Every plan and issue answers each line. Answer = test, or `n/a` + reason (in plan, or issue when no plan).
 
-- **Twice or at once:** same action repeated; two devices or tabs at same time (double submit, race). Only one wins.
+- **Twice or at once:** same action repeated; two devices or tabs at same time (double submit, race). One-time action (use invite, submit day) takes effect once.
 - **Failure on the way:** offline, timeout, server `5xx`. Message for a status (e.g. `401`) shows for that status only, not for every error.
 - **Exact boundary:** value at limit and just past it (e.g. exactly 7 days, 7 days + 1 s). Spec words decide: "older than" → `>`, "at least" → `>=`.
 - **Ended state:** revoked, expired, deleted, logged out. Checked on every use, not only at start.
@@ -175,7 +176,7 @@ Same red → green → refactor: E2E test seen failing before flow built. **One 
 
 - **Isolation:** every test independent, any order. No shared state, no serial mode. Each test sets up own data.
 - **Locators:** `getByRole`, `getByLabel`, `getByText`. `data-testid` only without user-facing handle. No CSS/XPath, no `.first()` / `.nth()`.
-- **Assertions:** auto-waiting `expect(...)`. Never `waitForTimeout`. ESLint enforces it in `e2e/`: `playwright/prefer-web-first-assertions`, and no `expect(page.url())` / `expect(await page.title())` (use `toHaveURL` / `toHaveTitle`).
+- **Assertions:** auto-waiting `expect(...)`. Never `waitForTimeout`. ESLint enforces it: rules in `e2e/eslint.config.mjs`.
 - **Tags:** main happy path `@smoke` (pre-push). Rest in CI.
 - **Route mocks** (`page.route`) never replace our backend. Edge-case only, per test, never shared.
 

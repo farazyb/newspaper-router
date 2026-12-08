@@ -1,6 +1,10 @@
 import playwright from 'eslint-plugin-playwright';
 import baseConfig from '../eslint.config.mjs';
 
+// expect() on the URL or title of a page (or phone) reads it once; toHaveURL() and toHaveTitle() wait.
+const PAGE_URL_OR_TITLE =
+  'CallExpression[callee.object.name=/(page|phone)$/i][callee.property.name=/^(url|title)$/]';
+
 export default [
   ...baseConfig,
   {
@@ -11,9 +15,6 @@ export default [
         tsconfigRootDir: import.meta.dirname,
       },
     },
-  },
-  {
-    files: ['**/*.ts'],
     plugins: { playwright },
     rules: {
       'playwright/prefer-web-first-assertions': 'error',
@@ -21,11 +22,10 @@ export default [
         'error',
         {
           selector: [
-            "CallExpression[callee.name='expect'] > CallExpression[callee.property.name=/^(url|title)$/]",
-            "CallExpression[callee.name='expect'] > AwaitExpression > CallExpression[callee.property.name=/^(url|title)$/]",
+            `CallExpression[callee.name='expect'] > ${PAGE_URL_OR_TITLE}`,
+            `CallExpression[callee.name='expect'] > AwaitExpression > ${PAGE_URL_OR_TITLE}`,
           ].join(', '),
-          message:
-            'Use auto-waiting toHaveURL() or toHaveTitle() on the page instead.',
+          message: 'Use auto-waiting toHaveURL() or toHaveTitle() instead.',
         },
       ],
     },
