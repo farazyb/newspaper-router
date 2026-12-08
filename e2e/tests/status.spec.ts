@@ -1,4 +1,5 @@
-import { expect, test, type Request } from '@playwright/test';
+import { expect, type Request } from '@playwright/test';
+import { test } from '../fixtures/driver';
 
 test('driver sees server and agent running @smoke', async ({ page }) => {
   await page.goto('/');

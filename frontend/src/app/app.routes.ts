@@ -4,7 +4,12 @@ export const appRoutes: Route[] = [
   {
     path: '',
     loadComponent: () =>
-      import('./status/status-page').then((module) => module.StatusPage),
+      import('./home/home-page').then((module) => module.HomePage),
+  },
+  {
+    path: 'join',
+    loadComponent: () =>
+      import('./join/join-page').then((module) => module.JoinPage),
   },
   {
     path: 'admin',

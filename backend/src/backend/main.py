@@ -15,6 +15,8 @@ from starlette.types import Scope
 
 from backend.access.adapters.http import router as access_router
 from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepository
+from backend.access.adapters.sqlite_device_repository import SqliteDeviceRepository
+from backend.access.adapters.sqlite_invite_repository import SqliteInviteRepository
 from backend.access.domain.wrong_passwords import WrongPasswords
 from backend.clock import Clock, utc_now
 from backend.database import database_path_from_env, migrate
@@ -56,6 +58,8 @@ def create_app(
     app = FastAPI(lifespan=migrate_on_start)
     app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.driver_repository = SqliteDriverRepository(database_path)
+    app.state.invite_repository = SqliteInviteRepository(database_path)
+    app.state.device_repository = SqliteDeviceRepository(database_path)
     app.state.clock = clock
     app.state.wrong_passwords = WrongPasswords()
 
