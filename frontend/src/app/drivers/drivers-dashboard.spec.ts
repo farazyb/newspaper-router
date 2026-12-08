@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { settle, typeInto } from '../testing/page-actions';
 import { DriversDashboard } from './drivers-dashboard';
 
 const INVITE_LINK = 'https://app.example/join#abcdefghijklmnopqrstuv';
@@ -19,20 +20,6 @@ async function renderDashboard(drivers: { code: string; name: string }[]) {
   http.expectOne('/api/admin/drivers').flush(drivers);
   await settle();
   return { page: fixture.nativeElement as HTMLElement, http };
-}
-
-async function settle(): Promise<void> {
-  await TestBed.inject(ApplicationRef).whenStable();
-}
-
-function typeDriverName(page: HTMLElement, name: string): void {
-  const input = page.querySelector<HTMLInputElement>('#driver-name');
-  if (!input) {
-    throw new Error('No driver name input on the page');
-  }
-  input.value = name;
-  input.dispatchEvent(new Event('input'));
-  TestBed.inject(ApplicationRef).tick();
 }
 
 function getCreateButton(page: HTMLElement): HTMLButtonElement {
@@ -74,14 +61,14 @@ describe('DriversDashboard', () => {
     const { page } = await renderDashboard([]);
 
     expect(getCreateButton(page).disabled).toBe(true);
-    typeDriverName(page, 'Anna');
+    typeInto(page, '#driver-name', 'Anna');
     expect(getCreateButton(page).disabled).toBe(false);
   });
 
   it('creates a driver, shows its invite link and lists it', async () => {
     const { page, http } = await renderDashboard([]);
 
-    typeDriverName(page, 'Anna');
+    typeInto(page, '#driver-name', 'Anna');
     getCreateButton(page).click();
     const create = http.expectOne('/api/admin/drivers');
     expect(create.request.method).toBe('POST');

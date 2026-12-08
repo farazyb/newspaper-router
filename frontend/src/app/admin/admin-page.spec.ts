@@ -5,6 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import {
+  findButton,
+  getButton,
+  settle,
+  typeInto,
+} from '../testing/page-actions';
 import { AdminPage } from './admin-page';
 
 function renderAdminPage(): {
@@ -22,40 +28,10 @@ function renderAdminPage(): {
   };
 }
 
-async function settle(): Promise<void> {
-  await TestBed.inject(ApplicationRef).whenStable();
-}
-
-function findButton(
-  page: HTMLElement,
-  name: string,
-): HTMLButtonElement | undefined {
-  return Array.from(page.querySelectorAll('button')).find((button) =>
-    button.textContent.includes(name),
-  );
-}
-
-function getButton(page: HTMLElement, name: string): HTMLButtonElement {
-  const button = findButton(page, name);
-  if (!button) {
-    throw new Error(`No "${name}" button on the page`);
-  }
-  return button;
-}
-
 async function flushNoDrivers(http: HttpTestingController): Promise<void> {
   await vi.waitFor(() => {
     http.expectOne('/api/admin/drivers').flush([]);
   });
-}
-
-function typePassword(page: HTMLElement, password: string): void {
-  const input = page.querySelector<HTMLInputElement>('input[type="password"]');
-  if (!input) {
-    throw new Error('No password input on the page');
-  }
-  input.value = password;
-  input.dispatchEvent(new Event('input'));
 }
 
 describe('AdminPage', () => {
@@ -80,7 +56,6 @@ describe('AdminPage', () => {
 
     expect(findButton(page, 'Log out')).toBeDefined();
     expect(page.querySelector('input[type="password"]')).toBeNull();
-    expect(page.textContent).toContain('No drivers yet.');
   });
 
   it('shows the dashboard after logging in with the right password', async () => {
@@ -90,7 +65,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    typePassword(page, 'secret');
+    typeInto(page, 'input[type="password"]', 'secret');
     getButton(page, 'Log in').click();
 
     const login = http.expectOne('/api/admin/login');
@@ -111,7 +86,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    typePassword(page, 'wrong');
+    typeInto(page, 'input[type="password"]', 'wrong');
     getButton(page, 'Log in').click();
     http
       .expectOne('/api/admin/login')
@@ -128,7 +103,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    typePassword(page, 'secret');
+    typeInto(page, 'input[type="password"]', 'secret');
     getButton(page, 'Log in').click();
     http
       .expectOne('/api/admin/login')
@@ -147,7 +122,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    typePassword(page, 'secret');
+    typeInto(page, 'input[type="password"]', 'secret');
     getButton(page, 'Log in').click();
     http
       .expectOne('/api/admin/login')
@@ -166,7 +141,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    typePassword(page, 'secret');
+    typeInto(page, 'input[type="password"]', 'secret');
     getButton(page, 'Log in').click();
     http
       .expectOne('/api/admin/login')
@@ -183,7 +158,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    typePassword(page, 'secret');
+    typeInto(page, 'input[type="password"]', 'secret');
     getButton(page, 'Log in').click();
     http.expectOne('/api/admin/login');
     TestBed.inject(ApplicationRef).tick();

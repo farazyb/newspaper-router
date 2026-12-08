@@ -1,5 +1,5 @@
-import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { findButton, getButton, settle } from '../testing/page-actions';
 import { CreatedDriver } from './drivers';
 import { InviteLinkPanel } from './invite-link-panel';
 
@@ -14,27 +14,6 @@ function renderPanel(driver: CreatedDriver) {
   fixture.componentRef.setInput('driver', driver);
   fixture.detectChanges();
   return { fixture, page: fixture.nativeElement as HTMLElement };
-}
-
-async function settle(): Promise<void> {
-  await TestBed.inject(ApplicationRef).whenStable();
-}
-
-function findButton(
-  page: HTMLElement,
-  name: string,
-): HTMLButtonElement | undefined {
-  return Array.from(page.querySelectorAll('button')).find((button) =>
-    button.textContent.includes(name),
-  );
-}
-
-function getButton(page: HTMLElement, name: string): HTMLButtonElement {
-  const button = findButton(page, name);
-  if (!button) {
-    throw new Error(`No "${name}" button on the panel`);
-  }
-  return button;
 }
 
 function stubNavigator(name: 'clipboard' | 'share', value: unknown): void {
