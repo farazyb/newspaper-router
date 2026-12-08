@@ -19,6 +19,8 @@ from backend.admin import router as admin_router
 from backend.admin_repository import SqliteAdminRepository
 from backend.clock import utc_now
 from backend.database import database_path_from_env, migrate
+from backend.driver_repository import SqliteDriverRepository
+from backend.drivers import router as drivers_router
 from backend.wrong_passwords import WrongPasswords
 
 
@@ -55,6 +57,7 @@ def create_app(
 
     app = FastAPI(lifespan=migrate_on_start)
     app.state.admin_repository = SqliteAdminRepository(database_path)
+    app.state.driver_repository = SqliteDriverRepository(database_path)
     app.state.clock = clock
     app.state.wrong_passwords = WrongPasswords()
 
@@ -68,6 +71,7 @@ def create_app(
 
     app.include_router(access_router)
     app.include_router(admin_router)
+    app.include_router(drivers_router)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
     def reject_unknown_api_path(path: str) -> None:

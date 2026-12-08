@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 0 0 8px;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+}
+
+td {
+  padding: 12px 0;
+  border-top: 1px solid var(--hair);
+}
+
+th:first-child,
+td:first-child {
+  width: 128px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--mute);
+}

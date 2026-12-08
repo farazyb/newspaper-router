@@ -1,0 +1,89 @@
+import re
+from pathlib import Path
+
+from backend.admin_password import main
+from backend.admin_repository import SqliteAdminRepository
+from backend.database import migrate
+from backend.main import create_app
+from fastapi.testclient import TestClient
+
+INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
+
+
+def create_driver(client: TestClient, name: str) -> dict[str, str]:
+    response = client.post("/api/admin/drivers", json={"name": name})
+    assert response.status_code == 201
+    return response.json()
+
+
+def test_admin_creates_a_driver_and_gets_its_driver_code_and_invite_link(
+    logged_in_client: TestClient,
+) -> None:
+    driver = create_driver(logged_in_client, "Anna")
+
+    assert driver["code"] == "D001"
+    assert driver["name"] == "Anna"
+    assert INVITE_LINK.fullmatch(driver["invite_link"])
+
+
+def test_driver_codes_are_sequential(logged_in_client: TestClient) -> None:
+    codes = [create_driver(logged_in_client, name)["code"] for name in ["Anna", "Bram", "Cees"]]
+
+    assert codes == ["D001", "D002", "D003"]
+
+
+def test_two_drivers_with_the_same_name_get_different_codes(
+    logged_in_client: TestClient,
+) -> None:
+    first = create_driver(logged_in_client, "Anna")
+    second = create_driver(logged_in_client, "Anna")
+
+    assert first["code"] != second["code"]
+
+
+def test_two_drivers_get_different_invite_links(logged_in_client: TestClient) -> None:
+    first = create_driver(logged_in_client, "Anna")
+    second = create_driver(logged_in_client, "Bram")
+
+    assert first["invite_link"] != second["invite_link"]
+
+
+def test_admin_lists_drivers_by_driver_code_and_name(logged_in_client: TestClient) -> None:
+    create_driver(logged_in_client, "Anna")
+    create_driver(logged_in_client, "Bram")
+
+    response = logged_in_client.get("/api/admin/drivers")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"code": "D001", "name": "Anna"},
+        {"code": "D002", "name": "Bram"},
+    ]
+
+
+def test_a_blank_driver_name_is_refused(logged_in_client: TestClient) -> None:
+    response = logged_in_client.post("/api/admin/drivers", json={"name": "   "})
+
+    assert response.status_code == 422
+
+
+def test_listing_drivers_without_an_admin_session_is_refused(client: TestClient) -> None:
+    response = client.get("/api/admin/drivers")
+
+    assert response.status_code == 401
+
+
+def test_invite_code_appears_only_in_the_create_response(database_path: Path) -> None:
+    migrate(database_path)
+    main(prompt=lambda label: "secret", admin_repository=SqliteAdminRepository(database_path))
+    with TestClient(
+        create_app(database_path=database_path), base_url="https://testserver"
+    ) as client:
+        client.post("/api/admin/login", json={"password": "secret"})
+        invite_link = create_driver(client, "Anna")["invite_link"]
+        listed = client.get("/api/admin/drivers").text
+
+    match = INVITE_LINK.fullmatch(invite_link)
+    assert match
+    assert match["code"] not in listed
+    assert match["code"].encode() not in database_path.read_bytes()

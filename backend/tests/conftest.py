@@ -11,6 +11,13 @@ from backend.admin_repository import (
     get_admin_repository,
 )
 from backend.database import migrate
+from backend.driver_repository import (
+    Driver,
+    DriverRepository,
+    Invite,
+    SqliteDriverRepository,
+    get_driver_repository,
+)
 from backend.main import create_app
 from fastapi.testclient import TestClient
 
@@ -60,20 +67,52 @@ def clock() -> FakeClock:
     return FakeClock()
 
 
+class MemoryDriverRepository:
+    """Driver repository kept in memory."""
+
+    def __init__(self) -> None:
+        self.drivers: list[Driver] = []
+
+    def create_driver(self, name: str, invite: Invite) -> Driver:
+        driver = Driver(code=f"D{len(self.drivers) + 1:03d}", name=name)
+        self.drivers.append(driver)
+        return driver
+
+    def list_drivers(self) -> list[Driver]:
+        return list(self.drivers)
+
+
 @pytest.fixture(params=["sqlite", "memory"])
-def admin_repository(request: pytest.FixtureRequest, database_path: Path) -> AdminRepository:
-    if request.param == "memory":
+def storage(request: pytest.FixtureRequest, database_path: Path) -> str:
+    if request.param == "sqlite":
+        migrate(database_path)
+    return request.param
+
+
+@pytest.fixture
+def admin_repository(storage: str, database_path: Path) -> AdminRepository:
+    if storage == "memory":
         return MemoryAdminRepository()
-    migrate(database_path)
     return SqliteAdminRepository(database_path)
 
 
 @pytest.fixture
+def driver_repository(storage: str, database_path: Path) -> DriverRepository:
+    if storage == "memory":
+        return MemoryDriverRepository()
+    return SqliteDriverRepository(database_path)
+
+
+@pytest.fixture
 def client(
-    database_path: Path, clock: FakeClock, admin_repository: AdminRepository
+    database_path: Path,
+    clock: FakeClock,
+    admin_repository: AdminRepository,
+    driver_repository: DriverRepository,
 ) -> Iterator[TestClient]:
     app = create_app(database_path=database_path, clock=clock)
     app.dependency_overrides[get_admin_repository] = lambda: admin_repository
+    app.dependency_overrides[get_driver_repository] = lambda: driver_repository
     with TestClient(app, base_url="https://testserver") as client:
         yield client
 

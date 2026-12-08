@@ -1,0 +1,13 @@
+<section class="card" aria-labelledby="new-driver-title">
+  <h2 id="new-driver-title">New driver</h2>
+  <app-create-driver-form (created)="showCreatedDriver($event)" />
+  @if (createdDriver(); as driver) {
+  <app-invite-link-panel [driver]="driver" />
+  }
+</section>
+<section class="card" aria-labelledby="drivers-title">
+  <h2 id="drivers-title">Drivers</h2>
+  @if (driverList.hasValue()) {
+  <app-driver-list [drivers]="driverList.value()" />
+  }
+</section>

@@ -1,0 +1,21 @@
+<form (submit)="createDriver($event)">
+  <label for="driver-name">Driver name</label>
+  <div class="row">
+    <input
+      id="driver-name"
+      type="text"
+      autocomplete="off"
+      [formField]="driverForm.name"
+    />
+    <button
+      type="submit"
+      class="button button-primary"
+      [disabled]="isCreating() || driverForm().invalid()"
+    >
+      {{ isCreating() ? 'Creating…' : 'Create driver' }}
+    </button>
+  </div>
+  @if (errorMessage()) {
+  <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+</form>
