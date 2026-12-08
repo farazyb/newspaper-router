@@ -11,7 +11,7 @@ import { createDriver, test as joinedPhoneTest } from '../fixtures/driver';
 
 const WIDTHS = [320, 375, 768, 1023, 1024, 1280, 1920];
 const DRIVER_COLUMN_MAX_WIDTH = 512;
-const MAIN_BUTTON_HEIGHT = 56;
+const SAME_ROW_MAX_OFFSET = 56;
 const LONG_NAME = 'Annemarie van den Berg-Hoogendoorn de Vries';
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -121,9 +121,9 @@ test('join screen fits every width and stays narrow on a monitor', async ({
 });
 
 joinedPhoneTest(
-  'status screen fits every width and stays narrow on a monitor',
+  'welcome screen fits every width and stays narrow on a monitor',
   async ({ page }) => {
-    const heading = page.getByRole('heading', { name: 'Status' });
+    const heading = page.getByRole('heading', { name: 'Welcome' });
     await expect(heading).toBeVisible();
 
     await expectNoSidewaysScrollAtEveryWidth(page);
@@ -150,7 +150,25 @@ test('admin dashboard fits every width', async ({
   await expectNoSidewaysScrollAtEveryWidth(page);
 });
 
-test('dashboard stacks below 1024px and sits side by side from 1024px', async ({
+test('status sits beside New driver from 1024px and below it before', async ({
+  page,
+}) => {
+  await logInOnAdminPage(page);
+  const newDriver = page.getByRole('heading', { name: 'New driver' });
+  const status = page.getByRole('heading', { name: 'Status' });
+
+  await page.setViewportSize({ width: 1023, height: 900 });
+  await expect
+    .poll(() => verticalDistance(newDriver, status))
+    .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect
+    .poll(() => verticalDistance(newDriver, status))
+    .toBeLessThan(SAME_ROW_MAX_OFFSET);
+});
+
+test('dashboard stacks below 1024px and keeps Status beside New driver from 1024px while an invite link shows', async ({
   page,
   request,
   playwright,
@@ -159,7 +177,7 @@ test('dashboard stacks below 1024px and sits side by side from 1024px', async ({
   const driverCode = await addDriverWithTwoPhones(request, playwright, baseURL);
   await openDashboardWithInviteLink(page);
   const newDriver = page.getByRole('heading', { name: 'New driver' });
-  const inviteLink = page.getByRole('heading', { name: /^Invite link for / });
+  const status = page.getByRole('heading', { name: 'Status' });
   const code = page.getByText(driverCode, { exact: true });
   const newLink = page.getByRole('button', {
     name: `New link for ${driverCode}`,
@@ -167,19 +185,19 @@ test('dashboard stacks below 1024px and sits side by side from 1024px', async ({
 
   await page.setViewportSize({ width: 1023, height: 900 });
   await expect
-    .poll(() => verticalDistance(newDriver, inviteLink))
-    .toBeGreaterThan(MAIN_BUTTON_HEIGHT);
+    .poll(() => verticalDistance(newDriver, status))
+    .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
   await expect
     .poll(() => verticalDistance(code, newLink))
-    .toBeGreaterThan(MAIN_BUTTON_HEIGHT);
+    .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
 
   await page.setViewportSize({ width: 1024, height: 900 });
   await expect
-    .poll(() => verticalDistance(newDriver, inviteLink))
-    .toBeLessThan(MAIN_BUTTON_HEIGHT);
+    .poll(() => verticalDistance(newDriver, status))
+    .toBeLessThan(SAME_ROW_MAX_OFFSET);
   await expect
     .poll(() => verticalDistance(code, newLink))
-    .toBeLessThan(MAIN_BUTTON_HEIGHT);
+    .toBeLessThan(SAME_ROW_MAX_OFFSET);
 });
 
 test('a failed new link message fits a 320px phone', async ({

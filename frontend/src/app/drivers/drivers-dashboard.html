@@ -2,8 +2,9 @@
   <h2 id="new-driver-title">New driver</h2>
   <app-create-driver-form (created)="showCreatedDriver($event)" />
 </section>
+<ng-content />
 @if (shownInviteLink(); as inviteLink) {
-<section class="card">
+<section class="card lg:col-span-2">
   <app-invite-link-panel [driver]="inviteLink" />
 </section>
 }

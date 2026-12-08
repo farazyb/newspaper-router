@@ -5,16 +5,16 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { StatusPage } from './status-page';
+import { StatusPanel } from './status-panel';
 
-function renderStatusPage(): {
+function renderStatusPanel(): {
   page: HTMLElement;
   http: HttpTestingController;
 } {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
   });
-  const fixture = TestBed.createComponent(StatusPage);
+  const fixture = TestBed.createComponent(StatusPanel);
   fixture.detectChanges();
   return {
     page: fixture.nativeElement as HTMLElement,
@@ -45,13 +45,13 @@ function checkAgainButton(page: HTMLElement): HTMLButtonElement | undefined {
   );
 }
 
-describe('StatusPage', () => {
+describe('StatusPanel', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it('shows both rows as checking before the health response', () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health');
     expect(rowText(page, 'Server')).toContain('Checking…');
@@ -59,7 +59,7 @@ describe('StatusPage', () => {
   });
 
   it('shows neutral dots on both rows before the health response', () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health');
     expect(dotTone(page, 'Server')).toBe('neutral');
@@ -67,14 +67,14 @@ describe('StatusPage', () => {
   });
 
   it('disables the check again button before the health response', () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health');
     expect(checkAgainButton(page)?.disabled).toBe(true);
   });
 
   it('shows both rows as running when backend and agent are ok', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
     await TestBed.inject(ApplicationRef).whenStable();
@@ -84,7 +84,7 @@ describe('StatusPage', () => {
   });
 
   it('shows ok dots on both rows when backend and agent are ok', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
     await TestBed.inject(ApplicationRef).whenStable();
@@ -94,7 +94,7 @@ describe('StatusPage', () => {
   });
 
   it('shows server running and agent not responding when the agent is down', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health').flush({ backend: 'ok', agent: 'down' });
     await TestBed.inject(ApplicationRef).whenStable();
@@ -104,7 +104,7 @@ describe('StatusPage', () => {
   });
 
   it('shows an ok dot on server and a warn dot on agent when the agent is down', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health').flush({ backend: 'ok', agent: 'down' });
     await TestBed.inject(ApplicationRef).whenStable();
@@ -114,7 +114,7 @@ describe('StatusPage', () => {
   });
 
   it('shows server not reachable and agent unknown when the request fails', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health').error(new ProgressEvent('error'));
     await TestBed.inject(ApplicationRef).whenStable();
@@ -124,7 +124,7 @@ describe('StatusPage', () => {
   });
 
   it('shows a warn dot on server and a neutral dot on agent when the request fails', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health').error(new ProgressEvent('error'));
     await TestBed.inject(ApplicationRef).whenStable();
@@ -135,7 +135,7 @@ describe('StatusPage', () => {
 
   it('shows server not reachable and agent unknown when the request times out', async () => {
     vi.useFakeTimers();
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
     http.expectOne('/api/health');
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -146,7 +146,7 @@ describe('StatusPage', () => {
   });
 
   it('checks again and shows the new result when check again is clicked', async () => {
-    const { page, http } = renderStatusPage();
+    const { page, http } = renderStatusPanel();
     http.expectOne('/api/health').error(new ProgressEvent('error'));
     await TestBed.inject(ApplicationRef).whenStable();
 

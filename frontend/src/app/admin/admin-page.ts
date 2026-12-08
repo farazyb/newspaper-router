@@ -1,12 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { currentUserResource } from '../access/current-user';
 import { DriversDashboard } from '../drivers/drivers-dashboard';
+import { StatusPanel } from '../status/status-panel';
 import { AdminAccess } from './admin-access';
 import { AdminLogin } from './admin-login';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminLogin, DriversDashboard],
+  imports: [AdminLogin, DriversDashboard, StatusPanel],
   templateUrl: './admin-page.html',
   host: {
     class: 'mx-auto block w-full max-w-6xl px-5 py-6 lg:px-8 lg:py-12',

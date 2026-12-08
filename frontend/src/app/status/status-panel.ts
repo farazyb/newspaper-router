@@ -8,13 +8,10 @@ interface RowStatus {
 }
 
 @Component({
-  selector: 'app-status-page',
-  templateUrl: './status-page.html',
-  host: {
-    class: 'driver-screen py-6',
-  },
+  selector: 'app-status-panel',
+  templateUrl: './status-panel.html',
 })
-export class StatusPage {
+export class StatusPanel {
   private readonly healthService = inject(HealthService);
 
   protected readonly health = rxResource({
