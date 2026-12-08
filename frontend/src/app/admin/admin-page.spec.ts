@@ -28,10 +28,11 @@ function renderAdminPage(): {
   };
 }
 
-async function flushNoDrivers(http: HttpTestingController): Promise<void> {
+async function flushEmptyDashboard(http: HttpTestingController): Promise<void> {
   await vi.waitFor(() => {
     http.expectOne('/api/admin/drivers').flush([]);
   });
+  http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
 }
 
 describe('AdminPage', () => {
@@ -61,7 +62,7 @@ describe('AdminPage', () => {
     const { page, http } = renderAdminPage();
 
     http.expectOne('/api/me').flush({ role: 'admin' });
-    await flushNoDrivers(http);
+    await flushEmptyDashboard(http);
     await settle();
 
     expect(findButton(page, 'Log out')).toBeDefined();
@@ -72,8 +73,7 @@ describe('AdminPage', () => {
     const { page, http } = renderAdminPage();
 
     http.expectOne('/api/me').flush({ role: 'admin' });
-    await flushNoDrivers(http);
-    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+    await flushEmptyDashboard(http);
     await settle();
 
     const status = page.querySelector(
@@ -100,7 +100,7 @@ describe('AdminPage', () => {
     login.flush(null, { status: 204, statusText: 'No Content' });
     TestBed.inject(ApplicationRef).tick();
     http.expectOne('/api/me').flush({ role: 'admin' });
-    await flushNoDrivers(http);
+    await flushEmptyDashboard(http);
     await settle();
     expect(findButton(page, 'Log out')).toBeDefined();
   });
@@ -195,7 +195,7 @@ describe('AdminPage', () => {
   it('shows the login form when Log out finds the session already ended', async () => {
     const { page, http } = renderAdminPage();
     http.expectOne('/api/me').flush({ role: 'admin' });
-    await flushNoDrivers(http);
+    await flushEmptyDashboard(http);
     await settle();
 
     getButton(page, 'Log out').click();
@@ -214,7 +214,7 @@ describe('AdminPage', () => {
   it('shows the login form again after Log out', async () => {
     const { page, http } = renderAdminPage();
     http.expectOne('/api/me').flush({ role: 'admin' });
-    await flushNoDrivers(http);
+    await flushEmptyDashboard(http);
     await settle();
 
     getButton(page, 'Log out').click();

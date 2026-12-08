@@ -2,11 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed } from '@angular/core';
 import { currentUserResource } from '../access/current-user';
 import { DriverMessage } from '../access/driver-message';
-import { StatusPage } from '../status/status-page';
 
 @Component({
   selector: 'app-home-page',
-  imports: [DriverMessage, StatusPage],
+  imports: [DriverMessage],
   template: `
     @if (hasNoSession()) {
       <app-driver-message
@@ -14,7 +13,10 @@ import { StatusPage } from '../status/status-page';
         text="Open the link once on this phone and you are in."
       />
     } @else if (!currentUser.isLoading()) {
-      <app-status-page />
+      <app-driver-message
+        heading="Welcome"
+        text="This phone is ready to use."
+      />
     }
   `,
 })
