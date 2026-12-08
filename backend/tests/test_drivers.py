@@ -84,6 +84,7 @@ def test_driver_list_shows_each_device_and_when_the_driver_was_last_active(
             "name": "Anna",
             "devices": [
                 {
+                    "id": 1,
                     "created": "2026-12-07T09:00:00Z",
                     "last_seen": "2026-12-07T11:00:00Z",
                     "user_agent": ANDROID_CHROME,
