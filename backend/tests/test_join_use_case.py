@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from backend.access.domain.join_invite import JoinInvite
 from backend.access.use_cases.join import (
     InvalidLinkError,
     LinkAlreadyUsedError,
@@ -38,9 +39,39 @@ def test_join_refuses_an_invite_that_was_used_before() -> None:
         join("code", "Pixel 7", invites, NOW)
 
 
-def test_join_refuses_an_invite_at_its_expiry_time() -> None:
+class InviteReadBeforeAnotherPhoneUsedIt(MemoryInviteRepository):
+    """Reads every invite as unused, as when another phone uses it between read and use."""
+
+    def read_invite(self, code_hash: str) -> JoinInvite | None:
+        invite = super().read_invite(code_hash)
+        return None if invite is None else invite.model_copy(update={"is_used": False})
+
+
+def test_join_refuses_an_invite_another_phone_used_at_the_same_time() -> None:
+    tables = tables_with_invite("code")
+    join("code", "Pixel 7", MemoryInviteRepository(tables), NOW)
+
+    with pytest.raises(LinkAlreadyUsedError):
+        join("code", "Pixel 8", InviteReadBeforeAnotherPhoneUsedIt(tables), NOW)
+    assert len(tables.devices) == 1
+
+
+def test_join_accepts_an_invite_at_exactly_seven_days_old() -> None:
+    tables = tables_with_invite("code")
+
+    join("code", "Pixel 7", MemoryInviteRepository(tables), EXPIRES)
+
+    assert len(tables.devices) == 1
+
+
+def test_join_refuses_an_invite_older_than_seven_days() -> None:
     with pytest.raises(LinkExpiredError):
-        join("code", "Pixel 7", MemoryInviteRepository(tables_with_invite("code")), EXPIRES)
+        join(
+            "code",
+            "Pixel 7",
+            MemoryInviteRepository(tables_with_invite("code")),
+            EXPIRES + timedelta(seconds=1),
+        )
 
 
 def test_join_refuses_an_unknown_code() -> None:
