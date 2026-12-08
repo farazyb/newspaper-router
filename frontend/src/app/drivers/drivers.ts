@@ -7,7 +7,7 @@ export interface Driver {
   name: string;
 }
 
-export interface CreatedDriver extends Driver {
+export interface DriverInviteLink extends Driver {
   invite_link: string;
 }
 
@@ -19,7 +19,7 @@ export class Drivers {
     return this.http.get<Driver[]>('/api/admin/drivers');
   }
 
-  createDriver(name: string): Observable<CreatedDriver> {
-    return this.http.post<CreatedDriver>('/api/admin/drivers', { name });
+  createDriver(name: string): Observable<DriverInviteLink> {
+    return this.http.post<DriverInviteLink>('/api/admin/drivers', { name });
   }
 }

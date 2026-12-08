@@ -1,5 +1,5 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
-import { CreatedDriver } from './drivers';
+import { DriverInviteLink } from './drivers';
 import { drawQrCode } from './qr-code';
 
 @Component({
@@ -8,7 +8,7 @@ import { drawQrCode } from './qr-code';
   styleUrl: './invite-link-panel.css',
 })
 export class InviteLinkPanel {
-  readonly driver = input.required<CreatedDriver>();
+  readonly driver = input.required<DriverInviteLink>();
 
   protected readonly canShare = 'share' in navigator;
   protected readonly qrCode = computed(() =>
