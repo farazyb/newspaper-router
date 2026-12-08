@@ -150,6 +150,24 @@ test('admin dashboard fits every width', async ({
   await expectNoSidewaysScrollAtEveryWidth(page);
 });
 
+test('status sits beside New driver from 1024px and below it before', async ({
+  page,
+}) => {
+  await logInOnAdminPage(page);
+  const newDriver = page.getByRole('heading', { name: 'New driver' });
+  const status = page.getByRole('heading', { name: 'Status' });
+
+  await page.setViewportSize({ width: 1023, height: 900 });
+  await expect
+    .poll(() => verticalDistance(newDriver, status))
+    .toBeGreaterThan(MAIN_BUTTON_HEIGHT);
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect
+    .poll(() => verticalDistance(newDriver, status))
+    .toBeLessThan(MAIN_BUTTON_HEIGHT);
+});
+
 test('dashboard stacks below 1024px and sits side by side from 1024px', async ({
   page,
   request,
