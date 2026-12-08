@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-admin-password = "backend.admin_password:main"
+admin-password = "backend.access.cli:main"
 
 [tool.uv.sources]
 agent = { workspace = true }

@@ -50,7 +50,7 @@ backend/src/backend/
 ### Layer rules
 
 - `models.py`, `ports.py`, `use_cases.py`: no `fastapi`, `starlette`, `sqlite3`, `alembic`, no `os.environ`. Time comes in as `now: datetime`, never `datetime.now()`.
-- Use case: business rules and their order. Errors as domain exceptions in `use_cases.py` (`WrongPassword`, `LinkExpired`).
+- Use case: business rules and their order. Errors as domain exceptions in `use_cases.py` (`WrongPasswordError`, `LinkExpiredError`).
 - `http.py`: translate only. No business rules. Maps domain exceptions to status + message.
 - Read with no rule (plain list): handler may call port directly. No pass-through use case (Middle Man).
 - `main.py` only place that picks real adapters. Tests override via `app.dependency_overrides`.

@@ -3,21 +3,16 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from backend.admin_password import main
-from backend.admin_repository import (
-    AdminRepository,
-    AdminSession,
-    SqliteAdminRepository,
-    get_admin_repository,
-)
+from backend.access.cli import main
+from backend.access.http import get_admin_repository
+from backend.access.models import AdminSession
+from backend.access.ports import AdminRepository
+from backend.access.sqlite import SqliteAdminRepository
 from backend.database import migrate
-from backend.driver_repository import (
-    Driver,
-    DriverRepository,
-    Invite,
-    SqliteDriverRepository,
-    get_driver_repository,
-)
+from backend.drivers.http import get_driver_repository
+from backend.drivers.models import Driver, Invite
+from backend.drivers.ports import DriverRepository
+from backend.drivers.sqlite import SqliteDriverRepository
 from backend.main import create_app
 from fastapi.testclient import TestClient
 

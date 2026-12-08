@@ -1,8 +1,8 @@
 import re
 from pathlib import Path
 
-from backend.admin_password import main
-from backend.admin_repository import SqliteAdminRepository
+from backend.access.cli import main
+from backend.access.sqlite import SqliteAdminRepository
 from backend.database import migrate
 from backend.main import create_app
 from fastapi.testclient import TestClient

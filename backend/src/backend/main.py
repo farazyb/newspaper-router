@@ -2,7 +2,6 @@ import asyncio
 import os
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -14,14 +13,13 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
-from backend.access import router as access_router
-from backend.admin import router as admin_router
-from backend.admin_repository import SqliteAdminRepository
-from backend.clock import utc_now
+from backend.access.http import router as access_router
+from backend.access.models import WrongPasswords
+from backend.access.sqlite import SqliteAdminRepository
+from backend.clock import Clock, utc_now
 from backend.database import database_path_from_env, migrate
-from backend.driver_repository import SqliteDriverRepository
-from backend.drivers import router as drivers_router
-from backend.wrong_passwords import WrongPasswords
+from backend.drivers.http import router as drivers_router
+from backend.drivers.sqlite import SqliteDriverRepository
 
 
 class SinglePageApp(StaticFiles):
@@ -46,7 +44,7 @@ def create_app(
     check_agent: Callable[[], str] = check_health,
     agent_timeout_seconds: float = 2,
     frontend_dist: Path | None = None,
-    clock: Callable[[], datetime] = utc_now,
+    clock: Clock = utc_now,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
 
@@ -70,7 +68,6 @@ def create_app(
         return Health(backend="ok", agent=agent)
 
     app.include_router(access_router)
-    app.include_router(admin_router)
     app.include_router(drivers_router)
 
     @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
