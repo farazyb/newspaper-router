@@ -50,6 +50,23 @@ describe('HomePage', () => {
     expect(page.textContent).not.toContain('Ask your admin');
   });
 
+  it('shows the home screen, not the invite message, when the server cannot be reached', async () => {
+    const { page, http } = renderHomePage();
+
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 0, statusText: 'Unknown Error' });
+    await vi.waitFor(() => {
+      http
+        .expectOne('/api/health')
+        .flush(null, { status: 0, statusText: 'Unknown Error' });
+    });
+    await settle();
+
+    expect(page.querySelector('app-status-page')).not.toBeNull();
+    expect(page.textContent).not.toContain('Ask your admin');
+  });
+
   it('shows nothing while it checks the session', () => {
     const { page, http } = renderHomePage();
 

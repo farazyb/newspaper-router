@@ -50,6 +50,17 @@ describe('JoinPage', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Joining…');
   });
 
+  it('tells the driver they are in when the server accepts the link', async () => {
+    const { harness, http } = await openInviteLink('/join#abc123');
+
+    http
+      .expectOne('/api/join')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.textContent).toContain('You are in');
+  });
+
   it('drops the code from the address and opens the home screen after joining', async () => {
     const { http } = await openInviteLink('/join#abc123');
 
