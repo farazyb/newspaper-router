@@ -75,5 +75,7 @@ Same rules via Angular CLI MCP `get_best_practices`. Agent docs: [llms.txt](http
 ## Our rules
 
 - **No duplicate code.** Covered by rules above (small components, logic in functions/classes, one concept per file, feature folders, no `utils.ts`) + ponytail reuse-first: use existing code before writing new.
+- **Styling: Tailwind.** Layout, spacing, type as Tailwind utilities in templates. No component `.css` files. Brand tokens in `@theme` in `src/styles.css`. Pieces used in several components (button, card, input, focus ring) once in `src/styles.css` `@layer components`.
+- **Responsive.** Tailwind breakpoints only (`sm`, `md`, `lg`, `xl`, `2xl`); no own `@media` width query. Layout rules: `specs/brand.md` Layout. Every screen checked at the widths listed there.
 
 Add owner rules only where official rules don't cover it.

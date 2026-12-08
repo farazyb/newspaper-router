@@ -1,4 +1,4 @@
-<section class="card" aria-labelledby="new-driver-title">
+<section class="card flex flex-col gap-6" aria-labelledby="new-driver-title">
   <h2 id="new-driver-title">New driver</h2>
   <app-create-driver-form (created)="showCreatedDriver($event)" />
 </section>
@@ -7,7 +7,10 @@
   <app-invite-link-panel [driver]="inviteLink" />
 </section>
 }
-<section class="card drivers" aria-labelledby="drivers-title">
+<section
+  class="card flex flex-col gap-6 lg:col-span-2"
+  aria-labelledby="drivers-title"
+>
   <h2 id="drivers-title">Drivers</h2>
   @if (driverList.hasValue()) {
   <app-driver-list

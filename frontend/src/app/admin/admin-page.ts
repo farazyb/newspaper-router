@@ -8,7 +8,9 @@ import { AdminLogin } from './admin-login';
   selector: 'app-admin-page',
   imports: [AdminLogin, DriversDashboard],
   templateUrl: './admin-page.html',
-  styleUrl: './admin-page.css',
+  host: {
+    class: 'mx-auto block w-full max-w-6xl px-5 py-6 lg:px-8 lg:py-12',
+  },
 })
 export class AdminPage {
   private readonly adminAccess = inject(AdminAccess);

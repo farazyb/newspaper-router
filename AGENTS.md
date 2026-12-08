@@ -34,7 +34,7 @@ Writing style for files:
 |---|---|
 | `agent/` | LangGraph agent (Python): extract, normalize, geocode, flag, review, export. |
 | `backend/` | FastAPI API (Python): serves PWA, starts/resumes agent runs, stores days. Ports + adapters, package per feature. Own `AGENTS.md` points to backend standard. |
-| `frontend/` | Angular 22 PWA: driver's phone app (capture, review, download). Own `AGENTS.md` points to Angular standard. |
+| `frontend/` | Angular 22 PWA, Tailwind, responsive (320–1920px): driver screens phone-first (capture, review, download), admin dashboard-first. Own `AGENTS.md` points to Angular standard. |
 | `e2e/` | Playwright E2E tests + config, stub mode only. *Created in Phase 0.* |
 | `specs/` | Project constitution: `mission.md`, `tech.md`, `roadmap.md`, `code-standard.md`, `brand.md`. |
 | `specs/standards/` | Per-tech best practices + owner's rules (e.g. `angular.md`). Index in `code-standard.md`. |

@@ -1,11 +1,14 @@
 <h1>Status</h1>
-<ul aria-live="polite">
+<ul
+  aria-live="polite"
+  class="mb-6 rounded-3xl border border-hair bg-card [&>li+li]:border-t [&>li+li]:border-hair"
+>
   @for (row of rows(); track row.name) {
-  <li>
-    <span class="name">{{ row.name }}</span>
-    <span class="status">
+  <li class="flex items-center justify-between gap-3 px-5 py-4">
+    <span class="font-semibold">{{ row.name }}</span>
+    <span class="flex items-center gap-2">
       <span
-        class="dot"
+        class="inline-block size-2 rounded-[50%] bg-hair data-[tone=ok]:bg-ok data-[tone=warn]:bg-warn"
         data-testid="status-dot"
         [attr.data-tone]="row.tone"
         aria-hidden="true"
@@ -17,7 +20,7 @@
 </ul>
 <button
   type="button"
-  class="button button-primary"
+  class="button button-primary mt-auto sm:self-start"
   [disabled]="health.isLoading()"
   (click)="checkAgain()"
 >

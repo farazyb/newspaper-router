@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ADMIN_PASSWORD } from '../fixtures/admin';
+import { logInOnAdminPage } from '../fixtures/admin';
 import { createInviteLink, openPhone } from '../fixtures/driver';
 
 test('admin creates a driver and the driver joins on a phone @smoke', async ({
@@ -7,9 +7,7 @@ test('admin creates a driver and the driver joins on a phone @smoke', async ({
   browser,
   baseURL,
 }) => {
-  await page.goto('/admin');
-  await page.getByLabel('Password').fill(ADMIN_PASSWORD);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await logInOnAdminPage(page);
   await page.getByLabel('Driver name').fill('Anna');
   await page.getByRole('button', { name: 'Create driver' }).click();
   const inviteLink = await page.getByText('/join#').textContent();

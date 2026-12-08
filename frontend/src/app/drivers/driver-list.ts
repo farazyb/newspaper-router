@@ -8,7 +8,7 @@ import { describeUserAgent } from './user-agent';
   selector: 'app-driver-list',
   imports: [CurrencyPipe, DatePipe, DecimalPipe, NewLinkButton],
   templateUrl: './driver-list.html',
-  styleUrl: './driver-list.css',
+  host: { class: 'block' },
 })
 export class DriverList {
   readonly drivers = input.required<DriverOverview[]>();

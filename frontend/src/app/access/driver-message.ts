@@ -3,10 +3,12 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'app-driver-message',
   template: `
-    <h1>{{ heading() }}</h1>
-    <p role="status">{{ text() }}</p>
+    <h1 class="mb-2">{{ heading() }}</h1>
+    <p role="status" class="text-mute">{{ text() }}</p>
   `,
-  styleUrl: './driver-message.css',
+  host: {
+    class: 'driver-screen justify-end pt-6 pb-12',
+  },
 })
 export class DriverMessage {
   readonly heading = input.required<string>();
