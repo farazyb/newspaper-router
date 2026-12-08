@@ -1,8 +1,9 @@
 import secrets
 from datetime import timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 from backend.access import current_user, hash_secret
 from backend.clock import Clock
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/api/admin/drivers", dependencies=[Depends(current_us
 
 
 class NewDriver(BaseModel):
-    name: str
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class CreatedDriver(Driver):
