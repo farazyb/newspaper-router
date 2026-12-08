@@ -65,6 +65,21 @@ describe('DriversDashboard', () => {
     expect(getCreateButton(page).disabled).toBe(false);
   });
 
+  it('tells the admin when the driver could not be created', async () => {
+    const { page, http } = await renderDashboard([]);
+
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.textContent).toContain(
+      'Could not create the driver. Try again.',
+    );
+  });
+
   it('creates a driver, shows its invite link and lists it', async () => {
     const { page, http } = await renderDashboard([]);
 

@@ -71,6 +71,31 @@ describe('InviteLinkPanel', () => {
     expect(share).toHaveBeenCalledWith({ url: ANNA.invite_link });
   });
 
+  it('stays quiet when the share sheet is cancelled', async () => {
+    stubNavigator('share', () =>
+      Promise.reject(new DOMException('Share canceled', 'AbortError')),
+    );
+    const { page } = renderPanel(ANNA);
+
+    getButton(page, 'Share link').click();
+    await settle();
+
+    expect(findButton(page, 'Share link')).toBeDefined();
+  });
+
+  it('keeps Copy link when the clipboard is denied', async () => {
+    stubNavigator('clipboard', {
+      writeText: () =>
+        Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+    });
+    const { page } = renderPanel(ANNA);
+
+    getButton(page, 'Copy link').click();
+    await settle();
+
+    expect(findButton(page, 'Copy link')).toBeDefined();
+  });
+
   it('hides Share link when the browser cannot share', () => {
     const { page } = renderPanel(ANNA);
 
