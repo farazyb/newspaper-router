@@ -26,12 +26,12 @@ export default defineConfig({
     {
       name: 'android',
       use: { ...devices['Pixel 7'] },
-      testIgnore: /admin\.spec\.ts/,
+      testIgnore: /(admin|join)\.spec\.ts/,
     },
     {
       name: 'laptop',
       use: { ...devices['Desktop Chrome'] },
-      testMatch: /admin\.spec\.ts/,
+      testMatch: /(admin|join)\.spec\.ts/,
     },
   ],
   webServer: {
