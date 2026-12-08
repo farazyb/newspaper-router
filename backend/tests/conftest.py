@@ -72,12 +72,10 @@ class MemoryDriverRepository:
 
     def __init__(self) -> None:
         self.drivers: list[Driver] = []
-        self.invites: list[Invite] = []
 
     def create_driver(self, name: str, invite: Invite) -> Driver:
         driver = Driver(code=f"D{len(self.drivers) + 1:03d}", name=name)
         self.drivers.append(driver)
-        self.invites.append(invite)
         return driver
 
     def list_drivers(self) -> list[Driver]:

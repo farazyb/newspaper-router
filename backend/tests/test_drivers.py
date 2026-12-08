@@ -61,10 +61,10 @@ def test_admin_lists_drivers_by_driver_code_and_name(logged_in_client: TestClien
     ]
 
 
-def test_creating_a_driver_without_an_admin_session_is_refused(client: TestClient) -> None:
-    response = client.post("/api/admin/drivers", json={"name": "Anna"})
+def test_a_blank_driver_name_is_refused(logged_in_client: TestClient) -> None:
+    response = logged_in_client.post("/api/admin/drivers", json={"name": "   "})
 
-    assert response.status_code == 401
+    assert response.status_code == 422
 
 
 def test_listing_drivers_without_an_admin_session_is_refused(client: TestClient) -> None:
