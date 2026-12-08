@@ -10,10 +10,8 @@ class NoSessionError(Exception):
     """The session id is unknown or the session has expired."""
 
 
-def find_current_user(
-    session_id: str, admin_repository: AdminRepository, now: datetime
-) -> CurrentUser:
-    """Return the caller of a valid session and mark it as used; raise NoSessionError otherwise."""
+def find_admin(session_id: str, admin_repository: AdminRepository, now: datetime) -> CurrentUser:
+    """Return the admin of a valid admin session and mark it used; else raise NoSessionError."""
     session = admin_repository.read_session(hash_secret(session_id))
     if session is None or now - session.last_seen >= SESSION_LIFETIME:
         raise NoSessionError

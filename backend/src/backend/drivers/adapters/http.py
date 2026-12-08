@@ -3,13 +3,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, StringConstraints
 
-from backend.access.adapters.http import current_user
+from backend.access.adapters.http import admin_user
 from backend.drivers.domain.driver import Driver
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import create_driver
 from backend.http import ClockDependency
 
-router = APIRouter(prefix="/api/admin/drivers", dependencies=[Depends(current_user)])
+router = APIRouter(prefix="/api/admin/drivers", dependencies=[Depends(admin_user)])
 
 
 class NewDriver(BaseModel):
