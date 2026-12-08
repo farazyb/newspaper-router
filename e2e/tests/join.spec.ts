@@ -15,7 +15,7 @@ test('admin creates a driver and the driver joins on a phone @smoke', async ({
   const phone = await openPhone(browser);
   await phone.goto(inviteLink ?? '');
 
-  await expect(phone.getByRole('heading', { name: 'Status' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Welcome' })).toBeVisible();
   await expect(phone).toHaveURL(`${baseURL ?? ''}/`);
 });
 
@@ -27,7 +27,7 @@ test('the same invite link on another phone is refused as already used', async (
   const firstPhone = await openPhone(browser);
   await firstPhone.goto(inviteLink);
   await expect(
-    firstPhone.getByRole('heading', { name: 'Status' }),
+    firstPhone.getByRole('heading', { name: 'Welcome' }),
   ).toBeVisible();
 
   const secondPhone = await openPhone(browser);

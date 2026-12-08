@@ -68,6 +68,22 @@ describe('AdminPage', () => {
     expect(page.querySelector('input[type="password"]')).toBeNull();
   });
 
+  it('shows server and agent status to a logged-in admin', async () => {
+    const { page, http } = renderAdminPage();
+
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await flushNoDrivers(http);
+    http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+    await settle();
+
+    const status = page.querySelector(
+      'section[aria-labelledby="status-title"]',
+    );
+    expect(status?.querySelector('h2')?.textContent).toBe('Status');
+    expect(status?.textContent).toContain('Running');
+    expect(findButton(page, 'Check again')).toBeDefined();
+  });
+
   it('shows the dashboard after logging in with the right password', async () => {
     const { page, http } = renderAdminPage();
     http

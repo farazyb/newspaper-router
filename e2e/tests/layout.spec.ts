@@ -121,9 +121,9 @@ test('join screen fits every width and stays narrow on a monitor', async ({
 });
 
 joinedPhoneTest(
-  'status screen fits every width and stays narrow on a monitor',
+  'welcome screen fits every width and stays narrow on a monitor',
   async ({ page }) => {
-    const heading = page.getByRole('heading', { name: 'Status' });
+    const heading = page.getByRole('heading', { name: 'Welcome' });
     await expect(heading).toBeVisible();
 
     await expectNoSidewaysScrollAtEveryWidth(page);

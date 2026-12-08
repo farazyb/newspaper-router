@@ -34,37 +34,27 @@ describe('HomePage', () => {
     expect(page.querySelector('h1')?.textContent).toBe(
       'Ask your admin for an invite link',
     );
-    expect(page.querySelector('app-status-page')).toBeNull();
   });
 
-  it('shows the home screen on a joined phone', async () => {
+  it('welcomes a joined phone without checking the server status', async () => {
     const { page, http } = renderHomePage();
 
     http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
-    await vi.waitFor(() => {
-      http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
-    });
     await settle();
 
-    expect(page.querySelector('app-status-page')).not.toBeNull();
-    expect(page.textContent).not.toContain('Ask your admin');
+    expect(page.querySelector('h1')?.textContent).toBe('Welcome');
+    http.expectNone('/api/health');
   });
 
-  it('shows the home screen, not the invite message, when the server cannot be reached', async () => {
+  it('welcomes, not asks for an invite link, when the server cannot be reached', async () => {
     const { page, http } = renderHomePage();
 
     http
       .expectOne('/api/me')
       .flush(null, { status: 0, statusText: 'Unknown Error' });
-    await vi.waitFor(() => {
-      http
-        .expectOne('/api/health')
-        .flush(null, { status: 0, statusText: 'Unknown Error' });
-    });
     await settle();
 
-    expect(page.querySelector('app-status-page')).not.toBeNull();
-    expect(page.textContent).not.toContain('Ask your admin');
+    expect(page.querySelector('h1')?.textContent).toBe('Welcome');
   });
 
   it('shows nothing while it checks the session', () => {

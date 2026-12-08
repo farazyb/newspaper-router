@@ -42,7 +42,7 @@ export const test = base.extend({
     const inviteLink = await createInviteLink(admin);
     await admin.dispose();
     await page.goto(inviteLink);
-    await expect(page.getByRole('heading', { name: 'Status' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
     await use(page);
   },
 });
