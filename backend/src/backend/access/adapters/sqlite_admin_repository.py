@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from backend.access.models import AdminSession
+from backend.access.domain.admin_session import AdminSession
 from backend.database import transaction
 
 

@@ -1,8 +1,8 @@
 from collections.abc import Callable
 
 import pytest
-from backend.access.cli import main
-from backend.access.ports import AdminRepository
+from backend.access.adapters.cli import main
+from backend.access.ports.admin_repository import AdminRepository
 from fastapi.testclient import TestClient
 
 

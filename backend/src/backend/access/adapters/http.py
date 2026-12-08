@@ -3,17 +3,18 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from backend.access.models import SESSION_LIFETIME, CurrentUser, WrongPasswords
-from backend.access.ports import AdminRepository
-from backend.access.use_cases import (
+from backend.access.domain.admin_session import SESSION_LIFETIME
+from backend.access.domain.current_user import CurrentUser
+from backend.access.domain.wrong_passwords import WrongPasswords
+from backend.access.ports.admin_repository import AdminRepository
+from backend.access.use_cases.find_current_user import NoSessionError, find_current_user
+from backend.access.use_cases.log_in import (
     LoginLimitReachedError,
     NoAdminPasswordError,
-    NoSessionError,
     WrongPasswordError,
-    find_current_user,
     log_in,
-    log_out,
 )
+from backend.access.use_cases.log_out import log_out
 from backend.http import ClockDependency
 
 ADMIN_COOKIE = "__Host-admin-session"

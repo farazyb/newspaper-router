@@ -13,13 +13,13 @@ from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from starlette.types import Scope
 
-from backend.access.http import router as access_router
-from backend.access.models import WrongPasswords
-from backend.access.sqlite import SqliteAdminRepository
+from backend.access.adapters.http import router as access_router
+from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepository
+from backend.access.domain.wrong_passwords import WrongPasswords
 from backend.clock import Clock, utc_now
 from backend.database import database_path_from_env, migrate
-from backend.drivers.http import router as drivers_router
-from backend.drivers.sqlite import SqliteDriverRepository
+from backend.drivers.adapters.http import router as drivers_router
+from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
 
 
 class SinglePageApp(StaticFiles):

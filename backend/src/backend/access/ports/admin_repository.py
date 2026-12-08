@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from backend.access.models import AdminSession
+from backend.access.domain.admin_session import AdminSession
 
 
 class AdminRepository(Protocol):

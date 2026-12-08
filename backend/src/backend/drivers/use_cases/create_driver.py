@@ -1,9 +1,17 @@
 import secrets
 from datetime import datetime
 
-from backend.drivers.models import INVITE_LIFETIME, Invite, InvitedDriver
-from backend.drivers.ports import DriverRepository
+from pydantic import BaseModel
+
+from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.invite import INVITE_LIFETIME, Invite
+from backend.drivers.ports.driver_repository import DriverRepository
 from backend.hashing import hash_secret
+
+
+class InvitedDriver(BaseModel):
+    driver: Driver
+    invite_code: str
 
 
 def create_driver(name: str, driver_repository: DriverRepository, now: datetime) -> InvitedDriver:

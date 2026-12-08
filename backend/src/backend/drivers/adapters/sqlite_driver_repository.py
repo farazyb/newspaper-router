@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from backend.database import transaction
-from backend.drivers.models import Driver, Invite
+from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.invite import Invite
 
 
 class SqliteDriverRepository:

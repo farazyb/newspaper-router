@@ -2,9 +2,9 @@ import getpass
 import sys
 from collections.abc import Callable
 
-from backend.access.ports import AdminRepository
-from backend.access.sqlite import SqliteAdminRepository
-from backend.access.use_cases import set_admin_password
+from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepository
+from backend.access.ports.admin_repository import AdminRepository
+from backend.access.use_cases.set_admin_password import set_admin_password
 from backend.database import database_path_from_env, migrate
 
 

@@ -29,29 +29,38 @@ Paraphrased from:
 
 ```
 backend/src/backend/
-  main.py            composition root: create_app() builds adapters, wires routers
-  clock.py           Clock port + utc_now
-  database.py        SQLite connection + migrations (shared infrastructure)
-  hashing.py         hash_secret (shared by features)
-  http.py            FastAPI dependencies shared by features (clock)
-  <feature>/         e.g. access/, drivers/
-    models.py        domain: Pydantic models, constants, rules. No FastAPI, no SQL.
-    ports.py         Protocol interfaces the feature needs
-    use_cases.py     one function per action; takes ports + plain values; raises domain errors
-    sqlite.py        SQLite adapters of the feature's ports
-    http.py          FastAPI router: parse request, call use case, map errors to status codes
-    cli.py           command-line adapter, when feature has one
+  main.py                    composition root: create_app() builds adapters, wires routers
+  clock.py                   Clock port + utc_now
+  database.py                SQLite connection + migrations (shared infrastructure)
+  hashing.py                 hash_secret (shared by features)
+  http.py                    FastAPI dependencies shared by features (clock)
+  <feature>/                 bounded context, e.g. access/, drivers/
+    domain/                  models, value objects, constants, pure rules. One concept per file.
+      driver.py              e.g. Driver
+      invite.py              e.g. Invite, INVITE_LIFETIME
+    ports/                   Protocol interfaces the use cases need. One port per file.
+      driver_repository.py   e.g. DriverRepository
+    use_cases/               one action per file: function + its result model + its errors
+      create_driver.py       e.g. create_driver, InvitedDriver
+    adapters/                outside world: inbound (http, cli) and outbound (sqlite, clients)
+      http.py                FastAPI router: parse request, call use case, map errors to status
+      cli.py                 command-line entry, when feature has one
+      sqlite_driver_repository.py   SQLite implementation of the port, named <tech>_<port>.py
 ```
 
-- Only files a feature needs. No empty modules.
-- Feature lives in one package. New feature: new package, not edits across folders.
-- Feature may import another feature's `models`/`use_cases`, or its `http` dependency (e.g. `require_admin`). Never another feature's `sqlite`.
+Real example: `access/` (admin login, sessions, admin-password command), `drivers/` (create + list drivers).
+
+- File name = main thing inside (`log_in.py` holds `log_in`, `admin_session.py` holds `AdminSession`). Reader finds code by folder + name, no searching.
+- Only files and folders a feature needs. No empty modules beyond `__init__.py`.
+- Feature lives in one package. New feature: new package, not edits across features.
+- Feature may import another feature's `domain`/`use_cases`, or an inbound dependency from its `adapters/http.py` (e.g. `current_user`). Never another feature's outbound adapters.
 
 ### Layer rules
 
-- `models.py`, `ports.py`, `use_cases.py`: no `fastapi`, `starlette`, `sqlite3`, `alembic`, no `os.environ`. Time comes in as `now: datetime`, never `datetime.now()`.
-- Use case: business rules and their order. Errors as domain exceptions in `use_cases.py` (`WrongPasswordError`, `LinkExpiredError`).
-- `http.py`: translate only. No business rules. Maps domain exceptions to status + message.
+- `domain/`, `ports/`, `use_cases/`: no `fastapi`, `starlette`, `sqlite3`, `alembic`, no `os.environ`. Time comes in as `now: datetime`, never `datetime.now()`.
+- Dependencies point inward: `adapters` → `use_cases` → `ports` → `domain`. Never reverse.
+- Use case: business rules and their order. Errors as exceptions in the use case's file, suffix `Error` (`WrongPasswordError`, `LinkExpiredError`).
+- `adapters/http.py`: translate only. No business rules. Maps use case errors to status + message.
 - Read with no rule (plain list): handler may call port directly. No pass-through use case (Middle Man).
 - `main.py` only place that picks real adapters. Tests override via `app.dependency_overrides`.
 
@@ -59,7 +68,7 @@ backend/src/backend/
 
 - Port for every external boundary, even with one real implementation: database, clock, randomness when tests must control it, network APIs (LLM, geocoder), files, exports.
 - Protocol, small (Interface Segregation): methods one caller needs, not "service" with everything.
-- Every port: real adapter in feature + in-memory adapter in `backend/tests/` (Liskov: same tests pass on both).
+- Every port: real adapter in feature `adapters/` + in-memory adapter in `backend/tests/` (Liskov: same tests pass on both).
 - No port for pure in-process logic (hashing, parsing): plain function.
 
 ### Tests

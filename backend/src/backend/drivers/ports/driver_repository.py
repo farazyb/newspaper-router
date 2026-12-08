@@ -1,6 +1,7 @@
 from typing import Protocol
 
-from backend.drivers.models import Driver, Invite
+from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.invite import Invite
 
 
 class DriverRepository(Protocol):
