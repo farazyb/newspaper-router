@@ -1,7 +1,7 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
-import { finalize } from 'rxjs';
 import { DriverInviteLink, Drivers } from './drivers';
+import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-create-driver-form',
@@ -17,28 +17,18 @@ export class CreateDriverForm {
   protected readonly driverForm = form(this.newDriver, (driver) => {
     required(driver.name);
   });
-  protected readonly isCreating = signal(false);
-  protected readonly errorMessage = signal('');
+  protected readonly creation = new PendingAction(
+    'Could not create the driver. Try again.',
+  );
 
   protected createDriver(event: SubmitEvent): void {
     event.preventDefault();
-    this.isCreating.set(true);
-    this.errorMessage.set('');
-    this.drivers
-      .createDriver(this.newDriver().name)
-      .pipe(
-        finalize(() => {
-          this.isCreating.set(false);
-        }),
-      )
-      .subscribe({
-        next: (driver) => {
-          this.newDriver.set({ name: '' });
-          this.created.emit(driver);
-        },
-        error: () => {
-          this.errorMessage.set('Could not create the driver. Try again.');
-        },
-      });
+    this.creation.run(
+      this.drivers.createDriver(this.newDriver().name),
+      (driver) => {
+        this.newDriver.set({ name: '' });
+        this.created.emit(driver);
+      },
+    );
   }
 }

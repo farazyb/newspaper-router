@@ -11,12 +11,12 @@
     <button
       type="submit"
       class="button button-primary flex-[1_0_auto]"
-      [disabled]="isCreating() || driverForm().invalid()"
+      [disabled]="creation.isRunning() || driverForm().invalid()"
     >
-      {{ isCreating() ? 'Creating…' : 'Create driver' }}
+      {{ creation.isRunning() ? 'Creating…' : 'Create driver' }}
     </button>
   </div>
-  @if (errorMessage()) {
-  <p class="error" role="alert">{{ errorMessage() }}</p>
+  @if (creation.errorMessage()) {
+  <p class="error" role="alert">{{ creation.errorMessage() }}</p>
   }
 </form>
