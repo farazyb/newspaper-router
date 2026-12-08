@@ -28,7 +28,8 @@ Runs in Docker containers on a **RunPod** pod.
 
 - **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22), **PWA** (`@angular/pwa`, service worker, installable to Android home screen). Built as static files; FastAPI serves them + `/api` from one origin.
 - Camera via browser (`<input type="file" capture>` / `getUserMedia`). No Play Store app.
-- **Responsive web**, not phone-only. Driver screens mobile-first (checked on phone first); admin `/admin` dashboard-first (laptop/monitor). Both work on phone and laptop.
+- **Responsive web**, not phone-only. Driver screens mobile-first (checked on phone first); admin `/admin` dashboard-first (laptop/monitor). Every screen works at every width, 320px to 1920px (`brand.md` Layout).
+- **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. Owner decision 2026-12-08: one breakpoint system so resizing never breaks a page.
 - **QR code** for invite links: `uqr` (zero dependencies, SVG output). Only QR library.
 - v1 screens: capture sheets → processing progress → review doubtful rows → download Excel.
 - *Rejected:* React + Next.js. Revisit only by explicit decision.

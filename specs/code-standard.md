@@ -144,6 +144,7 @@ Every plan and issue answers each line. Answer = test, or `n/a` + reason (in pla
 - **Exact boundary:** value at limit and just past it (e.g. exactly 7 days, 7 days + 1 s). Spec words decide: "older than" → `>`, "at least" → `>=`.
 - **Ended state:** revoked, expired, deleted, logged out. Checked on every use, not only at start.
 - **Missing input:** absent header, cookie or field; empty value.
+- **Every width** (UI): screen right at 320–1920px and on both sides of each breakpoint used; no page-level sideways scroll. Long text (names, links) wraps.
 
 ### Edge cases from the start
 
