@@ -15,7 +15,7 @@ import { DriverMessage } from '../access/driver-message';
     } @else if (!currentUser.isLoading()) {
       <app-driver-message
         heading="Welcome"
-        text="This phone is ready to use."
+        text="Your route tools will show up here."
       />
     }
   `,

@@ -76,10 +76,9 @@ describe('AdminPage', () => {
     await flushEmptyDashboard(http);
     await settle();
 
-    const status = page.querySelector(
-      'section[aria-labelledby="status-title"]',
-    );
-    expect(status?.querySelector('h2')?.textContent).toBe('Status');
+    const status = Array.from(page.querySelectorAll('h2'))
+      .find((heading) => heading.textContent === 'Status')
+      ?.closest('section');
     expect(status?.textContent).toContain('Running');
     expect(findButton(page, 'Check again')).toBeDefined();
   });

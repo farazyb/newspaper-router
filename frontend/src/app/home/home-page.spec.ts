@@ -36,7 +36,7 @@ describe('HomePage', () => {
     );
   });
 
-  it('welcomes a joined phone without checking the server status', async () => {
+  it('welcomes a joined device without checking the server status', async () => {
     const { page, http } = renderHomePage();
 
     http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
