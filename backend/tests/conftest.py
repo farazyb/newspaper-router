@@ -24,8 +24,11 @@ from backend.access.ports.invite_repository import InviteRepository
 from backend.database import migrate
 from backend.drivers.adapters.http import get_driver_repository
 from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
+from backend.drivers.domain.device_details import DeviceDetails
 from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.driver_details import DriverDetails
 from backend.drivers.domain.invite import Invite
+from backend.drivers.domain.usage import Usage
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.main import create_app
 from fastapi import FastAPI
@@ -129,8 +132,23 @@ class MemoryDriverRepository:
         driver = self.tables.driver(driver_id)
         return Driver(code=driver.code, name=driver.name)
 
-    def list_drivers(self) -> list[Driver]:
-        return [Driver(code=driver.code, name=driver.name) for driver in self.tables.drivers]
+    def list_drivers(self) -> list[DriverDetails]:
+        return [
+            self.details(driver_id, driver)
+            for driver_id, driver in enumerate(self.tables.drivers, start=1)
+        ]
+
+    def details(self, driver_id: int, driver: MemoryDriver) -> DriverDetails:
+        devices = sorted(
+            (device for device in self.tables.devices.values() if device.driver_id == driver_id),
+            key=lambda device: device.created,
+        )
+        return DriverDetails(
+            code=driver.code,
+            name=driver.name,
+            devices=[DeviceDetails.model_validate(device.model_dump()) for device in devices],
+            usage=Usage(last_active=max((device.last_seen for device in devices), default=None)),
+        )
 
 
 class MemoryInviteRepository:

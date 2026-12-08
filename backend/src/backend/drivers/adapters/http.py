@@ -5,6 +5,7 @@ from pydantic import BaseModel, StringConstraints
 
 from backend.access.adapters.http import admin_user
 from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.driver_details import DriverDetails
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
 from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
@@ -58,5 +59,5 @@ def make_new_invite_link(
 
 
 @router.get("")
-def list_drivers(driver_repository: DriverRepositoryDependency) -> list[Driver]:
+def list_drivers(driver_repository: DriverRepositoryDependency) -> list[DriverDetails]:
     return driver_repository.list_drivers()
