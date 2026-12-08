@@ -44,9 +44,10 @@ function withDevices(userAgents: string[]): DriverOverview {
 }
 
 function readDevices(page: HTMLElement): string[][] {
-  return Array.from(page.querySelectorAll('ul[aria-label="Devices"] > li')).map(
-    (device) =>
-      Array.from(device.children).map((line) => line.textContent.trim()),
+  return Array.from(
+    page.querySelectorAll('ul[aria-label="Drivers"] ul > li'),
+  ).map((device) =>
+    Array.from(device.children).map((line) => line.textContent.trim()),
   );
 }
 

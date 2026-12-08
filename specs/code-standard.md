@@ -186,5 +186,5 @@ Same red → green → refactor: E2E test seen failing before flow built. **One 
 - Python: `agent/tests/`, `backend/tests/`, mirroring package structure. Fixtures in `tests/fixtures/`.
 - Golden set: `specs/samples/`. Expected output beside photo: `<photo-name>.expected.json`.
 - Frontend: `*.spec.ts` beside code.
-- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`.
+- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`. One cross-cutting exception: `e2e/tests/layout.spec.ts`, one test per screen at every checked width (`specs/brand.md` Layout).
 - Test names = behaviour in domain terms (`GLOSSARY.md`). E.g. `test_letter_after_house_number_is_kept_separately`.

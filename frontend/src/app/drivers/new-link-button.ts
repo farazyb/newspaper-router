@@ -7,7 +7,7 @@ import { DriverInviteLink, Drivers } from './drivers';
   template: `
     <button
       type="button"
-      class="button button-secondary"
+      class="button button-secondary whitespace-nowrap"
       [attr.aria-label]="'New link for ' + driverCode()"
       [disabled]="isMaking()"
       (click)="makeNewLink()"

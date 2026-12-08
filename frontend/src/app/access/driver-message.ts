@@ -7,8 +7,7 @@ import { Component, input } from '@angular/core';
     <p role="status" class="text-mute">{{ text() }}</p>
   `,
   host: {
-    class:
-      'mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-end px-5 pt-6 pb-12',
+    class: 'driver-screen justify-end pt-6 pb-12',
   },
 })
 export class DriverMessage {

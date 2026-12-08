@@ -8,18 +8,25 @@ import {
 } from '@playwright/test';
 import { ADMIN_PASSWORD } from './admin';
 
-/** Logs in as admin with the request context, creates a driver and returns its invite link. */
-export async function createInviteLink(
+/** Logs in as admin with the request context and creates a driver; returns its code and invite link. */
+export async function createDriver(
   request: APIRequestContext,
-): Promise<string> {
+  name: string,
+): Promise<{ code: string; invite_link: string }> {
   await request.post('/api/admin/login', {
     data: { password: ADMIN_PASSWORD },
   });
   const response = await request.post('/api/admin/drivers', {
-    data: { name: 'E2E driver' },
+    data: { name },
   });
-  const driver = (await response.json()) as { invite_link: string };
-  return driver.invite_link;
+  return (await response.json()) as { code: string; invite_link: string };
+}
+
+/** Logs in as admin with the request context, creates a driver and returns its invite link. */
+export async function createInviteLink(
+  request: APIRequestContext,
+): Promise<string> {
+  return (await createDriver(request, 'E2E driver')).invite_link;
 }
 
 /** Opens a new page in a fresh browser context that emulates an Android phone. */
