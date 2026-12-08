@@ -51,6 +51,15 @@ class SqliteDriverRepository:
             ).fetchone()
         return None if row is None else Driver(code=row["code"], name=row["name"])
 
+    def revoke_device(self, driver_code: str, device_id: int) -> bool:
+        with transaction(self.database_path) as connection:
+            revoked = connection.execute(
+                "DELETE FROM devices WHERE id = ? AND driver_id ="
+                " (SELECT id FROM drivers WHERE code = ? AND revoked = 0)",
+                (device_id, driver_code),
+            ).rowcount
+        return revoked == 1
+
     def delete_driver(self, driver_code: str) -> bool:
         with transaction(self.database_path) as connection:
             row = connection.execute(
@@ -73,8 +82,8 @@ class SqliteDriverRepository:
                 " GROUP BY drivers.id ORDER BY drivers.id"
             ).fetchall()
             devices = connection.execute(
-                "SELECT driver_id, created, last_seen, user_agent FROM devices"
-                " ORDER BY created, rowid"
+                "SELECT id, driver_id, created, last_seen, user_agent FROM devices"
+                " ORDER BY created, id"
             ).fetchall()
         return [
             DriverOverview(

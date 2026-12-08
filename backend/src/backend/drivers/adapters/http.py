@@ -11,6 +11,7 @@ from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
 from backend.drivers.use_cases.delete_driver import delete_driver
 from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
 from backend.drivers.use_cases.rename_driver import rename_driver
+from backend.drivers.use_cases.revoke_device import UnknownDeviceError, revoke_device
 from backend.http import ClockDependency
 
 router = APIRouter(prefix="/api/admin/drivers", dependencies=[Depends(admin_user)])
@@ -78,6 +79,18 @@ def delete_driver_and_shut_out_devices(
         delete_driver(driver_code, driver_repository)
     except UnknownDriverError:
         raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
+
+
+@router.delete("/{driver_code}/devices/{device_id}", status_code=204)
+def revoke_one_device(
+    driver_code: str, device_id: int, driver_repository: DriverRepositoryDependency
+) -> None:
+    try:
+        revoke_device(driver_code, device_id, driver_repository)
+    except UnknownDeviceError:
+        raise HTTPException(
+            status_code=404, detail="This driver has no device with this id."
+        ) from None
 
 
 @router.get("")

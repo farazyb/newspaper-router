@@ -2,6 +2,7 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -94,6 +95,8 @@ class MemoryTables:
         self.drivers: list[MemoryDriver] = []
         self.invites: dict[str, MemoryInvite] = {}
         self.devices: dict[str, Device] = {}
+        self.device_ids: dict[str, int] = {}
+        self.next_device_id = count(1)
 
     def driver(self, driver_id: int) -> MemoryDriver:
         return self.drivers[driver_id - 1]
@@ -142,6 +145,18 @@ class MemoryDriverRepository:
                 return Driver(code=driver.code, name=driver.name)
         return None
 
+    def revoke_device(self, driver_code: str, device_id: int) -> bool:
+        for session_hash, device in self.tables.devices.items():
+            driver = self.tables.driver(device.driver_id)
+            if (
+                self.tables.device_ids[session_hash] == device_id
+                and driver.code == driver_code
+                and not driver.is_revoked
+            ):
+                del self.tables.devices[session_hash]
+                return True
+        return False
+
     def delete_driver(self, driver_code: str) -> bool:
         for driver_id, driver in enumerate(self.tables.drivers, start=1):
             if driver.code == driver_code and not driver.is_revoked:
@@ -174,7 +189,10 @@ class MemoryDriverRepository:
         return DriverOverview(
             code=driver.code,
             name=driver.name,
-            devices=[JoinedDevice.model_validate(device.model_dump()) for device in devices],
+            devices=[
+                JoinedDevice(id=self.tables.device_ids[device.session_hash], **device.model_dump())
+                for device in devices
+            ],
             usage=Usage(last_active=max((device.last_seen for device in devices), default=None)),
         )
 
@@ -202,6 +220,7 @@ class MemoryInviteRepository:
             return False
         invite.is_used = True
         self.tables.devices[device.session_hash] = device
+        self.tables.device_ids[device.session_hash] = next(self.tables.next_device_id)
         return True
 
 
