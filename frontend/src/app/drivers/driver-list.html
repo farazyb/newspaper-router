@@ -49,7 +49,8 @@
               [driverCode]="driver.code"
               [deviceId]="device.id"
               [deviceName]="describeUserAgent(device.user_agent)"
-              (revoked)="changed.emit()"
+              [position]="$index + 1"
+              (revoked)="driverChanged.emit()"
             />
           </li>
           }
@@ -75,7 +76,7 @@
       <app-driver-actions
         [driver]="driver"
         (newLinkMade)="newLinkMade.emit($event)"
-        (renamed)="changed.emit()"
+        (renamed)="driverChanged.emit()"
         (deleted)="deleted.emit(driver.code)"
       />
     </li>

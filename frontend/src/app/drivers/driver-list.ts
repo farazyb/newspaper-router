@@ -20,7 +20,7 @@ import { describeUserAgent } from './user-agent';
 export class DriverList {
   readonly drivers = input.required<DriverOverview[]>();
   readonly newLinkMade = output<DriverInviteLink>();
-  readonly changed = output();
+  readonly driverChanged = output();
   readonly deleted = output<string>();
 
   protected readonly describeUserAgent = describeUserAgent;

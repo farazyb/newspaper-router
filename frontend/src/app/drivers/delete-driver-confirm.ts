@@ -14,8 +14,8 @@ import { PendingAction } from './pending-action';
   selector: 'app-delete-driver-confirm',
   template: `
     <p #question tabindex="-1">
-      Delete {{ driver().name }} ({{ driver().code }})? Their phones lose access
-      at once. This cannot be undone.
+      Delete {{ driver().name }} ({{ driver().code }})? Their devices lose
+      access at once. This cannot be undone.
     </p>
     <div class="flex flex-wrap items-center gap-3">
       <button

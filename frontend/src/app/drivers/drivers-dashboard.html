@@ -17,7 +17,7 @@
   <app-driver-list
     [drivers]="driverList.value()"
     (newLinkMade)="shownInviteLink.set($event)"
-    (changed)="driverList.reload()"
+    (driverChanged)="driverList.reload()"
     (deleted)="forgetDriver($event)"
   />
   }

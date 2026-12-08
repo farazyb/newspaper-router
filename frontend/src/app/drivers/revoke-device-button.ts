@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
@@ -8,7 +8,7 @@ import { PendingAction } from './pending-action';
     <button
       type="button"
       class="text-button"
-      [attr.aria-label]="'Revoke ' + deviceName() + ' of ' + driverCode()"
+      [attr.aria-label]="label()"
       [disabled]="revoke.isRunning()"
       (click)="revokeDevice()"
     >
@@ -26,8 +26,13 @@ export class RevokeDeviceButton {
   readonly driverCode = input.required<string>();
   readonly deviceId = input.required<number>();
   readonly deviceName = input.required<string>();
+  readonly position = input.required<number>();
   readonly revoked = output();
 
+  protected readonly label = computed(
+    () =>
+      `Revoke device ${String(this.position())} (${this.deviceName()}) of ${this.driverCode()}`,
+  );
   protected readonly revoke = new PendingAction(
     'Could not revoke the device. Try again.',
   );
