@@ -47,6 +47,16 @@ describe('AdminPage', () => {
     expect(findButton(page, 'Log in')).toBeDefined();
   });
 
+  it('shows the login form on a phone with only a driver session', async () => {
+    const { page, http } = renderAdminPage();
+
+    http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
+    await settle();
+
+    expect(page.querySelector('input[type="password"]')).not.toBeNull();
+    expect(findButton(page, 'Log out')).toBeUndefined();
+  });
+
   it('shows the drivers dashboard with Log out when logged in', async () => {
     const { page, http } = renderAdminPage();
 

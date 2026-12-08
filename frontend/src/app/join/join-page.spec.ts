@@ -1,0 +1,91 @@
+import { Location } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { appRoutes } from '../app.routes';
+import { settle } from '../testing/page-actions';
+
+async function openInviteLink(url: string): Promise<{
+  harness: RouterTestingHarness;
+  http: HttpTestingController;
+}> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter(appRoutes),
+    ],
+  });
+  const harness = await RouterTestingHarness.create(url);
+  return { harness, http: TestBed.inject(HttpTestingController) };
+}
+
+async function refuseJoin(status: number, statusText: string) {
+  const { harness, http } = await openInviteLink('/join#abc123');
+  http.expectOne('/api/join').flush(null, { status, statusText });
+  await settle();
+  harness.detectChanges();
+  return harness.routeNativeElement?.textContent ?? '';
+}
+
+describe('JoinPage', () => {
+  it('sends the code after # to the server', async () => {
+    const { http } = await openInviteLink('/join#abc123');
+
+    const join = http.expectOne('/api/join');
+    expect(join.request.method).toBe('POST');
+    expect(join.request.body).toEqual({ code: 'abc123' });
+  });
+
+  it('says it is joining while the server answers', async () => {
+    const { harness, http } = await openInviteLink('/join#abc123');
+
+    http.expectOne('/api/join');
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Joining…');
+  });
+
+  it('drops the code from the address and opens the home screen after joining', async () => {
+    const { http } = await openInviteLink('/join#abc123');
+
+    http
+      .expectOne('/api/join')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => {
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+    expect(TestBed.inject(Location).path(true)).toBe('');
+    http.expectOne('/api/me');
+  });
+
+  it('tells the driver when the link was already used', async () => {
+    const text = await refuseJoin(409, 'Conflict');
+
+    expect(text).toContain('Link already used');
+    expect(text).toContain('Ask your admin for a new link.');
+  });
+
+  it('tells the driver when the link has expired', async () => {
+    const text = await refuseJoin(410, 'Gone');
+
+    expect(text).toContain('Link expired');
+    expect(text).toContain('Ask your admin for a new link.');
+  });
+
+  it('tells the driver when the link is not valid', async () => {
+    const text = await refuseJoin(404, 'Not Found');
+
+    expect(text).toContain('Link not valid');
+  });
+
+  it('tells the driver when joining fails for another reason', async () => {
+    const text = await refuseJoin(500, 'Internal Server Error');
+
+    expect(text).toContain('Could not join');
+  });
+});
