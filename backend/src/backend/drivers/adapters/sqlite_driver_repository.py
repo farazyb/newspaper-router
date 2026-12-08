@@ -43,6 +43,14 @@ class SqliteDriverRepository:
             )
         return Driver(code=row["code"], name=row["name"])
 
+    def rename_driver(self, driver_code: str, name: str) -> Driver | None:
+        with transaction(self.database_path) as connection:
+            row = connection.execute(
+                "UPDATE drivers SET name = ? WHERE code = ? AND revoked = 0 RETURNING code, name",
+                (name, driver_code),
+            ).fetchone()
+        return None if row is None else Driver(code=row["code"], name=row["name"])
+
     def delete_driver(self, driver_code: str) -> bool:
         with transaction(self.database_path) as connection:
             row = connection.execute(

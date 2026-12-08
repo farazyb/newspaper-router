@@ -10,12 +10,13 @@ from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
 from backend.drivers.use_cases.delete_driver import delete_driver
 from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
+from backend.drivers.use_cases.rename_driver import rename_driver
 from backend.http import ClockDependency
 
 router = APIRouter(prefix="/api/admin/drivers", dependencies=[Depends(admin_user)])
 
 
-class NewDriver(BaseModel):
+class DriverName(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -37,7 +38,7 @@ def to_invite_link(invited: InvitedDriver, request: Request) -> DriverInviteLink
 
 @router.post("", status_code=201)
 def create_driver_with_invite(
-    new_driver: NewDriver,
+    new_driver: DriverName,
     request: Request,
     driver_repository: DriverRepositoryDependency,
     clock: ClockDependency,
@@ -57,6 +58,16 @@ def make_new_invite_link(
     except UnknownDriverError:
         raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
     return to_invite_link(invited, request)
+
+
+@router.patch("/{driver_code}")
+def rename_driver_keeping_code(
+    driver_code: str, driver_name: DriverName, driver_repository: DriverRepositoryDependency
+) -> Driver:
+    try:
+        return rename_driver(driver_code, driver_name.name, driver_repository)
+    except UnknownDriverError:
+        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
 
 
 @router.delete("/{driver_code}", status_code=204)

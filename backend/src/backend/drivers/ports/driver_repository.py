@@ -19,6 +19,10 @@ class DriverRepository(Protocol):
         """
         ...
 
+    def rename_driver(self, driver_code: str, name: str) -> Driver | None:
+        """Give the driver a new name; return the driver, or None when no driver has this code."""
+        ...
+
     def delete_driver(self, driver_code: str) -> bool:
         """Mark the driver deleted and remove their devices and unused invites.
 

@@ -135,6 +135,13 @@ class MemoryDriverRepository:
         driver = self.tables.driver(driver_id)
         return Driver(code=driver.code, name=driver.name)
 
+    def rename_driver(self, driver_code: str, name: str) -> Driver | None:
+        for driver in self.tables.drivers:
+            if driver.code == driver_code and not driver.is_revoked:
+                driver.name = name
+                return Driver(code=driver.code, name=driver.name)
+        return None
+
     def delete_driver(self, driver_code: str) -> bool:
         for driver_id, driver in enumerate(self.tables.drivers, start=1):
             if driver.code == driver_code and not driver.is_revoked:
