@@ -1,4 +1,3 @@
-from contextlib import suppress
 from datetime import timedelta
 from typing import Annotated
 
@@ -6,14 +5,13 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, 
 from pydantic import BaseModel
 
 from backend.access.domain.admin_session import SESSION_LIFETIME
-from backend.access.domain.current_user import CurrentUser
-from backend.access.domain.device import DEVICE_SESSION_LIFETIME
+from backend.access.domain.current_user import AdminUser, CurrentUser
+from backend.access.domain.device_session import DEVICE_SESSION_LIFETIME
 from backend.access.domain.wrong_passwords import WrongPasswords
 from backend.access.ports.admin_repository import AdminRepository
 from backend.access.ports.device_repository import DeviceRepository
 from backend.access.ports.invite_repository import InviteRepository
-from backend.access.use_cases.find_admin import NoSessionError, find_admin
-from backend.access.use_cases.find_driver import find_driver
+from backend.access.use_cases.find_current_user import NoSessionError, find_current_user
 from backend.access.use_cases.join import (
     InvalidLinkError,
     LinkAlreadyUsedError,
@@ -72,8 +70,11 @@ WrongPasswordsDependency = Annotated[WrongPasswords, Depends(get_wrong_passwords
 InviteRepositoryDependency = Annotated[InviteRepository, Depends(get_invite_repository)]
 DeviceRepositoryDependency = Annotated[DeviceRepository, Depends(get_device_repository)]
 AdminSessionId = Annotated[str, Depends(get_admin_session_id)]
-AdminSessionCookie = Annotated[str | None, Cookie(alias=ADMIN_COOKIE)]
-DeviceSessionCookie = Annotated[str | None, Cookie(alias=DEVICE_COOKIE)]
+
+SESSION_COOKIES = {
+    "admin": (ADMIN_COOKIE, SESSION_LIFETIME),
+    "driver": (DEVICE_COOKIE, DEVICE_SESSION_LIFETIME),
+}
 
 
 def set_session_cookie(response: Response, name: str, session_id: str, lifetime: timedelta) -> None:
@@ -92,29 +93,26 @@ def clear_admin_session_cookie(response: Response) -> None:
 
 
 def current_user(
+    request: Request,
     response: Response,
     admin_repository: AdminRepositoryDependency,
     device_repository: DeviceRepositoryDependency,
     clock: ClockDependency,
-    admin_session_id: AdminSessionCookie = None,
-    device_session_id: DeviceSessionCookie = None,
 ) -> CurrentUser:
-    """Return the caller and extend their session, or answer 401 when there is no valid session.
-
-    A valid admin session wins over a device session in the same browser.
-    """
-    now = clock()
-    if admin_session_id is not None:
-        with suppress(NoSessionError):
-            user = find_admin(admin_session_id, admin_repository, now)
-            set_session_cookie(response, ADMIN_COOKIE, admin_session_id, SESSION_LIFETIME)
-            return user
-    if device_session_id is not None:
-        with suppress(NoSessionError):
-            user = find_driver(device_session_id, device_repository, now)
-            set_session_cookie(response, DEVICE_COOKIE, device_session_id, DEVICE_SESSION_LIFETIME)
-            return user
-    raise HTTPException(status_code=401)
+    """Return the caller and renew their session cookie, or answer 401 without a valid session."""
+    try:
+        user = find_current_user(
+            request.cookies.get(ADMIN_COOKIE),
+            request.cookies.get(DEVICE_COOKIE),
+            admin_repository,
+            device_repository,
+            clock(),
+        )
+    except NoSessionError:
+        raise HTTPException(status_code=401) from None
+    cookie_name, lifetime = SESSION_COOKIES[user.role]
+    set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
+    return user
 
 
 CurrentUserDependency = Annotated[CurrentUser, Depends(current_user)]
@@ -122,12 +120,12 @@ CurrentUserDependency = Annotated[CurrentUser, Depends(current_user)]
 
 def admin_user(user: CurrentUserDependency) -> CurrentUser:
     """Return the current user when it is the admin, or answer 403."""
-    if user.role != "admin":
+    if not isinstance(user, AdminUser):
         raise HTTPException(status_code=403)
     return user
 
 
-@router.get("/me", response_model_exclude_none=True)
+@router.get("/me")
 def read_current_user(user: CurrentUserDependency) -> CurrentUser:
     return user
 
@@ -137,12 +135,11 @@ def join_as_driver(
     join_code: JoinCode,
     response: Response,
     invite_repository: InviteRepositoryDependency,
-    device_repository: DeviceRepositoryDependency,
     clock: ClockDependency,
-    user_agent: Annotated[str, Header()] = "",
+    user_agent: Annotated[str, Header()],
 ) -> None:
     try:
-        session_id = join(join_code.code, user_agent, invite_repository, device_repository, clock())
+        session_id = join(join_code.code, user_agent, invite_repository, clock())
     except InvalidLinkError:
         raise HTTPException(
             status_code=404, detail="Link not valid. Ask your admin for a new link."

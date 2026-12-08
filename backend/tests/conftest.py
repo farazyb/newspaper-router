@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,7 +14,9 @@ from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepositor
 from backend.access.adapters.sqlite_device_repository import SqliteDeviceRepository
 from backend.access.adapters.sqlite_invite_repository import SqliteInviteRepository
 from backend.access.domain.admin_session import AdminSession
+from backend.access.domain.current_user import DriverUser
 from backend.access.domain.device import Device
+from backend.access.domain.device_session import DeviceSession
 from backend.access.domain.join_invite import JoinInvite
 from backend.access.ports.admin_repository import AdminRepository
 from backend.access.ports.device_repository import DeviceRepository
@@ -64,57 +67,93 @@ class MemoryAdminRepository:
         self.sessions.pop(session_hash, None)
 
 
-class MemoryDriverRepository:
-    """Driver repository kept in memory; its invites are shared with `MemoryInviteRepository`."""
+@dataclass
+class MemoryDriver:
+    code: str
+    name: str
+    is_revoked: bool = False
+
+
+@dataclass
+class MemoryInvite:
+    driver_id: int
+    expires: datetime
+    is_used: bool = False
+
+
+class MemoryTables:
+    """Rows the in-memory repositories share, as the SQLite ones share one database file."""
 
     def __init__(self) -> None:
-        self.drivers: list[Driver] = []
-        self.invites: dict[str, JoinInvite] = {}
+        self.drivers: list[MemoryDriver] = []
+        self.invites: dict[str, MemoryInvite] = {}
+        self.devices: dict[str, Device] = {}
+
+    def driver(self, driver_id: int) -> MemoryDriver:
+        return self.drivers[driver_id - 1]
+
+
+class MemoryDriverRepository:
+    """Driver repository kept in memory."""
+
+    def __init__(self, tables: MemoryTables) -> None:
+        self.tables = tables
 
     def create_driver(self, name: str, invite: Invite) -> Driver:
-        driver = Driver(code=f"D{len(self.drivers) + 1:03d}", name=name)
-        self.drivers.append(driver)
-        self.invites[invite.code_hash] = JoinInvite(
-            driver_id=len(self.drivers),
-            driver_code=driver.code,
-            expires=invite.expires,
-            is_used=False,
-            is_driver_revoked=False,
+        driver = MemoryDriver(code=f"D{len(self.tables.drivers) + 1:03d}", name=name)
+        self.tables.drivers.append(driver)
+        self.tables.invites[invite.code_hash] = MemoryInvite(
+            driver_id=len(self.tables.drivers), expires=invite.expires
         )
-        return driver
+        return Driver(code=driver.code, name=driver.name)
 
     def list_drivers(self) -> list[Driver]:
-        return list(self.drivers)
+        return [Driver(code=driver.code, name=driver.name) for driver in self.tables.drivers]
 
 
 class MemoryInviteRepository:
     """Invite repository kept in memory."""
 
-    def __init__(self, invites: dict[str, JoinInvite]) -> None:
-        self.invites = invites
+    def __init__(self, tables: MemoryTables) -> None:
+        self.tables = tables
 
     def read_invite(self, code_hash: str) -> JoinInvite | None:
-        return self.invites.get(code_hash)
+        invite = self.tables.invites.get(code_hash)
+        if invite is None:
+            return None
+        return JoinInvite(
+            driver_id=invite.driver_id,
+            expires=invite.expires,
+            is_used=invite.is_used,
+            is_driver_revoked=self.tables.driver(invite.driver_id).is_revoked,
+        )
 
-    def mark_used(self, code_hash: str) -> None:
-        self.invites[code_hash] = self.invites[code_hash].model_copy(update={"is_used": True})
+    def use_invite(self, code_hash: str, device: Device) -> bool:
+        self.tables.invites[code_hash].is_used = True
+        self.tables.devices[device.session_hash] = device
+        return True
 
 
 class MemoryDeviceRepository:
     """Device repository kept in memory."""
 
-    def __init__(self) -> None:
-        self.devices: dict[str, Device] = {}
+    def __init__(self, tables: MemoryTables) -> None:
+        self.tables = tables
 
-    def add_device(self, device: Device) -> None:
-        self.devices[device.session_hash] = device
-
-    def read_device(self, session_hash: str) -> Device | None:
-        return self.devices.get(session_hash)
+    def read_device_session(self, session_hash: str) -> DeviceSession | None:
+        device = self.tables.devices.get(session_hash)
+        if device is None:
+            return None
+        driver = self.tables.driver(device.driver_id)
+        return DeviceSession(
+            driver=DriverUser(driver_id=device.driver_id, driver_code=driver.code),
+            last_seen=device.last_seen,
+            is_driver_revoked=driver.is_revoked,
+        )
 
     def update_last_seen(self, session_hash: str, last_seen: datetime) -> None:
-        device = self.devices[session_hash]
-        self.devices[session_hash] = device.model_copy(update={"last_seen": last_seen})
+        device = self.tables.devices[session_hash]
+        self.tables.devices[session_hash] = device.model_copy(update={"last_seen": last_seen})
 
 
 @pytest.fixture
@@ -135,6 +174,11 @@ def storage(request: pytest.FixtureRequest, database_path: Path) -> str:
 
 
 @pytest.fixture
+def memory_tables() -> MemoryTables:
+    return MemoryTables()
+
+
+@pytest.fixture
 def admin_repository(storage: str, database_path: Path) -> AdminRepository:
     if storage == "memory":
         return MemoryAdminRepository()
@@ -142,32 +186,29 @@ def admin_repository(storage: str, database_path: Path) -> AdminRepository:
 
 
 @pytest.fixture
-def memory_driver_repository() -> MemoryDriverRepository:
-    return MemoryDriverRepository()
-
-
-@pytest.fixture
 def driver_repository(
-    storage: str, database_path: Path, memory_driver_repository: MemoryDriverRepository
+    storage: str, database_path: Path, memory_tables: MemoryTables
 ) -> DriverRepository:
     if storage == "memory":
-        return memory_driver_repository
+        return MemoryDriverRepository(memory_tables)
     return SqliteDriverRepository(database_path)
 
 
 @pytest.fixture
 def invite_repository(
-    storage: str, database_path: Path, memory_driver_repository: MemoryDriverRepository
+    storage: str, database_path: Path, memory_tables: MemoryTables
 ) -> InviteRepository:
     if storage == "memory":
-        return MemoryInviteRepository(memory_driver_repository.invites)
+        return MemoryInviteRepository(memory_tables)
     return SqliteInviteRepository(database_path)
 
 
 @pytest.fixture
-def device_repository(storage: str, database_path: Path) -> DeviceRepository:
+def device_repository(
+    storage: str, database_path: Path, memory_tables: MemoryTables
+) -> DeviceRepository:
     if storage == "memory":
-        return MemoryDeviceRepository()
+        return MemoryDeviceRepository(memory_tables)
     return SqliteDeviceRepository(database_path)
 
 

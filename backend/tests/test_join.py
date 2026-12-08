@@ -10,10 +10,6 @@ def open_on_phone(app: FastAPI) -> TestClient:
     return TestClient(app, base_url="https://testserver")
 
 
-def join(phone: TestClient, invite_code: str) -> int:
-    return phone.post("/api/join", json={"code": invite_code}).status_code
-
-
 @pytest.fixture
 def invite_code(logged_in_client: TestClient) -> str:
     response = logged_in_client.post("/api/admin/drivers", json={"name": "Anna"})
@@ -23,7 +19,7 @@ def invite_code(logged_in_client: TestClient) -> str:
 @pytest.fixture
 def joined_phone(app: FastAPI, invite_code: str) -> TestClient:
     phone = open_on_phone(app)
-    join(phone, invite_code)
+    phone.post("/api/join", json={"code": invite_code})
     return phone
 
 

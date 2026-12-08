@@ -2,7 +2,6 @@ import secrets
 from datetime import datetime
 
 from backend.access.domain.device import Device
-from backend.access.ports.device_repository import DeviceRepository
 from backend.access.ports.invite_repository import InviteRepository
 from backend.hashing import hash_secret
 
@@ -20,11 +19,7 @@ class LinkExpiredError(Exception):
 
 
 def join(
-    invite_code: str,
-    user_agent: str,
-    invite_repository: InviteRepository,
-    device_repository: DeviceRepository,
-    now: datetime,
+    invite_code: str, user_agent: str, invite_repository: InviteRepository, now: datetime
 ) -> str:
     """Use up the invite, add a device for its driver and return the device session id."""
     code_hash = hash_secret(invite_code)
@@ -35,16 +30,13 @@ def join(
         raise LinkAlreadyUsedError
     if now >= invite.expires:
         raise LinkExpiredError
-    invite_repository.mark_used(code_hash)
     session_id = secrets.token_urlsafe(32)
-    device_repository.add_device(
-        Device(
-            session_hash=hash_secret(session_id),
-            driver_id=invite.driver_id,
-            driver_code=invite.driver_code,
-            created=now,
-            last_seen=now,
-            user_agent=user_agent,
-        )
+    device = Device(
+        session_hash=hash_secret(session_id),
+        driver_id=invite.driver_id,
+        created=now,
+        last_seen=now,
+        user_agent=user_agent,
     )
+    invite_repository.use_invite(code_hash, device)
     return session_id

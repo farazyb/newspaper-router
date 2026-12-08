@@ -1,5 +1,6 @@
 from typing import Protocol
 
+from backend.access.domain.device import Device
 from backend.access.domain.join_invite import JoinInvite
 
 
@@ -10,6 +11,9 @@ class InviteRepository(Protocol):
         """Return the invite with this code hash, or None when there is none."""
         ...
 
-    def mark_used(self, code_hash: str) -> None:
-        """Mark the invite with this code hash as used."""
+    def use_invite(self, code_hash: str, device: Device) -> bool:
+        """Mark the invite used and add the device in one step.
+
+        Return False, changing nothing, when the invite was already used.
+        """
         ...
