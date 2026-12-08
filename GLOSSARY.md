@@ -16,5 +16,7 @@ Domain terms. Use these words in code, issues, tests and specs; avoid the listed
 | **Device** | One browser on one phone (or laptop) that joined through an invite link. Holds a device session. | phone (a phone can hold more than one device) |
 | **Device session** | Long-lived cookie tying a device to its driver. | token, login |
 | **Admin session** | Cookie from admin login. | — |
-| **Revoke** | Admin action that ends access at once. Revoke device: that device only. Revoke driver: final, all devices, no new link, data kept. | delete, ban |
+| **Revoke device** | Admin action: that one device loses access at once (`401`) and leaves device list. Driver's other devices keep working. | delete device, ban |
+| **Delete driver** | Admin action, after confirm step: every device of driver gets `401` at once, unused invite link dies, driver leaves driver list. Final, no restore. Row kept marked deleted (column `drivers.revoked`), so driver code never reused. Readmit = new driver. | revoke driver, ban |
+| **Rename** | Admin action: new driver name. Driver code stays. | — |
 | **Current user** | Who is calling the API: driver (with driver code) or admin. Every route gets it from `current_user()`. | principal, account |
