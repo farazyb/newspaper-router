@@ -11,6 +11,7 @@ import { createDriver, test as joinedPhoneTest } from '../fixtures/driver';
 
 const WIDTHS = [320, 375, 768, 1023, 1024, 1280, 1920];
 const DRIVER_COLUMN_MAX_WIDTH = 512;
+const MESSAGE_MAX_GAP_TO_EDGE = 96;
 const SAME_ROW_MAX_OFFSET = 56;
 const LONG_NAME = 'Annemarie van den Berg-Hoogendoorn de Vries';
 const ANDROID_CHROME =
@@ -39,14 +40,43 @@ async function expectNoSidewaysScroll(page: Page, width: number) {
     .toBe(0);
 }
 
-async function expectNarrowColumnOnMonitor(
+async function messageMiddleOffset(
+  heading: Locator,
+  text: Locator,
+  viewportHeight: number,
+) {
+  const [headingBox, textBox] = await Promise.all([
+    heading.boundingBox(),
+    text.boundingBox(),
+  ]);
+  if (!headingBox || !textBox) {
+    throw new Error('Heading and text must be on screen to measure them');
+  }
+  const middle = (headingBox.y + textBox.y + textBox.height) / 2;
+  return Math.abs(middle - viewportHeight / 2);
+}
+
+async function expectMessageAtBottomOnPhoneAndCenteredOnMonitor(
   page: Page,
   heading: Locator,
 ): Promise<void> {
+  const text = page.getByRole('status');
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect
+    .poll(async () => {
+      const box = await text.boundingBox();
+      return 812 - (box ? box.y + box.height : 0);
+    })
+    .toBeLessThan(MESSAGE_MAX_GAP_TO_EDGE);
+
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expect
     .poll(async () => (await heading.boundingBox())?.width)
     .toBeLessThanOrEqual(DRIVER_COLUMN_MAX_WIDTH);
+  await expect
+    .poll(() => messageMiddleOffset(heading, text, 1080))
+    .toBeLessThan(MESSAGE_MAX_GAP_TO_EDGE);
 }
 
 async function verticalDistance(above: Locator, below: Locator) {
@@ -96,7 +126,7 @@ async function openDashboardWithInviteLink(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-test('ask your admin screen fits every width and stays narrow on a monitor', async ({
+test('ask your admin screen fits every width and sits in the middle of a monitor', async ({
   page,
 }) => {
   await page.goto('/');
@@ -106,10 +136,10 @@ test('ask your admin screen fits every width and stays narrow on a monitor', asy
   await expect(heading).toBeVisible();
 
   await expectNoSidewaysScrollAtEveryWidth(page);
-  await expectNarrowColumnOnMonitor(page, heading);
+  await expectMessageAtBottomOnPhoneAndCenteredOnMonitor(page, heading);
 });
 
-test('join screen fits every width and stays narrow on a monitor', async ({
+test('join screen fits every width and sits in the middle of a monitor', async ({
   page,
 }) => {
   await page.goto('/join#not-a-real-code');
@@ -117,17 +147,17 @@ test('join screen fits every width and stays narrow on a monitor', async ({
   await expect(heading).toBeVisible();
 
   await expectNoSidewaysScrollAtEveryWidth(page);
-  await expectNarrowColumnOnMonitor(page, heading);
+  await expectMessageAtBottomOnPhoneAndCenteredOnMonitor(page, heading);
 });
 
 joinedPhoneTest(
-  'welcome screen fits every width and stays narrow on a monitor',
+  'welcome screen fits every width and sits in the middle of a monitor',
   async ({ page }) => {
     const heading = page.getByRole('heading', { name: 'Welcome' });
     await expect(heading).toBeVisible();
 
     await expectNoSidewaysScrollAtEveryWidth(page);
-    await expectNarrowColumnOnMonitor(page, heading);
+    await expectMessageAtBottomOnPhoneAndCenteredOnMonitor(page, heading);
   },
 );
 
