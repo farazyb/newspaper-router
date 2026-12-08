@@ -4,11 +4,18 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DriverMessage } from '../access/driver-message';
 import { DriverAccess } from './driver-access';
 
-type JoinState = 'joining' | 'used' | 'expired' | 'invalid' | 'failed';
+type JoinState =
+  | 'joining'
+  | 'joined'
+  | 'used'
+  | 'expired'
+  | 'invalid'
+  | 'failed';
 
 const ASK_FOR_NEW_LINK = 'Ask your admin for a new link.';
 const JOIN_MESSAGES: Record<JoinState, { heading: string; text: string }> = {
   joining: { heading: 'Joining…', text: 'Setting up this phone.' },
+  joined: { heading: 'You are in', text: 'Opening the home screen…' },
   used: { heading: 'Link already used', text: ASK_FOR_NEW_LINK },
   expired: { heading: 'Link expired', text: ASK_FOR_NEW_LINK },
   invalid: { heading: 'Link not valid', text: ASK_FOR_NEW_LINK },
@@ -45,6 +52,7 @@ export class JoinPage implements OnInit {
   private joinWithCodeFromAddress(): void {
     this.driverAccess.join(this.route.snapshot.fragment ?? '').subscribe({
       next: () => {
+        this.state.set('joined');
         void this.router.navigateByUrl('/', { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
