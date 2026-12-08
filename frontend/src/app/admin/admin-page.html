@@ -7,8 +7,9 @@
   }
 </header>
 @if (isAdmin()) {
-<app-status-panel class="mb-6 block" />
-<app-drivers-dashboard />
+<app-drivers-dashboard>
+  <app-status-panel />
+</app-drivers-dashboard>
 } @else if (!currentUser.isLoading()) {
 <app-admin-login (loggedIn)="currentUser.reload()" />
 }
