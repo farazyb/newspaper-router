@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { findButton, getButton, settle } from '../testing/page-actions';
-import { CreatedDriver } from './drivers';
+import { DriverInviteLink } from './drivers';
 import { InviteLinkPanel } from './invite-link-panel';
 
-const ANNA: CreatedDriver = {
+const ANNA: DriverInviteLink = {
   code: 'D001',
   name: 'Anna',
   invite_link: 'https://app.example/join#abcdefghijklmnopqrstuv',
 };
 
-function renderPanel(driver: CreatedDriver) {
+function renderPanel(driver: DriverInviteLink) {
   const fixture = TestBed.createComponent(InviteLinkPanel);
   fixture.componentRef.setInput('driver', driver);
   fixture.detectChanges();

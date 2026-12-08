@@ -1,13 +1,19 @@
-import re
+from datetime import timedelta
 from pathlib import Path
 
 from backend.access.adapters.cli import main
 from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepository
 from backend.database import migrate
 from backend.main import create_app
+from conftest import INVITE_LINK, FakeClock
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
+ANDROID_CHROME = (
+    "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36"
+    " (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+)
+NO_USAGE = {"last_active": None, "days": 0, "tokens": 0, "cost": 0}
 
 
 def create_driver(client: TestClient, name: str) -> dict[str, str]:
@@ -56,8 +62,35 @@ def test_admin_lists_drivers_by_driver_code_and_name(logged_in_client: TestClien
 
     assert response.status_code == 200
     assert response.json() == [
-        {"code": "D001", "name": "Anna"},
-        {"code": "D002", "name": "Bram"},
+        {"code": "D001", "name": "Anna", "devices": [], "usage": NO_USAGE},
+        {"code": "D002", "name": "Bram", "devices": [], "usage": NO_USAGE},
+    ]
+
+
+def test_driver_list_shows_each_device_and_when_the_driver_was_last_active(
+    app: FastAPI, logged_in_client: TestClient, clock: FakeClock
+) -> None:
+    invite_link = create_driver(logged_in_client, "Anna")["invite_link"]
+    phone = TestClient(app, base_url="https://testserver", headers={"User-Agent": ANDROID_CHROME})
+    phone.post("/api/join", json={"code": invite_link.split("#")[1]})
+    clock.advance(timedelta(hours=2))
+    phone.get("/api/me")
+
+    response = logged_in_client.get("/api/admin/drivers")
+
+    assert response.json() == [
+        {
+            "code": "D001",
+            "name": "Anna",
+            "devices": [
+                {
+                    "created": "2026-12-07T09:00:00Z",
+                    "last_seen": "2026-12-07T11:00:00Z",
+                    "user_agent": ANDROID_CHROME,
+                }
+            ],
+            "usage": {**NO_USAGE, "last_active": "2026-12-07T11:00:00Z"},
+        }
     ]
 
 

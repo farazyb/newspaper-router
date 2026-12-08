@@ -2,8 +2,6 @@
   display: flex;
   gap: 24px;
   align-items: flex-start;
-  padding-top: 24px;
-  border-top: 1px solid var(--hair);
 }
 
 .qr {
@@ -20,11 +18,9 @@
   min-width: 0;
 }
 
-h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.5;
+h2:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 p {

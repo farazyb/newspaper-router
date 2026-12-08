@@ -91,6 +91,15 @@ h1 {
   text-wrap: balance;
 }
 
+h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
 form {
   display: flex;
   flex-direction: column;

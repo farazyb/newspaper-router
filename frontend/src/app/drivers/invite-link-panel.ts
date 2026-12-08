@@ -1,5 +1,13 @@
-import { Component, computed, input, linkedSignal } from '@angular/core';
-import { CreatedDriver } from './drivers';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
+import { DriverInviteLink } from './drivers';
 import { drawQrCode } from './qr-code';
 
 @Component({
@@ -8,7 +16,9 @@ import { drawQrCode } from './qr-code';
   styleUrl: './invite-link-panel.css',
 })
 export class InviteLinkPanel {
-  readonly driver = input.required<CreatedDriver>();
+  readonly driver = input.required<DriverInviteLink>();
+  private readonly heading =
+    viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly canShare = 'share' in navigator;
   protected readonly qrCode = computed(() =>
@@ -18,6 +28,13 @@ export class InviteLinkPanel {
     source: this.driver,
     computation: () => false,
   });
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.driver();
+      this.heading().nativeElement.focus();
+    });
+  }
 
   protected copyLink(): void {
     navigator.clipboard.writeText(this.driver().invite_link).then(

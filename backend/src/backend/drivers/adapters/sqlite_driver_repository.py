@@ -2,7 +2,10 @@ from pathlib import Path
 
 from backend.database import transaction
 from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.driver_overview import DriverOverview
 from backend.drivers.domain.invite import Invite
+from backend.drivers.domain.joined_device import JoinedDevice
+from backend.drivers.domain.usage import Usage
 
 
 class SqliteDriverRepository:
@@ -25,7 +28,42 @@ class SqliteDriverRepository:
             )
         return Driver(code=row["code"], name=row["name"])
 
-    def list_drivers(self) -> list[Driver]:
+    def replace_invite(self, driver_code: str, invite: Invite) -> Driver | None:
         with transaction(self.database_path) as connection:
-            rows = connection.execute("SELECT code, name FROM drivers ORDER BY id").fetchall()
-        return [Driver.model_validate(dict(row)) for row in rows]
+            row = connection.execute(
+                "SELECT id, code, name FROM drivers WHERE code = ?", (driver_code,)
+            ).fetchone()
+            if row is None:
+                return None
+            connection.execute("DELETE FROM invites WHERE driver_id = ? AND used = 0", (row["id"],))
+            connection.execute(
+                "INSERT INTO invites (code_hash, driver_id, expires) VALUES (?, ?, ?)",
+                (invite.code_hash, row["id"], invite.expires.isoformat()),
+            )
+        return Driver(code=row["code"], name=row["name"])
+
+    def list_drivers(self) -> list[DriverOverview]:
+        with transaction(self.database_path) as connection:
+            drivers = connection.execute(
+                "SELECT drivers.id, drivers.code, drivers.name,"
+                " MAX(devices.last_seen) AS last_active"
+                " FROM drivers LEFT JOIN devices ON devices.driver_id = drivers.id"
+                " GROUP BY drivers.id ORDER BY drivers.id"
+            ).fetchall()
+            devices = connection.execute(
+                "SELECT driver_id, created, last_seen, user_agent FROM devices"
+                " ORDER BY created, rowid"
+            ).fetchall()
+        return [
+            DriverOverview(
+                code=driver["code"],
+                name=driver["name"],
+                devices=[
+                    JoinedDevice.model_validate(dict(device))
+                    for device in devices
+                    if device["driver_id"] == driver["id"]
+                ],
+                usage=Usage(last_active=driver["last_active"]),
+            )
+            for driver in drivers
+        ]

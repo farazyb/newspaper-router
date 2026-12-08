@@ -1,7 +1,7 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
-import { CreatedDriver, Drivers } from './drivers';
+import { DriverInviteLink, Drivers } from './drivers';
 
 @Component({
   selector: 'app-create-driver-form',
@@ -12,7 +12,7 @@ import { CreatedDriver, Drivers } from './drivers';
 export class CreateDriverForm {
   private readonly drivers = inject(Drivers);
 
-  readonly created = output<CreatedDriver>();
+  readonly created = output<DriverInviteLink>();
 
   private readonly newDriver = signal({ name: '' });
   protected readonly driverForm = form(this.newDriver, (driver) => {

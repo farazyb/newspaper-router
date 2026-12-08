@@ -1,12 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
 from backend.access.adapters.http import admin_user
 from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.driver_overview import DriverOverview
 from backend.drivers.ports.driver_repository import DriverRepository
-from backend.drivers.use_cases.create_driver import create_driver
+from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
+from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
 from backend.http import ClockDependency
 
 router = APIRouter(prefix="/api/admin/drivers", dependencies=[Depends(admin_user)])
@@ -16,7 +18,7 @@ class NewDriver(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
-class CreatedDriver(Driver):
+class DriverInviteLink(Driver):
     invite_link: str
 
 
@@ -27,18 +29,35 @@ def get_driver_repository(request: Request) -> DriverRepository:
 DriverRepositoryDependency = Annotated[DriverRepository, Depends(get_driver_repository)]
 
 
+def to_invite_link(invited: InvitedDriver, request: Request) -> DriverInviteLink:
+    invite_link = f"{request.base_url}join#{invited.invite_code}"
+    return DriverInviteLink(**invited.driver.model_dump(), invite_link=invite_link)
+
+
 @router.post("", status_code=201)
 def create_driver_with_invite(
     new_driver: NewDriver,
     request: Request,
     driver_repository: DriverRepositoryDependency,
     clock: ClockDependency,
-) -> CreatedDriver:
-    invited = create_driver(new_driver.name, driver_repository, clock())
-    invite_link = f"{request.base_url}join#{invited.invite_code}"
-    return CreatedDriver(**invited.driver.model_dump(), invite_link=invite_link)
+) -> DriverInviteLink:
+    return to_invite_link(create_driver(new_driver.name, driver_repository, clock()), request)
+
+
+@router.post("/{driver_code}/invite-link", status_code=201)
+def make_new_invite_link(
+    driver_code: str,
+    request: Request,
+    driver_repository: DriverRepositoryDependency,
+    clock: ClockDependency,
+) -> DriverInviteLink:
+    try:
+        invited = make_new_link(driver_code, driver_repository, clock())
+    except UnknownDriverError:
+        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
+    return to_invite_link(invited, request)
 
 
 @router.get("")
-def list_drivers(driver_repository: DriverRepositoryDependency) -> list[Driver]:
+def list_drivers(driver_repository: DriverRepositoryDependency) -> list[DriverOverview]:
     return driver_repository.list_drivers()

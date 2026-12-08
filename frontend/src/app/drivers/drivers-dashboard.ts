@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { CreateDriverForm } from './create-driver-form';
 import { DriverList } from './driver-list';
-import { CreatedDriver, Drivers } from './drivers';
+import { DriverInviteLink, Drivers } from './drivers';
 import { InviteLinkPanel } from './invite-link-panel';
 
 @Component({
@@ -17,12 +17,12 @@ export class DriversDashboard {
   protected readonly driverList = rxResource({
     stream: () => this.drivers.listDrivers(),
   });
-  protected readonly createdDriver = signal<CreatedDriver | undefined>(
+  protected readonly shownInviteLink = signal<DriverInviteLink | undefined>(
     undefined,
   );
 
-  protected showCreatedDriver(driver: CreatedDriver): void {
-    this.createdDriver.set(driver);
+  protected showCreatedDriver(inviteLink: DriverInviteLink): void {
+    this.shownInviteLink.set(inviteLink);
     this.driverList.reload();
   }
 }

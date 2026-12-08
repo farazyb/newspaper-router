@@ -1,20 +1,55 @@
 @if (drivers().length === 0) {
 <p class="empty">No drivers yet.</p>
 } @else {
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Driver code</th>
-      <th scope="col">Name</th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (driver of drivers(); track driver.code) {
-    <tr>
-      <td>{{ driver.code }}</td>
-      <td>{{ driver.name }}</td>
-    </tr>
-    }
-  </tbody>
-</table>
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Driver code</th>
+        <th scope="col">Name</th>
+        <th scope="col">Devices</th>
+        <th scope="col">Last active</th>
+        <th scope="col" class="number">Days</th>
+        <th scope="col" class="number">Tokens</th>
+        <th scope="col" class="number">Cost</th>
+        <th scope="col"><span class="visually-hidden">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (driver of drivers(); track driver.code) {
+      <tr>
+        <td>{{ driver.code }}</td>
+        <td>{{ driver.name }}</td>
+        <td>
+          @if (driver.devices.length === 0) {
+          <span class="mute">No devices</span>
+          } @else {
+          <ul class="devices">
+            @for (device of driver.devices; track $index) {
+            <li>
+              <span>{{ describeUserAgent(device.user_agent) }}</span>
+              <span class="mute">
+                Joined {{ device.created | date: 'd MMM y' }} · Last seen {{
+                device.last_seen | date: 'd MMM y' }}
+              </span>
+            </li>
+            }
+          </ul>
+          }
+        </td>
+        <td>{{ (driver.usage.last_active | date: 'd MMM y') ?? 'Never' }}</td>
+        <td class="number">{{ driver.usage.days | number }}</td>
+        <td class="number">{{ driver.usage.tokens | number }}</td>
+        <td class="number">{{ driver.usage.cost | currency: 'EUR' }}</td>
+        <td class="actions">
+          <app-new-link-button
+            [driverCode]="driver.code"
+            (made)="newLinkMade.emit($event)"
+          />
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</div>
 }
