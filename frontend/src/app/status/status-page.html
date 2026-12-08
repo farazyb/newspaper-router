@@ -1,7 +1,7 @@
 <h1>Status</h1>
 <ul
   aria-live="polite"
-  class="mb-6 divide-y divide-hair rounded-3xl border border-hair bg-card"
+  class="mb-6 rounded-3xl border border-hair bg-card [&>li+li]:border-t [&>li+li]:border-hair"
 >
   @for (row of rows(); track row.name) {
   <li class="flex items-center justify-between gap-3 px-5 py-4">
