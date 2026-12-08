@@ -1,12 +1,12 @@
 <header>
   <h1>Admin</h1>
-  @if (currentUser.hasValue()) {
+  @if (isAdmin()) {
   <button type="button" class="button button-secondary" (click)="logOut()">
     Log out
   </button>
   }
 </header>
-@if (currentUser.hasValue()) {
+@if (isAdmin()) {
 <app-drivers-dashboard />
 } @else if (!currentUser.isLoading()) {
 <app-admin-login (loggedIn)="currentUser.reload()" />

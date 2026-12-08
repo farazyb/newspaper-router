@@ -41,6 +41,9 @@ describe('HomePage', () => {
     const { page, http } = renderHomePage();
 
     http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
+    await vi.waitFor(() => {
+      http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+    });
     await settle();
 
     expect(page.querySelector('app-status-page')).not.toBeNull();

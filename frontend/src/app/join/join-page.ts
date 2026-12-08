@@ -1,7 +1,55 @@
-import { Component } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { DriverAccess } from './driver-access';
+
+type JoinState = 'joining' | 'used' | 'expired' | 'invalid' | 'failed';
+
+const ASK_FOR_NEW_LINK = 'Ask your admin for a new link.';
+const JOIN_MESSAGES: Record<JoinState, { title: string; text: string }> = {
+  joining: { title: 'Joining…', text: 'Setting up this phone.' },
+  used: { title: 'Link already used', text: ASK_FOR_NEW_LINK },
+  expired: { title: 'Link expired', text: ASK_FOR_NEW_LINK },
+  invalid: { title: 'Link not valid', text: ASK_FOR_NEW_LINK },
+  failed: {
+    title: 'Could not join',
+    text: 'Check your connection and open the link again.',
+  },
+};
+const REFUSED_STATES: Partial<Record<number, JoinState>> = {
+  404: 'invalid',
+  409: 'used',
+  410: 'expired',
+};
 
 @Component({
   selector: 'app-join-page',
-  template: '',
+  template: `
+    <h1>{{ message().title }}</h1>
+    <p role="status">{{ message().text }}</p>
+  `,
+  styleUrl: '../access/driver-message.css',
 })
-export class JoinPage {}
+export class JoinPage implements OnInit {
+  private readonly driverAccess = inject(DriverAccess);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private readonly state = signal<JoinState>('joining');
+  protected readonly message = computed(() => JOIN_MESSAGES[this.state()]);
+
+  ngOnInit(): void {
+    this.joinWithCodeFromAddress();
+  }
+
+  private joinWithCodeFromAddress(): void {
+    this.driverAccess.join(this.route.snapshot.fragment ?? '').subscribe({
+      next: () => {
+        void this.router.navigateByUrl('/', { replaceUrl: true });
+      },
+      error: (error: HttpErrorResponse) => {
+        this.state.set(REFUSED_STATES[error.status] ?? 'failed');
+      },
+    });
+  }
+}

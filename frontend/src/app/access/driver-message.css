@@ -1,0 +1,17 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 24px 20px 48px;
+}
+
+h1 {
+  margin-bottom: 8px;
+}
+
+p {
+  margin: 0;
+  color: var(--mute);
+}
