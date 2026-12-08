@@ -9,6 +9,7 @@
 5. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
 6. **Commit as you go.** Outside a plan, commit each change once checked.
 7. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
+8. **Review before PR.** After `npm run check` green, run `/mattpocock-skills:code-review develop` (two axes: standards + spec) on branch. Fix every finding, or write in PR body why not, before opening PR.
 
 ## Working modes (always on)
 
