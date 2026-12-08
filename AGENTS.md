@@ -3,7 +3,7 @@
 ## Core principles
 
 1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
-2. **SOLID, applied with KISS.** One responsibility per unit; depend on small interfaces, but add interface only with at least two implementations.
+2. **SOLID.** One responsibility per unit; depend on small interfaces. Frontend: SOLID with KISS, interface only with at least two implementations. Backend: SOLID from start (ports + adapters, package per feature, port for every external boundary), see `specs/standards/backend.md`.
 3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
 4. **No defensive code.** Handle exception only when spec needs it.
 5. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
@@ -15,7 +15,9 @@
 Every session in this repo starts in both modes. No command needed.
 
 - **caveman** (`.claude/skills/caveman/SKILL.md`): always on. Terse chat replies to save tokens.
-- **ponytail** (`.claude/skills/ponytail/SKILL.md`), level `full`: smallest complete change. Applies to all design and implementation work; this is how KISS is applied.
+- **ponytail** (`.claude/skills/ponytail/SKILL.md`), level `full`: smallest complete change.
+  - **Frontend** (`frontend/`, `e2e/`): applies in full.
+  - **Python** (`backend/`, `agent/`): only reuse-first (use what exists) and no unasked features/options. Its "keep existing structure" and "no abstraction/wrapper" rules do **not** apply: structure comes from `specs/code-standard.md` §2 and, in `backend/`, `specs/standards/backend.md`.
 
 Writing style for files:
 
@@ -30,7 +32,7 @@ Writing style for files:
 | Folder | Role |
 |---|---|
 | `agent/` | LangGraph agent (Python): extract, normalize, geocode, flag, review, export. |
-| `backend/` | FastAPI API (Python): serves PWA, starts/resumes agent runs, stores days. |
+| `backend/` | FastAPI API (Python): serves PWA, starts/resumes agent runs, stores days. Ports + adapters, package per feature. Own `AGENTS.md` points to backend standard. |
 | `frontend/` | Angular 22 PWA: driver's phone app (capture, review, download). Own `AGENTS.md` points to Angular standard. |
 | `e2e/` | Playwright E2E tests + config, stub mode only. *Created in Phase 0.* |
 | `specs/` | Project constitution: `mission.md`, `tech.md`, `roadmap.md`, `code-standard.md`, `brand.md`. |
