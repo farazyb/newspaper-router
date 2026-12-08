@@ -1,24 +1,22 @@
-import { Component, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { CurrentUserService } from '../access/current-user';
+import { Component } from '@angular/core';
+import { currentUserResource } from '../access/current-user';
+import { DriverMessage } from '../access/driver-message';
 import { StatusPage } from '../status/status-page';
-import { AskForInvite } from './ask-for-invite';
 
 @Component({
   selector: 'app-home-page',
-  imports: [AskForInvite, StatusPage],
+  imports: [DriverMessage, StatusPage],
   template: `
     @if (currentUser.hasValue()) {
       <app-status-page />
     } @else if (currentUser.error()) {
-      <app-ask-for-invite />
+      <app-driver-message
+        heading="Ask your admin for an invite link"
+        text="Open the link once on this phone and you are in."
+      />
     }
   `,
 })
 export class HomePage {
-  private readonly currentUserService = inject(CurrentUserService);
-
-  protected readonly currentUser = rxResource({
-    stream: () => this.currentUserService.fetchCurrentUser(),
-  });
+  protected readonly currentUser = currentUserResource();
 }

@@ -1,18 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DriverMessage } from '../access/driver-message';
 import { DriverAccess } from './driver-access';
 
 type JoinState = 'joining' | 'used' | 'expired' | 'invalid' | 'failed';
 
 const ASK_FOR_NEW_LINK = 'Ask your admin for a new link.';
-const JOIN_MESSAGES: Record<JoinState, { title: string; text: string }> = {
-  joining: { title: 'Joining…', text: 'Setting up this phone.' },
-  used: { title: 'Link already used', text: ASK_FOR_NEW_LINK },
-  expired: { title: 'Link expired', text: ASK_FOR_NEW_LINK },
-  invalid: { title: 'Link not valid', text: ASK_FOR_NEW_LINK },
+const JOIN_MESSAGES: Record<JoinState, { heading: string; text: string }> = {
+  joining: { heading: 'Joining…', text: 'Setting up this phone.' },
+  used: { heading: 'Link already used', text: ASK_FOR_NEW_LINK },
+  expired: { heading: 'Link expired', text: ASK_FOR_NEW_LINK },
+  invalid: { heading: 'Link not valid', text: ASK_FOR_NEW_LINK },
   failed: {
-    title: 'Could not join',
+    heading: 'Could not join',
     text: 'Check your connection and open the link again.',
   },
 };
@@ -24,11 +25,10 @@ const REFUSED_STATES: Partial<Record<number, JoinState>> = {
 
 @Component({
   selector: 'app-join-page',
+  imports: [DriverMessage],
   template: `
-    <h1>{{ message().title }}</h1>
-    <p role="status">{{ message().text }}</p>
+    <app-driver-message [heading]="message().heading" [text]="message().text" />
   `,
-  styleUrl: '../access/driver-message.css',
 })
 export class JoinPage implements OnInit {
   private readonly driverAccess = inject(DriverAccess);

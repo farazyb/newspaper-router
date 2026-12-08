@@ -1,16 +1,10 @@
-import { HttpClient } from '@angular/common/http';
-import { inject, Service } from '@angular/core';
-import { Observable } from 'rxjs';
+import { httpResource } from '@angular/common/http';
 
 export type CurrentUser =
   | { role: 'admin' }
   | { role: 'driver'; driver_code: string };
 
-@Service()
-export class CurrentUserService {
-  private readonly http = inject(HttpClient);
-
-  fetchCurrentUser(): Observable<CurrentUser> {
-    return this.http.get<CurrentUser>('/api/me');
-  }
+/** Loads who is calling the API; an error with status 401 means no session. */
+export function currentUserResource() {
+  return httpResource<CurrentUser>(() => '/api/me');
 }

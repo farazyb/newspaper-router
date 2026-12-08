@@ -1,6 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { CurrentUserService } from '../access/current-user';
+import { currentUserResource } from '../access/current-user';
 import { DriversDashboard } from '../drivers/drivers-dashboard';
 import { AdminAccess } from './admin-access';
 import { AdminLogin } from './admin-login';
@@ -13,11 +12,8 @@ import { AdminLogin } from './admin-login';
 })
 export class AdminPage {
   private readonly adminAccess = inject(AdminAccess);
-  private readonly currentUserService = inject(CurrentUserService);
 
-  protected readonly currentUser = rxResource({
-    stream: () => this.currentUserService.fetchCurrentUser(),
-  });
+  protected readonly currentUser = currentUserResource();
   protected readonly isAdmin = computed(
     () =>
       this.currentUser.hasValue() && this.currentUser.value().role === 'admin',
