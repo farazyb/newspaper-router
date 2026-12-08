@@ -33,8 +33,8 @@ export interface DriverDetails extends Driver {
 export class Drivers {
   private readonly http = inject(HttpClient);
 
-  listDrivers(): Observable<Driver[]> {
-    return this.http.get<Driver[]>('/api/admin/drivers');
+  listDrivers(): Observable<DriverDetails[]> {
+    return this.http.get<DriverDetails[]>('/api/admin/drivers');
   }
 
   createDriver(name: string): Observable<DriverInviteLink> {
