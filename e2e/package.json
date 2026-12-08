@@ -5,6 +5,7 @@
   "type": "module",
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "@types/node": "24.19.4"
+    "@types/node": "24.19.4",
+    "eslint-plugin-playwright": "2.12.2"
   }
 }
