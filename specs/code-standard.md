@@ -9,8 +9,8 @@ Come first. Conflict with a rule below: principles win.
 ### 1. KISS
 
 - Simplest thing that meets spec and passes tests. Nothing for imagined future needs.
-- Function over class, module over package, standard library over new dependency.
-- New dependency, service, layer or abstraction only when current spec needs it; reason in PR.
+- Function over class, standard library over new dependency. Frontend: module over package. Backend: package per feature (`specs/standards/backend.md`).
+- New dependency, service, layer or abstraction only when current spec needs it; reason in PR. Backend layers and ports in `specs/standards/backend.md` count as spec: required, not speculative.
 - No speculative config, plugin systems or generic frameworks.
 - Boring and obvious beats clever.
 - **No defensive code.** Catch exception only where spec needs other outcome (retry, flag, fallback, user message). Otherwise let it raise. No checks for states that cannot happen.
@@ -23,7 +23,8 @@ Come first. Conflict with a rule below: principles win.
 - **I:** small interfaces (`Geocoder`, `VisionExtractor`), not one big "service".
 - **D:** core logic depends on interfaces; OpenRouter, PDOK, SQLite clients passed in at the edge.
 
-SOLID adds no layers. Interface only with at least two implementations (e.g. real + test stub).
+- **Frontend:** SOLID adds no layers. Interface only with at least two implementations (e.g. real + test stub).
+- **Backend:** SOLID from start so code grows without rewrites. Ports + adapters, package per feature, port for every external boundary even with one real implementation. Rules: `specs/standards/backend.md`. Structure yes, speculative features no.
 
 ### 3. Few tests, the right ones
 
@@ -107,6 +108,7 @@ Per-tech rules in `specs/standards/<tech>.md`, two sections: **Best practices** 
 | Tech | Standard | Pointer |
 |---|---|---|
 | Angular | `specs/standards/angular.md` | `frontend/AGENTS.md` |
+| Backend (Python, FastAPI) | `specs/standards/backend.md` | `backend/AGENTS.md` |
 
 New standard only when needed: file + row here + pointer `AGENTS.md`.
 

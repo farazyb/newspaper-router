@@ -1,7 +1,4 @@
 from datetime import datetime, timedelta
-from typing import Annotated
-
-from fastapi import Depends, Request
 
 MAX_WRONG_PASSWORDS = 5
 WRONG_PASSWORD_WINDOW = timedelta(minutes=15)
@@ -21,10 +18,3 @@ class WrongPasswords:
 
     def add(self, now: datetime) -> None:
         self.times = [*self.within_window(now), now]
-
-
-def get_wrong_passwords(request: Request) -> WrongPasswords:
-    return request.app.state.wrong_passwords
-
-
-WrongPasswordsDependency = Annotated[WrongPasswords, Depends(get_wrong_passwords)]
