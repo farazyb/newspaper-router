@@ -98,7 +98,7 @@ Responsive web: every screen right at every width, 320px to 1920px. "Mobile-firs
 - **Invite link panel:** QR above details below `sm`, side by side from `sm`. Long link wraps.
 - **Lists of records** (e.g. drivers): one markup. Below `lg` each record a stacked block, values with visible labels, action full width. From `lg` aligned columns, one header row; per-value labels visually hidden, screen reader keeps them. No sideways-scrolling tables.
 - **Main buttons:** full width below `sm` on driver screens; own width from `sm`. Record actions full width while record stacked (below `lg`).
-- **Checked widths:** 320, 375, 768, 1023, 1024, 1280, 1920.
+- **Checked widths:** 320, 375, 639, 640, 768, 1023, 1024, 1280, 1920.
 
 ## Radius
 
