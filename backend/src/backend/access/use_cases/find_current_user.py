@@ -31,7 +31,11 @@ def find_current_user(
     if device_session_id is not None:
         session_hash = hash_secret(device_session_id)
         device_session = device_repository.read_device_session(session_hash)
-        if device_session is not None and now - device_session.last_seen < DEVICE_SESSION_LIFETIME:
+        if (
+            device_session is not None
+            and not device_session.is_driver_revoked
+            and now - device_session.last_seen < DEVICE_SESSION_LIFETIME
+        ):
             device_repository.update_last_seen(session_hash, now)
             return device_session.driver
     raise NoSessionError

@@ -129,7 +129,10 @@ class MemoryInviteRepository:
         )
 
     def use_invite(self, code_hash: str, device: Device) -> bool:
-        self.tables.invites[code_hash].is_used = True
+        invite = self.tables.invites[code_hash]
+        if invite.is_used:
+            return False
+        invite.is_used = True
         self.tables.devices[device.session_hash] = device
         return True
 

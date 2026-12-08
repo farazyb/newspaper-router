@@ -24,7 +24,11 @@ class SqliteInviteRepository:
 
     def use_invite(self, code_hash: str, device: Device) -> bool:
         with transaction(self.database_path) as connection:
-            connection.execute("UPDATE invites SET used = 1 WHERE code_hash = ?", (code_hash,))
+            used = connection.execute(
+                "UPDATE invites SET used = 1 WHERE code_hash = ? AND used = 0", (code_hash,)
+            ).rowcount
+            if used == 0:
+                return False
             connection.execute(
                 "INSERT INTO devices (session_hash, driver_id, created, last_seen, user_agent)"
                 " VALUES (:session_hash, :driver_id, :created, :last_seen, :user_agent)",

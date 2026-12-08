@@ -28,7 +28,7 @@ def join(
         raise InvalidLinkError
     if invite.is_used:
         raise LinkAlreadyUsedError
-    if now >= invite.expires:
+    if now > invite.expires:
         raise LinkExpiredError
     session_id = secrets.token_urlsafe(32)
     device = Device(
@@ -38,5 +38,6 @@ def join(
         last_seen=now,
         user_agent=user_agent,
     )
-    invite_repository.use_invite(code_hash, device)
+    if not invite_repository.use_invite(code_hash, device):
+        raise LinkAlreadyUsedError
     return session_id
