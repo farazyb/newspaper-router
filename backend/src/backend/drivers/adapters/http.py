@@ -8,6 +8,7 @@ from backend.drivers.domain.driver import Driver
 from backend.drivers.domain.driver_overview import DriverOverview
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
+from backend.drivers.use_cases.delete_driver import delete_driver
 from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
 from backend.http import ClockDependency
 
@@ -56,6 +57,16 @@ def make_new_invite_link(
     except UnknownDriverError:
         raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
     return to_invite_link(invited, request)
+
+
+@router.delete("/{driver_code}", status_code=204)
+def delete_driver_and_shut_out_devices(
+    driver_code: str, driver_repository: DriverRepositoryDependency
+) -> None:
+    try:
+        delete_driver(driver_code, driver_repository)
+    except UnknownDriverError:
+        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
 
 
 @router.get("")

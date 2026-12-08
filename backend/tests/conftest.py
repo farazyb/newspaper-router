@@ -118,7 +118,7 @@ class MemoryDriverRepository:
             (
                 driver_id
                 for driver_id, driver in enumerate(self.tables.drivers, start=1)
-                if driver.code == driver_code
+                if driver.code == driver_code and not driver.is_revoked
             ),
             None,
         )
@@ -135,10 +135,28 @@ class MemoryDriverRepository:
         driver = self.tables.driver(driver_id)
         return Driver(code=driver.code, name=driver.name)
 
+    def delete_driver(self, driver_code: str) -> bool:
+        for driver_id, driver in enumerate(self.tables.drivers, start=1):
+            if driver.code == driver_code and not driver.is_revoked:
+                driver.is_revoked = True
+                self.tables.devices = {
+                    session_hash: device
+                    for session_hash, device in self.tables.devices.items()
+                    if device.driver_id != driver_id
+                }
+                self.tables.invites = {
+                    code_hash: invite
+                    for code_hash, invite in self.tables.invites.items()
+                    if invite.driver_id != driver_id or invite.is_used
+                }
+                return True
+        return False
+
     def list_drivers(self) -> list[DriverOverview]:
         return [
             self.to_overview(driver_id, driver)
             for driver_id, driver in enumerate(self.tables.drivers, start=1)
+            if not driver.is_revoked
         ]
 
     def to_overview(self, driver_id: int, driver: MemoryDriver) -> DriverOverview:

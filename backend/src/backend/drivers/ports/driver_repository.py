@@ -19,6 +19,13 @@ class DriverRepository(Protocol):
         """
         ...
 
+    def delete_driver(self, driver_code: str) -> bool:
+        """Mark the driver deleted and remove their devices and unused invites.
+
+        Return False, changing nothing, when no driver has this code.
+        """
+        ...
+
     def list_drivers(self) -> list[DriverOverview]:
-        """Return every driver in driver code order, with their devices and usage."""
+        """Return drivers not deleted, in driver code order, with their devices and usage."""
         ...
