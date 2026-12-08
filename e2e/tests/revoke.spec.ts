@@ -19,7 +19,7 @@ async function expectAskForInviteLink(phone: Page): Promise<void> {
   ).toBeVisible();
 }
 
-test('admin revokes a phone and the phone is asked for a new invite link', async ({
+test('admin revokes a device and it is asked for a new invite link', async ({
   page,
   request,
   browser,
@@ -29,7 +29,7 @@ test('admin revokes a phone and the phone is asked for a new invite link', async
   await logInOnAdminPage(page);
 
   const revoke = page.getByRole('button', {
-    name: `Revoke Android · Chrome of ${driver.code}`,
+    name: `Revoke device 1 (Android · Chrome) of ${driver.code}`,
   });
   await revoke.click();
 

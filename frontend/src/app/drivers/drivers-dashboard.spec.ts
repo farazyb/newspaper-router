@@ -261,6 +261,20 @@ describe('DriversDashboard', () => {
     ]);
   });
 
+  it('names each Revoke button by the device position and driver', async () => {
+    const { page } = await renderDashboard([
+      withDevices([ANDROID_CHROME, ANDROID_CHROME]),
+    ]);
+
+    const labels = Array.from(
+      page.querySelectorAll('app-revoke-device-button button'),
+    ).map((button) => button.getAttribute('aria-label'));
+    expect(labels).toEqual([
+      'Revoke device 1 (Android · Chrome) of D001',
+      'Revoke device 2 (Android · Chrome) of D001',
+    ]);
+  });
+
   it('tells the admin when the device could not be revoked', async () => {
     const { page, http } = await renderDashboard([
       withDevices([ANDROID_CHROME]),
@@ -286,7 +300,7 @@ describe('DriversDashboard', () => {
     await settle();
     http.expectNone('/api/admin/drivers/D001');
     expect(page.textContent).toContain(
-      'Delete Anna (D001)? Their phones lose access at once.',
+      'Delete Anna (D001)? Their devices lose access at once.',
     );
 
     getButton(page, 'Cancel').click();
