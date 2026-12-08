@@ -1,12 +1,13 @@
 import pytest
+from conftest import invite_code, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 
 def join_on_new_phone(app: FastAPI, client: TestClient) -> TestClient:
     invite_link = client.post("/api/admin/drivers/D001/invite-link").json()["invite_link"]
-    phone = TestClient(app, base_url="https://testserver")
-    phone.post("/api/join", json={"code": invite_link.split("#")[1]})
+    phone = open_on_phone(app)
+    phone.post("/api/join", json={"code": invite_code(invite_link)})
     return phone
 
 

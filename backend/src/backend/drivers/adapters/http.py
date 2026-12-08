@@ -6,10 +6,11 @@ from pydantic import BaseModel, StringConstraints
 from backend.access.adapters.http import admin_user
 from backend.drivers.domain.driver import Driver
 from backend.drivers.domain.driver_overview import DriverOverview
+from backend.drivers.domain.unknown_driver_error import UnknownDriverError
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import InvitedDriver, create_driver
 from backend.drivers.use_cases.delete_driver import delete_driver
-from backend.drivers.use_cases.make_new_link import UnknownDriverError, make_new_link
+from backend.drivers.use_cases.make_new_link import make_new_link
 from backend.drivers.use_cases.rename_driver import rename_driver
 from backend.drivers.use_cases.revoke_device import UnknownDeviceError, revoke_device
 from backend.http import ClockDependency
@@ -30,6 +31,10 @@ def get_driver_repository(request: Request) -> DriverRepository:
 
 
 DriverRepositoryDependency = Annotated[DriverRepository, Depends(get_driver_repository)]
+
+
+def unknown_driver_code() -> HTTPException:
+    return HTTPException(status_code=404, detail="No driver has this driver code.")
 
 
 def to_invite_link(invited: InvitedDriver, request: Request) -> DriverInviteLink:
@@ -57,7 +62,7 @@ def make_new_invite_link(
     try:
         invited = make_new_link(driver_code, driver_repository, clock())
     except UnknownDriverError:
-        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
+        raise unknown_driver_code() from None
     return to_invite_link(invited, request)
 
 
@@ -68,7 +73,7 @@ def rename_driver_keeping_code(
     try:
         return rename_driver(driver_code, driver_name.name, driver_repository)
     except UnknownDriverError:
-        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
+        raise unknown_driver_code() from None
 
 
 @router.delete("/{driver_code}", status_code=204)
@@ -78,7 +83,7 @@ def delete_driver_and_shut_out_devices(
     try:
         delete_driver(driver_code, driver_repository)
     except UnknownDriverError:
-        raise HTTPException(status_code=404, detail="No driver has this driver code.") from None
+        raise unknown_driver_code() from None
 
 
 @router.delete("/{driver_code}/devices/{device_id}", status_code=204)

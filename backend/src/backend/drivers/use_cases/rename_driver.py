@@ -1,6 +1,6 @@
 from backend.drivers.domain.driver import Driver
+from backend.drivers.domain.unknown_driver_error import UnknownDriverError
 from backend.drivers.ports.driver_repository import DriverRepository
-from backend.drivers.use_cases.make_new_link import UnknownDriverError
 
 
 def rename_driver(driver_code: str, name: str, driver_repository: DriverRepository) -> Driver:

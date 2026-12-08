@@ -27,7 +27,7 @@ def test_join_adds_a_device_for_the_driver_with_its_created_time_and_user_agent(
 
     session_id = join("code", "Pixel 7", MemoryInviteRepository(tables), NOW)
 
-    device = tables.devices[hash_secret(session_id)]
+    device = tables.devices[hash_secret(session_id)].device
     assert (device.driver_id, device.created, device.user_agent) == (1, NOW, "Pixel 7")
 
 

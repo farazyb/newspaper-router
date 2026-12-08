@@ -1,13 +1,9 @@
 from datetime import timedelta
 
 import pytest
-from conftest import FakeClock
+from conftest import FakeClock, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-
-def open_on_phone(app: FastAPI) -> TestClient:
-    return TestClient(app, base_url="https://testserver")
 
 
 @pytest.fixture

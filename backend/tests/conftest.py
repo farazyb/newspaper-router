@@ -2,7 +2,6 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from itertools import count
 from pathlib import Path
 
 import pytest
@@ -37,6 +36,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
+
+
+def open_on_phone(app: FastAPI) -> TestClient:
+    """Return a client with its own cookies, like a second browser."""
+    return TestClient(app, base_url="https://testserver")
+
+
+def invite_code(invite_link: str) -> str:
+    return invite_link.split("#")[1]
 
 
 class FakeClock:
@@ -82,6 +90,12 @@ class MemoryDriver:
 
 
 @dataclass
+class MemoryDevice:
+    id: int
+    device: Device
+
+
+@dataclass
 class MemoryInvite:
     driver_id: int
     expires: datetime
@@ -94,9 +108,8 @@ class MemoryTables:
     def __init__(self) -> None:
         self.drivers: list[MemoryDriver] = []
         self.invites: dict[str, MemoryInvite] = {}
-        self.devices: dict[str, Device] = {}
-        self.device_ids: dict[str, int] = {}
-        self.next_device_id = count(1)
+        self.devices: dict[str, MemoryDevice] = {}
+        self.last_device_id = 0
 
     def driver(self, driver_id: int) -> MemoryDriver:
         return self.drivers[driver_id - 1]
@@ -146,13 +159,9 @@ class MemoryDriverRepository:
         return None
 
     def revoke_device(self, driver_code: str, device_id: int) -> bool:
-        for session_hash, device in self.tables.devices.items():
-            driver = self.tables.driver(device.driver_id)
-            if (
-                self.tables.device_ids[session_hash] == device_id
-                and driver.code == driver_code
-                and not driver.is_revoked
-            ):
+        for session_hash, joined in self.tables.devices.items():
+            driver = self.tables.driver(joined.device.driver_id)
+            if joined.id == device_id and driver.code == driver_code and not driver.is_revoked:
                 del self.tables.devices[session_hash]
                 return True
         return False
@@ -162,9 +171,9 @@ class MemoryDriverRepository:
             if driver.code == driver_code and not driver.is_revoked:
                 driver.is_revoked = True
                 self.tables.devices = {
-                    session_hash: device
-                    for session_hash, device in self.tables.devices.items()
-                    if device.driver_id != driver_id
+                    session_hash: joined
+                    for session_hash, joined in self.tables.devices.items()
+                    if joined.device.driver_id != driver_id
                 }
                 self.tables.invites = {
                     code_hash: invite
@@ -183,17 +192,22 @@ class MemoryDriverRepository:
 
     def to_overview(self, driver_id: int, driver: MemoryDriver) -> DriverOverview:
         devices = sorted(
-            (device for device in self.tables.devices.values() if device.driver_id == driver_id),
-            key=lambda device: device.created,
+            (
+                joined
+                for joined in self.tables.devices.values()
+                if joined.device.driver_id == driver_id
+            ),
+            key=lambda joined: (joined.device.created, joined.id),
         )
         return DriverOverview(
             code=driver.code,
             name=driver.name,
             devices=[
-                JoinedDevice(id=self.tables.device_ids[device.session_hash], **device.model_dump())
-                for device in devices
+                JoinedDevice(id=joined.id, **joined.device.model_dump()) for joined in devices
             ],
-            usage=Usage(last_active=max((device.last_seen for device in devices), default=None)),
+            usage=Usage(
+                last_active=max((joined.device.last_seen for joined in devices), default=None)
+            ),
         )
 
 
@@ -219,8 +233,10 @@ class MemoryInviteRepository:
         if invite.is_used:
             return False
         invite.is_used = True
-        self.tables.devices[device.session_hash] = device
-        self.tables.device_ids[device.session_hash] = next(self.tables.next_device_id)
+        self.tables.last_device_id += 1
+        self.tables.devices[device.session_hash] = MemoryDevice(
+            id=self.tables.last_device_id, device=device
+        )
         return True
 
 
@@ -231,9 +247,10 @@ class MemoryDeviceRepository:
         self.tables = tables
 
     def read_device_session(self, session_hash: str) -> DeviceSession | None:
-        device = self.tables.devices.get(session_hash)
-        if device is None:
+        joined = self.tables.devices.get(session_hash)
+        if joined is None:
             return None
+        device = joined.device
         driver = self.tables.driver(device.driver_id)
         return DeviceSession(
             driver=DriverUser(driver_id=device.driver_id, driver_code=driver.code),
@@ -242,8 +259,8 @@ class MemoryDeviceRepository:
         )
 
     def update_last_seen(self, session_hash: str, last_seen: datetime) -> None:
-        device = self.tables.devices[session_hash]
-        self.tables.devices[session_hash] = device.model_copy(update={"last_seen": last_seen})
+        joined = self.tables.devices[session_hash]
+        joined.device = joined.device.model_copy(update={"last_seen": last_seen})
 
 
 @pytest.fixture
