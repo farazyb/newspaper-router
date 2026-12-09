@@ -33,18 +33,18 @@ Writing style for files:
 | Folder | Role |
 |---|---|
 | `agent/` | LangGraph agent (Python): extract, normalize, geocode, flag, review, export. |
-| `backend/` | FastAPI API (Python): serves PWA, starts/resumes agent runs, stores days. Ports + adapters, package per feature. Own `AGENTS.md` points to backend standard. |
-| `frontend/` | Angular 22 PWA, Tailwind, responsive (320–1920px): driver screens phone-first (capture, review, download), admin dashboard-first. Own `AGENTS.md` points to Angular standard. |
-| `e2e/` | Playwright E2E tests + config, stub mode only. *Created in Phase 0.* |
+| `backend/` | FastAPI API (Python) for driver app and admin web: serves admin web, starts/resumes agent runs, stores days. Ports + adapters, package per feature. Own `AGENTS.md` points to backend standard. |
+| `frontend/` | Admin web: Angular 22, Tailwind, responsive (320–1920px). Admin dashboard-first; driver web pages (welcome, join, ask admin) phone-first. Own `AGENTS.md` points to Angular standard. |
+| `android/` | Driver app: native Android, Kotlin + Jetpack Compose (capture, review, download). Own `AGENTS.md` points to Android standard. *Created by `specs/plans/android-app.md`.* |
+| `e2e/` | Playwright E2E tests + config for admin web and driver web pages, stub mode only. |
 | `specs/` | Project constitution: `mission.md`, `tech.md`, `roadmap.md`, `code-standard.md`, `brand.md`. |
 | `specs/standards/` | Per-tech best practices + owner's rules (e.g. `angular.md`). Index in `code-standard.md`. |
 | `specs/plans/` | One plan per feature, distilled from owner–agent discussion. Grilled, then approved before tests. **Local only**: gitignored, never pushed. See [Plans workflow](#plans-workflow). |
 | `specs/samples/` | Gitignored. Clone of private repo `farazyb/newspaper-router-samples`: real sheet photos + checked expected outputs (golden set). Get it: `git clone https://github.com/farazyb/newspaper-router-samples specs/samples`. |
 | `docs/agents/` | Config for Matt Pocock engineering skills (issue tracker, triage labels, domain docs). |
-| `docs/adr/` | Architecture decision records. **Local only**: gitignored, never pushed. *Created when first decision recorded.* |
-| `.sandcastle/` | Sandcastle: runs agents on `ready-for-agent` issues in Docker sandboxes, opens PRs into `develop`. **Local only**: gitignored, never pushed; own `package.json`. Run from `develop`: `npx tsx .sandcastle/main.mts`. Tokens in `.sandcastle/.env`. |
+| `docs/adr/` | Architecture decision records. **Local only**: gitignored, never pushed. |
 | `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`, `web-design-guidelines` (Vercel, MIT: UI review rules for `frontend/`; `specs/brand.md` wins on conflict). |
-| `.github/workflows/` | CI/CD: `ci.yml`, `release.yml`, `deploy.yml`. *Created in Phase 0.* |
+| `.github/workflows/` | CI/CD: `ci.yml`; `release.yml`, `deploy.yml` come with first deploy (`specs/tech.md`). |
 
 Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, `specs/tech.md`, `specs/roadmap.md`.
 

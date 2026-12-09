@@ -1,6 +1,6 @@
 # Tech
 
-> Status: **Approved** (2026-12-06). Sections "Quality and evals", "End-to-end tests" await review. Change only by explicit owner decision.
+> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): driver app native Android, admin stays Angular web (ADR 0004). Sections "Quality and evals", "End-to-end tests" await review. Change only by explicit owner decision.
 
 ## Rule: KISS
 
@@ -9,14 +9,17 @@ Use only tools and services listed here. Anything new (library, service, contain
 ## Architecture
 
 ```
-Android phone (Chrome)
-  └─ PWA: Angular 22                      frontend/
-       │  HTTPS, same origin (photos in, review + export out)
-       ▼
-  FastAPI backend (Python), serves PWA     backend/
-       │  runs
-       ▼
-  LangGraph agent (Python)                 agent/
+Android phone                            Browser (owner: laptop or phone)
+  Driver app: Kotlin + Jetpack Compose     Admin web: Angular 22
+  android/                                 frontend/
+        │ HTTPS /api                             │ HTTPS, same origin
+        │ (photos in, review + export out)       │
+        └──────────────────┬─────────────────────┘
+                           ▼
+  FastAPI backend (Python): /api + serves admin web     backend/
+                           │  runs
+                           ▼
+  LangGraph agent (Python)                              agent/
        ├─ OpenRouter ── vision LLM (reads the sheets)
        ├─ PDOK Locatieserver ── geocoding
        └─ SQLite file ── days, stops, LLM calls, checkpoints
@@ -24,21 +27,27 @@ Android phone (Chrome)
 
 Runs in Docker containers on a **RunPod** pod.
 
-## Frontend: `frontend/`
+## Driver app: `android/`
 
-- **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22), **PWA** (`@angular/pwa`, service worker, installable to Android home screen). Built as static files; FastAPI serves them + `/api` from one origin.
-- Camera via browser (`<input type="file" capture>` / `getUserMedia`). No Play Store app.
-- **Responsive web**, not phone-only. Driver screens mobile-first (checked on phone first); admin `/admin` dashboard-first (laptop/monitor). Every screen works at every width, 320px to 1920px (`brand.md` Layout).
-- **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. Owner decision 2026-12-08: one breakpoint system so resizing never breaks a page.
-- **QR code** for invite links: `uqr` (zero dependencies, SVG output). Only QR library.
+- **Native Android: Kotlin + Jetpack Compose** (owner decision 2026-12-09, ADR 0004). Android only.
 - v1 screens: capture sheets → processing progress → review doubtful rows → download Excel.
-- *Rejected:* React + Next.js. Revisit only by explicit decision.
+- Tools, build, tests and delivery to phones: `specs/plans/android-app.md`; added here once approved.
+
+## Admin web: `frontend/`
+
+- **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22). Built as static files; FastAPI serves them + `/api` from one origin.
+- Screens: admin dashboard `/admin` (dashboard-first) and driver web pages: welcome, join, ask admin (phone-first).
+- **Responsive web.** Every screen works at every width, 320px to 1920px. Layout rules: `specs/standards/angular.md` Layout.
+- **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. Owner decision 2026-12-08: one breakpoint system so resizing never breaks a page.
+- **Geist** self-hosted from npm `@fontsource/geist` (OFL-1.1), bundled at build. No runtime call to a font service.
+- **QR code** for invite links: `uqr` (zero dependencies, SVG output). Only QR library.
 
 ## Backend: `backend/`
 
-- **Python + FastAPI**: API for PWA; starts and resumes agent runs.
+- **Python + FastAPI**: API for driver app and admin web; starts and resumes agent runs.
 - Pydantic v2 models for every request and response.
-- Agent runs start async; PWA polls or streams progress. A day of photos never blocks one HTTP request.
+- Agent runs start async; driver app polls or streams progress. A day of photos never blocks one HTTP request.
+- Serves built admin web from env `FRONTEND_DIST`: unknown non-`/api` path → `index.html` (client routing), unknown `/api/*` → `404` JSON. Unset → API only (dev, unit tests).
 
 ## Agent: `agent/`
 
@@ -49,15 +58,15 @@ Runs in Docker containers on a **RunPod** pod.
 3. `normalize`: merge sheets, split house numbers and letters, carry each town down to its streets, attach *Mutaties* and *Klachten* to their stops.
 4. `geocode`: PDOK tool resolves each stop to coordinates + match score.
 5. `flag_doubtful`: mark stops with low extraction confidence, no geocode result, or weak geocode match.
-6. `review`: LangGraph **interrupt** (human in the loop). Run pauses until driver fixes or confirms flagged stops in PWA.
+6. `review`: LangGraph **interrupt** (human in the loop). Run pauses until driver fixes or confirms flagged stops in driver app.
 7. `export`: write My Maps Excel, save the day.
 
 - **Models via OpenRouter**, chosen by config. No model name hardcoded.
-- **No OCR engine.** Vision LLM reads photos directly.
+- **Vision LLM reads photos directly** into structured data.
 - **Fixed tool set** (e.g. `geocode_address`, `export_my_maps_xlsx`). No open-ended actions.
 - **Structured outputs only.** Every LLM call returns JSON matching a Pydantic schema (`Sheet`, `Stop`, `ProductSummary`, `Mutation`, `Complaint`), validated before next node uses it. Invalid: retry with validation error, then flag. Never passed on silently.
 - **Checkpointing** to SQLite (`AsyncSqliteSaver`); paused review survives restarts.
-- **Reasoning kept.** Every LLM call stored in table `llm_calls`: node, model, prompt version, structured output, reasoning text, tokens, cost, time, delivery day. Kept as long as the day.
+- **Reasoning kept.** Every LLM call stored in table `llm_calls`: node, model, prompt version, structured output, reasoning text, tokens, cost, time, delivery day, `driver_id`. Kept as long as the day.
 
 ## Geocoding
 
@@ -71,19 +80,18 @@ Runs in Docker containers on a **RunPod** pod.
 
 ## Data
 
-- **SQLite**, one file on pod's volume disk `/workspace`. No database server, no network storage, no external service.
-- Stores delivery days, sheets, stops, geocode results, `llm_calls`, checkpoints, exports.
+- **SQLite**, one file on pod's volume disk `/workspace`.
+- Stores drivers, devices, delivery days, sheets, stops, geocode results, `llm_calls`, checkpoints, exports. Every driver-owned row has `driver_id`.
 - `/workspace` survives pod stop and restart; lost only when pod **terminated**. Back up `/workspace` before terminating. Old days not critical: driver holds each day's Excel.
-- *Rejected:* Postgres + PostGIS (extra container); Supabase free (external, pauses after 7 idle days, no backups); RunPod network volume (SQLite locking unreliable on network filesystems).
 - **Collect generously**: keep all data that can later teach routes. GPS phase: location every **2 s** per driver + day, never in Langfuse. Database choice revisited then.
 - Migrations: Alembic.
 
 ## Hosting: RunPod
 
-- **CPU pod**: model calls go to OpenRouter, no GPU.
-- One container `app`: FastAPI + agent + built frontend. No database container.
+- **CPU pod**: model calls go to OpenRouter.
+- One container `app`: FastAPI + agent + built admin web.
 - Persistent data (SQLite, exports) on `/workspace`, never on container disk (wiped on every stop).
-- PWA via pod's HTTPS proxy URL. Camera and service worker need HTTPS.
+- Driver app and admin web reach backend at pod's HTTPS proxy URL `https://<pod-id>-8000.proxy.runpod.net`. Stop/restart keeps URL. Pod terminated + recreated → new URL, every session lost, owner sends new invite links.
 
 ## Security and privacy
 
@@ -93,31 +101,43 @@ Runs in Docker containers on a **RunPod** pod.
 - **Customer names masked** before traces leave app (Langfuse `mask_otel_spans`). Addresses + paper codes kept.
 - Photos deleted after day exported. Structured stops kept.
 - Sample sheets = real data: only in private repo `farazyb/newspaper-router-samples`, cloned into `specs/samples/` (gitignored). Main repo may go public; samples repo never.
-- **Access** (`specs/plans/access.md`, ADR 0002, 0003): drivers join by one-time invite link → long-lived device session cookie (`__Host-session`, `HttpOnly`, `Secure`, `SameSite=Strict`). One admin, password hashed with stdlib `hashlib.scrypt`, set/reset by `uv run admin-password`. All routes get caller from one dependency `current_user()`. Pod URL is public.
 - Secrets only in env vars, never in repo.
+
+### Access
+
+ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owner admits get in.
+
+- **Driver:** owner creates driver on `/admin` → system **driver code** (sequential, `D001`) + one-time **invite link** `https://<app>/join#<code>` with QR, Copy, Share. Invite code random ≥128 bits, only its hash stored; after `#`, so never in server logs. Unused invite expires after **7 days**; one invite = one device.
+- Joining swaps invite for long-lived **device session** cookie `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`), **400 days**, renewed on every use. Driver app's session handling: `specs/plans/android-app.md`.
+- Admin actions per driver: New link (old unused invite dies, devices stay), revoke device, rename, delete driver (final, after confirm). Device list: created, last seen, user agent.
+- **Admin:** one password, hashed with stdlib `hashlib.scrypt`, set/reset by `uv run admin-password` (asks twice, hidden input; reset ends all admin sessions). Admin session cookie `__Host-admin-session`, **30 days**, renewed on use. Login: 5 wrong passwords in 15 min → `429` (in-memory counter).
+- All routes get caller from one dependency `current_user()` (driver or admin). Driver queries scoped to own driver; admin reads every driver's data. No valid session → `401`.
+- `/api/health` public (deploy checks).
+- CSRF: same origin + `SameSite=Strict`.
 
 ## Observability
 
 - **Langfuse Cloud, EU** (`https://cloud.langfuse.com`, Ireland), free Hobby: 50k units/month, 30 days history, 2 users. Expected: few hundred units/day. AI side only; 30-day debug view, `llm_calls` is permanent record.
 - Langfuse Python SDK v5, LangGraph via `langfuse.langchain.CallbackHandler`. Env: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENVIRONMENT`.
-- Per trace: nodes, prompts, structured outputs, tokens, cost, latency, errors. `user_id` = driver, `session_id` = delivery day, tags = model + prompt version.
-- **Cost** from OpenRouter usage accounting (`usage: {include: true}`), never guessed.
+- Per trace: nodes, prompts, structured outputs, tokens, cost, latency, errors. `user_id` = driver code, `session_id` = delivery day, tags = model + prompt version.
+- **Cost** from OpenRouter usage accounting (`usage: {include: true}`), never guessed. Recorded per driver, shown in admin page.
 - **Langfuse "AI Engineering Loop":** Trace → Monitor → Build datasets → Experiment → Evaluate → deploy → repeat. Review-step corrections become dataset items (extracted row = input, corrected row = expected output).
 - GPS and other high-volume telemetry never in Langfuse (point every 2 s ≈ 43,200 units/day).
 - Backend logs: structured JSON.
 
 ## Quality and evals
 
-- TDD, stubs, test layout: `code-standard.md`. Python: `pytest`. Frontend: Angular test runner.
+- TDD, stubs, test layout: `code-standard.md`. Python: `pytest`. Admin web: Angular test runner (Vitest).
 - **Golden set:** sample photos + hand-checked expected output (JSON), in private samples repo, plain git (no LFS).
-- **Evals:** real model via OpenRouter on golden set, scored per field and per stop. **Local command only** (`nx run agent:eval`), run by owner when a prompt, output schema or model config changes. Not in CI. **Below 98%: don't merge.**
+- **Evals:** real model via OpenRouter on golden set, scored per field and per stop. **Local command only** (`nx run agent:eval`), run by owner when a prompt, output schema or model config changes. **Below 98%: don't merge.**
 
 ## End-to-end tests
 
-- **Playwright Test** (`@playwright/test`, TypeScript) in top-level **`e2e/`**: own `package.json`, `playwright.config.ts`, tests, fixtures.
+- **Playwright Test** (`@playwright/test`, TypeScript) in top-level **`e2e/`**: own `package.json`, `playwright.config.ts`, tests, fixtures. Covers admin web and driver web pages.
 - **`eslint-plugin-playwright`** in `e2e/`: lint for auto-waiting assertions. Rules in `e2e/eslint.config.mjs`.
 - Runs real Angular app, real FastAPI, fresh SQLite file. LLM and PDOK **always stubs**. AI quality: evals only.
-- Android device emulation (screen, touch, user agent). Photos from golden set fed to capture screen.
+- Projects: `android` (Pixel 7 emulation: screen, touch, user agent) and `laptop` (Desktop Chrome: admin, join, layout at every checked width).
+- Driver app tests: `specs/plans/android-app.md`.
 - CI: 1 worker, global timeout, traces on first retry only, HTML report + traces as artifacts.
 
 ### Stub mode
@@ -133,16 +153,14 @@ Both in committed `.mcp.json` at repo root (project scope).
 
 ## Git workflow, hooks and CI/CD
 
-Full plan: `specs/plans/ci-cd.md` (approved 2026-12-06).
-
 ### Branching
 
-- `feature/*` (from `develop`) → `develop` → `main`. `feature` → `develop`: **squash** (PR title = commit message). `develop` → `main`: **merge commit**.
-- Repo **public**; samples stay in private repo. GitHub rulesets on `main` + `develop`: no direct push, no force push, no delete, PR required, `ci-ok` green.
+- `feature/*` (from `develop`) → `develop` → `main`. `feature` → `develop`: **squash** (PR title = commit message). `develop` → `main`: **merge commit** (branches never diverge, no back-merge).
+- Repo **public**; samples stay in private repo. GitHub rulesets on `main` + `develop`: no direct push, no force push, no delete, PR required, `ci-ok` green. Set by owner (`README.md`).
 
 ### Nx workspace
 
-Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`). Targets: `lint`, `typecheck` (Python: pyright; TypeScript: `tsc`), `test` (80% coverage), `build`; `backend` also `docker`; `e2e`: `e2e`. No Nx Cloud.
+Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`). Targets: `lint`, `typecheck` (Python: pyright; TypeScript: `tsc`), `test` (80% coverage), `build`; `backend` also `docker` (whole-app image); `e2e`: `e2e`. `nx.json` `defaultBase: develop`. Root config change (`nx.json`, root `package.json`, lockfiles, CI files) marks every project affected.
 
 ### Local hooks (`pre-commit` framework)
 
@@ -158,7 +176,7 @@ Installed once per clone. `--no-verify` not allowed.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). |
+| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). Node + Python deps cached. |
 | `release.yml` | Push to `main` | Build one image `app`, push to **GHCR**, tag = commit SHA. |
 | `deploy.yml` | **Manual only** | Deploy chosen tag to RunPod. Pressing button = approval. |
 
@@ -166,6 +184,7 @@ Secrets (OpenRouter key, RunPod API key) are repo secrets, never in workflow fil
 
 ## Tooling
 
-- Python: `uv` (envs + deps). Always `uv run <tool>`, never `python3` / `python` / `pip`.
+- Python: `uv` (envs + deps). One `uv` workspace at repo root: `agent`, `backend`, `tools`, one lockfile. Always `uv run <tool>`, never `python3` / `python` / `pip`.
+- Versions pinned: Angular 22 + Nx 24; Python + Node via `.python-version` / `.nvmrc`.
 - `npm run check`: every check in one command (`code-standard.md`).
-- Local runs: `docker compose`, matching RunPod setup.
+- Local runs: `docker compose` (one service `app`, port 8000), matching RunPod setup. Native dev: `nx serve frontend` + `nx serve backend`, `proxy.conf.json` sends `/api/**` to `http://localhost:8000`.

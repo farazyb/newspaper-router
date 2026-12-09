@@ -110,6 +110,7 @@ Per-tech rules in `specs/standards/<tech>.md`, two sections: **Best practices** 
 |---|---|---|
 | Angular | `specs/standards/angular.md` | `frontend/AGENTS.md` |
 | Backend (Python, FastAPI) | `specs/standards/backend.md` | `backend/AGENTS.md` |
+| Android (Kotlin, Jetpack Compose) | `specs/standards/android.md` | `android/AGENTS.md` |
 
 New standard only when needed: file + row here + pointer `AGENTS.md`.
 
@@ -144,7 +145,7 @@ Every plan and issue answers each line. Answer = test, or `n/a` + reason (in pla
 - **Exact boundary:** value at limit and just past it (e.g. exactly 7 days, 7 days + 1 s). Spec words decide: "older than" → `>`, "at least" → `>=`.
 - **Ended state:** revoked, expired, deleted, logged out. Checked on every use, not only at start.
 - **Missing input:** absent header, cookie or field; empty value.
-- **Every width** (UI): screen right at 320–1920px and on both sides of each breakpoint used; no page-level sideways scroll. Long text (names, links) wraps.
+- **Every width** (web UI): screen right at 320–1920px and on both sides of each breakpoint used; no page-level sideways scroll. Long text (names, links) wraps.
 
 ### Edge cases from the start
 
@@ -186,5 +187,5 @@ Same red → green → refactor: E2E test seen failing before flow built. **One 
 - Python: `agent/tests/`, `backend/tests/`, mirroring package structure. Fixtures in `tests/fixtures/`.
 - Golden set: `specs/samples/`. Expected output beside photo: `<photo-name>.expected.json`.
 - Frontend: `*.spec.ts` beside code.
-- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`. One cross-cutting exception: `e2e/tests/layout.spec.ts`, one test per screen at every checked width (`specs/brand.md` Layout).
+- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`. One cross-cutting exception: `e2e/tests/layout.spec.ts`, one test per screen at every checked width (`specs/standards/angular.md` Layout).
 - Test names = behaviour in domain terms (`GLOSSARY.md`). E.g. `test_letter_after_house_number_is_kept_separately`.
