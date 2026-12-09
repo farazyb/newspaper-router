@@ -81,6 +81,13 @@ jobs:
       - run: uv sync --locked
       - if: matrix.project == 'e2e'
         run: npx playwright install --with-deps chromium
+      - if: matrix.project == 'android'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: matrix.project == 'android'
+        uses: gradle/actions/setup-gradle@v6
       - run: npx nx run-many -t lint typecheck test build e2e -p ${{ matrix.project }}
       - if: always() && matrix.project == 'e2e'
         uses: actions/upload-artifact@v7

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Newspaper Router</string>
+    <string name="status_title">Server status</string>
+    <string name="status_checking">Checking…</string>
+    <string name="status_server">Server</string>
+    <string name="status_agent">Agent</string>
+    <string name="status_running">Running</string>
+    <string name="status_not_responding">Not responding</string>
+</resources>

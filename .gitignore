@@ -45,3 +45,10 @@ coverage/
 
 # SQLite files
 *.db
+
+# Android
+android/local.properties
+android/.gradle/
+android/**/build/
+*.jks
+*.keystore

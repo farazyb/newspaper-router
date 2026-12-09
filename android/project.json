@@ -1,0 +1,24 @@
+{
+  "name": "android",
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "android/app/src",
+  "targets": {
+    "lint": {
+      "command": "node android/gradlew.mjs lintDebug",
+      "parallelism": false
+    },
+    "typecheck": {
+      "command": "node android/gradlew.mjs compileDebugKotlin",
+      "parallelism": false
+    },
+    "test": {
+      "command": "node android/gradlew.mjs koverVerifyDebug",
+      "parallelism": false
+    },
+    "build": {
+      "command": "node android/gradlew.mjs assembleDebug",
+      "parallelism": false
+    }
+  }
+}
