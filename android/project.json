@@ -19,6 +19,10 @@
     "build": {
       "command": "node android/gradlew.mjs assembleDebug",
       "parallelism": false
+    },
+    "device-test": {
+      "command": "node android/gradlew.mjs connectedDebugAndroidTest",
+      "parallelism": false
     }
   }
 }

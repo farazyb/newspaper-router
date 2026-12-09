@@ -97,9 +97,78 @@ jobs:
             e2e/playwright-report
             e2e/test-results
 
+  android-device:
+    needs: affected
+    if: contains(fromJSON(needs.affected.outputs.projects), 'android')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: uv sync --locked
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the backend in stub mode with a fresh database
+        env:
+          AI_MODE: stub
+          DATABASE_PATH: ${{ runner.temp }}/android-device.db
+        run: |
+          nohup uv run uvicorn backend.main:app --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://localhost:8000/api/health; do sleep 1; done'
+      - uses: actions/cache@v6
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-37.0-google_apis-x86_64
+      - if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: '37.0'
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "AVD snapshot created for the cache."
+      - uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: '37.0'
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb reverse tcp:8000 tcp:8000
+            npx nx run android:device-test
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-device-report
+          path: |
+            android/app/build/reports/androidTests
+            android/app/build/outputs/androidTest-results
+            ${{ runner.temp }}/backend.log
+
   ci-ok:
     if: always()
-    needs: [gitleaks, pr-title, affected, check]
+    needs: [gitleaks, pr-title, affected, check, android-device]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
