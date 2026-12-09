@@ -6,8 +6,9 @@ from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
 
-TYPESCRIPT_STRING = r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`"""
-TYPESCRIPT_JSDOC = r"/\*\*.*?\*/"
+QUOTED_STRING = r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`"""
+DOC_COMMENT = r"/\*\*.*?\*/"
+SLASH_COMMENT = r"(?P<comment>//[^\n]*|/\*.*?\*/)"
 TYPESCRIPT_BEFORE_REGEX_LITERAL = r"(?:(?<=[(,=:\[!&|?{;>])|(?<=\breturn))\s*"
 TYPESCRIPT_REGEX_CHARACTER_CLASS = r"\[(?:\\.|[^\]\\\n])*\]"
 TYPESCRIPT_REGEX_LITERAL = (
@@ -15,14 +16,12 @@ TYPESCRIPT_REGEX_LITERAL = (
     rf"(?:\\.|{TYPESCRIPT_REGEX_CHARACTER_CLASS}|[^/\\\n\[])+/"
 )
 TYPESCRIPT_COMMENT = re.compile(
-    rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|{TYPESCRIPT_REGEX_LITERAL}"
-    r"|(?P<comment>//[^\n]*|/\*.*?\*/)",
+    rf"{QUOTED_STRING}|{DOC_COMMENT}|{TYPESCRIPT_REGEX_LITERAL}|{SLASH_COMMENT}",
     re.DOTALL,
 )
 KOTLIN_RAW_STRING = r'""".*?"""'
 KOTLIN_COMMENT = re.compile(
-    rf"{KOTLIN_RAW_STRING}|{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}"
-    r"|(?P<comment>//[^\n]*|/\*.*?\*/)",
+    rf"{KOTLIN_RAW_STRING}|{QUOTED_STRING}|{DOC_COMMENT}|{SLASH_COMMENT}",
     re.DOTALL,
 )
 HTML_COMMENT = re.compile(r"(?P<comment><!--.*?-->)", re.DOTALL)
