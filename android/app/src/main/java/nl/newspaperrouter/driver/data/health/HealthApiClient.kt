@@ -1,5 +1,6 @@
 package nl.newspaperrouter.driver.data.health
 
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,7 +16,11 @@ class HealthApiClient(
         val request = Request.Builder().url("$baseUrl/api/health").build()
         return httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Health call failed with HTTP ${response.code}")
-            Json.decodeFromString(response.body.string())
+            try {
+                Json.decodeFromString(response.body.string())
+            } catch (e: SerializationException) {
+                throw IOException("Health reply is not health JSON", e)
+            }
         }
     }
 }
