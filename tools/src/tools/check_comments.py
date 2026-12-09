@@ -19,6 +19,12 @@ TYPESCRIPT_COMMENT = re.compile(
     r"|(?P<comment>//[^\n]*|/\*.*?\*/)",
     re.DOTALL,
 )
+KOTLIN_RAW_STRING = r'""".*?"""'
+KOTLIN_COMMENT = re.compile(
+    rf"{KOTLIN_RAW_STRING}|{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}"
+    r"|(?P<comment>//[^\n]*|/\*.*?\*/)",
+    re.DOTALL,
+)
 HTML_COMMENT = re.compile(r"(?P<comment><!--.*?-->)", re.DOTALL)
 CSS_COMMENT = re.compile(r"(?P<comment>/\*.*?\*/)", re.DOTALL)
 
@@ -38,6 +44,8 @@ def find_pattern_comment_lines(pattern: re.Pattern[str], text: str) -> Iterator[
 COMMENT_FINDERS: dict[str, Callable[[str], Iterator[int]]] = {
     ".py": find_python_comment_lines,
     ".ts": partial(find_pattern_comment_lines, TYPESCRIPT_COMMENT),
+    ".kt": partial(find_pattern_comment_lines, KOTLIN_COMMENT),
+    ".kts": partial(find_pattern_comment_lines, KOTLIN_COMMENT),
     ".html": partial(find_pattern_comment_lines, HTML_COMMENT),
     ".css": partial(find_pattern_comment_lines, CSS_COMMENT),
 }
