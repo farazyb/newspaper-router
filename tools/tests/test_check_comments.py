@@ -121,3 +121,54 @@ def test_css_block_comment_fails_naming_file_and_line(
 
     assert main([str(source)]) == 1
     assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_kotlin_line_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "Module.kt"
+    source.write_text("val x = 1\n// explain x\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_kotlin_slashes_inside_a_string_pass(tmp_path: Path) -> None:
+    source = tmp_path / "build.gradle.kts"
+    source.write_text('buildConfigField("String", "API_BASE_URL", "\\"http://localhost:8000\\"")\n')
+
+    assert main([str(source)]) == 0
+
+
+def test_kotlin_slashes_inside_a_raw_string_pass(tmp_path: Path) -> None:
+    source = tmp_path / "Module.kt"
+    source.write_text('val body = """{"url":"http://localhost"}"""\n')
+
+    assert main([str(source)]) == 0
+
+
+def test_kotlin_script_line_comment_fails_naming_file_and_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "build.gradle.kts"
+    source.write_text('plugins {\n    // explain plugins\n    id("demo")\n}\n')
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_kotlin_block_comment_fails_naming_its_first_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "Module.kt"
+    source.write_text("val x = 1\n/* explain\n   x */\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:2" in capsys.readouterr().out
+
+
+def test_kotlin_kdoc_passes(tmp_path: Path) -> None:
+    source = tmp_path / "Module.kt"
+    source.write_text("/** Returns the answer. */\nfun answer() = 42\n")
+
+    assert main([str(source)]) == 0
