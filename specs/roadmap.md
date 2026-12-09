@@ -1,6 +1,6 @@
 # Roadmap
 
-> Status: **Draft** (2026-12-09), from `mission.md` (former "Not in v1") and access plan's later items. Order below = order written, not priority; owner sets priority. Change only by explicit owner decision.
+> Status: **Draft** (2026-12-09). "Later" order = order written, not priority; owner sets priority. Change only by explicit owner decision.
 
 ## Built
 

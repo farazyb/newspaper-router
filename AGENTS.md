@@ -44,7 +44,7 @@ Writing style for files:
 | `docs/agents/` | Config for Matt Pocock engineering skills (issue tracker, triage labels, domain docs). |
 | `docs/adr/` | Architecture decision records. **Local only**: gitignored, never pushed. |
 | `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`, `web-design-guidelines` (Vercel, MIT: UI review rules for `frontend/`; `specs/brand.md` wins on conflict). |
-| `.github/workflows/` | CI/CD: `ci.yml`; `release.yml`, `deploy.yml` come with first deploy (`specs/tech.md`). |
+| `.github/workflows/` | CI/CD: `ci.yml`. `release.yml`, `deploy.yml` as in `specs/tech.md`, not created yet. |
 
 Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, `specs/tech.md`, `specs/roadmap.md`.
 

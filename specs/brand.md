@@ -51,7 +51,7 @@ Camera/scanner surface: `#0F0F0E`, inner `#1E1E1C`, text `#F2F1ED`, mute `#B9B7A
 
 ### Accent
 
-- One accent only: **graphite** (default). Primary button = `on-dark` fill + `dark` label on dark surface, or `ink` fill + `card` label on light.
+- One accent only: **graphite**. Primary button = `on-dark` fill + `dark` label on dark surface, or `ink` fill + `card` label on light.
 - Accent only for primary button, focus ring, selected state. Elsewhere under 3% of screen.
 
 ### Colour rules

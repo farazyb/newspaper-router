@@ -79,11 +79,13 @@ Same rules via Angular CLI MCP `get_best_practices`. Agent docs: [llms.txt](http
 - **Responsive.** Tailwind breakpoints only (`sm`, `md`, `lg`, `xl`, `2xl`); no own `@media` width query. Every screen checked at the widths in Layout below.
 - **Brand look** (`specs/brand.md`) in CSS:
   - Theme: light default, dark via `prefers-color-scheme`.
-  - Geist from `@fontsource/geist`, weight CSS imported in `styles.css`. Fallback `system-ui, sans-serif`.
+  - Geist (`specs/tech.md`): weight CSS imported in `styles.css`. Fallback `system-ui, sans-serif`.
   - Numbers `font-variant-numeric: tabular-nums`. Headings `text-wrap: balance`.
   - Animate only `transform` and `opacity`. Never `transition: all`. `prefers-reduced-motion`: no animation.
   - Focus: `:focus-visible` only, 2px outline `currentColor`, offset 3px.
   - Icons: inline stroke SVG, `currentColor`. Icon button needs `aria-label`.
+
+Add owner rules only where official rules don't cover it.
 
 ### Layout
 
@@ -98,5 +100,3 @@ Every screen right at every width, 320px to 1920px. "Mobile-first" (driver pages
 - **Lists of records** (e.g. drivers): one markup. Below `lg` each record a stacked block, values with visible labels, action full width. From `lg` aligned columns, one header row; per-value labels visually hidden, screen reader keeps them. No sideways-scrolling tables.
 - **Main buttons:** full width below `sm` on driver pages; own width from `sm`. Record actions full width while record stacked (below `lg`).
 - **Checked widths:** 320, 375, 639, 640, 768, 1023, 1024, 1280, 1920.
-
-Add owner rules only where official rules don't cover it.

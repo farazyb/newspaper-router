@@ -107,13 +107,13 @@ Runs in Docker containers on a **RunPod** pod.
 
 ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owner admits get in.
 
-- **Driver:** owner creates driver on `/admin` → system **driver code** (sequential, `D001`) + one-time **invite link** `https://<app>/join#<code>` with QR, Copy, Share. Invite code random ≥128 bits, only its hash stored; after `#`, so never in server logs. Unused invite expires after **7 days**; one invite = one device.
+- **Driver:** owner creates driver on `/admin` → system **driver code** (sequential, `D001`) + one-time **invite link** `https://<app>/join#<code>` (`<app>` = pod URL) with QR, Copy, Share. Invite code random ≥128 bits, only its hash stored; after `#`, so never in server logs. Unused invite expires after **7 days**; one invite = one device.
 - Joining swaps invite for long-lived **device session** cookie `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`), **400 days**, renewed on every use. Driver app's session handling: `specs/plans/android-app.md`.
 - Admin actions per driver: New link (old unused invite dies, devices stay), revoke device, rename, delete driver (final, after confirm). Device list: created, last seen, user agent.
 - **Admin:** one password, hashed with stdlib `hashlib.scrypt`, set/reset by `uv run admin-password` (asks twice, hidden input; reset ends all admin sessions). Admin session cookie `__Host-admin-session`, **30 days**, renewed on use. Login: 5 wrong passwords in 15 min → `429` (in-memory counter).
 - All routes get caller from one dependency `current_user()` (driver or admin). Driver queries scoped to own driver; admin reads every driver's data. No valid session → `401`.
 - `/api/health` public (deploy checks).
-- CSRF: same origin + `SameSite=Strict`.
+- CSRF (browser): same origin + `SameSite=Strict`. Driver app: `specs/plans/android-app.md`.
 
 ## Observability
 
@@ -136,7 +136,7 @@ ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owne
 - **Playwright Test** (`@playwright/test`, TypeScript) in top-level **`e2e/`**: own `package.json`, `playwright.config.ts`, tests, fixtures. Covers admin web and driver web pages.
 - **`eslint-plugin-playwright`** in `e2e/`: lint for auto-waiting assertions. Rules in `e2e/eslint.config.mjs`.
 - Runs real Angular app, real FastAPI, fresh SQLite file. LLM and PDOK **always stubs**. AI quality: evals only.
-- Projects: `android` (Pixel 7 emulation: screen, touch, user agent) and `laptop` (Desktop Chrome: admin, join, layout at every checked width).
+- Projects: `android` (Chrome browser on Pixel 7 emulation: screen, touch, user agent; not the driver app) and `laptop` (Desktop Chrome: admin, join, layout at every checked width).
 - Driver app tests: `specs/plans/android-app.md`.
 - CI: 1 worker, global timeout, traces on first retry only, HTML report + traces as artifacts.
 
@@ -185,6 +185,6 @@ Secrets (OpenRouter key, RunPod API key) are repo secrets, never in workflow fil
 ## Tooling
 
 - Python: `uv` (envs + deps). One `uv` workspace at repo root: `agent`, `backend`, `tools`, one lockfile. Always `uv run <tool>`, never `python3` / `python` / `pip`.
-- Versions pinned: Angular 22 + Nx 24; Python + Node via `.python-version` / `.nvmrc`.
+- Versions pinned: Nx 24 (matches Angular 22); Python + Node via `.python-version` / `.nvmrc`.
 - `npm run check`: every check in one command (`code-standard.md`).
 - Local runs: `docker compose` (one service `app`, port 8000), matching RunPod setup. Native dev: `nx serve frontend` + `nx serve backend`, `proxy.conf.json` sends `/api/**` to `http://localhost:8000`.
