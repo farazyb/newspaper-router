@@ -1,0 +1,37 @@
+package nl.newspaperrouter.driver.ui.status
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import nl.newspaperrouter.driver.data.health.Health
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class StatusScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun `shows the server running and the agent not responding`() {
+        composeRule.setContent {
+            StatusContent(StatusUiState.Loaded(Health(backend = "ok", agent = "down")))
+        }
+
+        composeRule.onNodeWithText("Running").assertIsDisplayed()
+        composeRule.onNodeWithText("Not responding").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the agent running when it is ok`() {
+        composeRule.setContent {
+            StatusContent(StatusUiState.Loaded(Health(backend = "ok", agent = "ok")))
+        }
+
+        composeRule.onAllNodesWithText("Running").assertCountEquals(2)
+    }
+}
