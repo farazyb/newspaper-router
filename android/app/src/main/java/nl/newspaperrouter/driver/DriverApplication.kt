@@ -2,4 +2,8 @@ package nl.newspaperrouter.driver
 
 import android.app.Application
 
-class DriverApplication : Application()
+/** Driver app process; holds the one [AppContainer]. */
+class DriverApplication : Application() {
+    /** Objects shared by the whole app. */
+    val container = AppContainer()
+}

@@ -5,7 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import kotlinx.coroutines.Dispatchers
+import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
+import nl.newspaperrouter.driver.data.health.HealthRepository
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,9 +21,7 @@ class StatusScreenTest {
 
     @Test
     fun `shows the server running and the agent not responding`() {
-        composeRule.setContent {
-            StatusContent(StatusUiState.Loaded(Health(backend = "ok", agent = "down")))
-        }
+        showScreen(FakeHealthRepository(Health(backend = "ok", agent = "down")))
 
         composeRule.onNodeWithText("Running").assertIsDisplayed()
         composeRule.onNodeWithText("Not responding").assertIsDisplayed()
@@ -28,10 +29,14 @@ class StatusScreenTest {
 
     @Test
     fun `shows the agent running when it is ok`() {
-        composeRule.setContent {
-            StatusContent(StatusUiState.Loaded(Health(backend = "ok", agent = "ok")))
-        }
+        showScreen(FakeHealthRepository(Health(backend = "ok", agent = "ok")))
 
         composeRule.onAllNodesWithText("Running").assertCountEquals(2)
+    }
+
+    private fun showScreen(repository: HealthRepository) {
+        composeRule.setContent {
+            StatusScreen(StatusViewModel(repository, Dispatchers.Unconfined))
+        }
     }
 }

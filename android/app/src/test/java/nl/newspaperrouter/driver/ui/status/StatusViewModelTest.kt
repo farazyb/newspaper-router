@@ -7,8 +7,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
-import nl.newspaperrouter.driver.data.health.HealthRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -38,10 +38,4 @@ class StatusViewModelTest {
 
             assertEquals(StatusUiState.Loaded(health), viewModel.uiState.value)
         }
-
-    private class FakeHealthRepository(
-        private val health: Health,
-    ) : HealthRepository {
-        override suspend fun fetchHealth(): Health = health
-    }
 }
