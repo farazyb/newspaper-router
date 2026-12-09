@@ -9,8 +9,10 @@ import {
 import { logInOnAdminPage } from '../fixtures/admin';
 import { createDriver, test as joinedPhoneTest } from '../fixtures/driver';
 
-const WIDTHS = [320, 375, 768, 1023, 1024, 1280, 1920];
+const WIDTHS = [320, 375, 639, 640, 768, 1023, 1024, 1280, 1920];
 const DRIVER_COLUMN_MAX_WIDTH = 512;
+const MESSAGE_MAX_GAP_TO_BOTTOM = 96;
+const MESSAGE_MAX_OFFSET_FROM_MIDDLE = 8;
 const SAME_ROW_MAX_OFFSET = 56;
 const LONG_NAME = 'Annemarie van den Berg-Hoogendoorn de Vries';
 const ANDROID_CHROME =
@@ -39,24 +41,75 @@ async function expectNoSidewaysScroll(page: Page, width: number) {
     .toBe(0);
 }
 
-async function expectNarrowColumnOnMonitor(
+async function boxesOf(first: Locator, second: Locator) {
+  const [firstBox, secondBox] = await Promise.all([
+    first.boundingBox(),
+    second.boundingBox(),
+  ]);
+  if (!firstBox || !secondBox) {
+    throw new Error('Both elements must be on screen to measure them');
+  }
+  return [firstBox, secondBox] as const;
+}
+
+function viewportHeight(page: Page): number {
+  const size = page.viewportSize();
+  if (!size) {
+    throw new Error('The page needs a fixed viewport size');
+  }
+  return size.height;
+}
+
+async function messageGapToBottom(page: Page, heading: Locator, text: Locator) {
+  const [, textBox] = await boxesOf(heading, text);
+  return viewportHeight(page) - (textBox.y + textBox.height);
+}
+
+async function messageOffsetFromMiddle(
+  page: Page,
+  heading: Locator,
+  text: Locator,
+) {
+  const [headingBox, textBox] = await boxesOf(heading, text);
+  const middle = (headingBox.y + textBox.y + textBox.height) / 2;
+  return Math.abs(middle - viewportHeight(page) / 2);
+}
+
+async function expectMessageAtBottomBelowSm(
   page: Page,
   heading: Locator,
 ): Promise<void> {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  const text = page.getByRole('status');
+  for (const width of [375, 639]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect
+      .poll(() => messageGapToBottom(page, heading, text), {
+        message: `message is not at the bottom at ${String(width)}px`,
+      })
+      .toBeLessThan(MESSAGE_MAX_GAP_TO_BOTTOM);
+  }
+}
+
+async function expectMessageInMiddleFromSm(
+  page: Page,
+  heading: Locator,
+): Promise<void> {
+  const text = page.getByRole('status');
+  for (const width of [640, 1920]) {
+    await page.setViewportSize({ width, height: 1080 });
+    await expect
+      .poll(() => messageOffsetFromMiddle(page, heading, text), {
+        message: `message is not in the middle at ${String(width)}px`,
+      })
+      .toBeLessThanOrEqual(MESSAGE_MAX_OFFSET_FROM_MIDDLE);
+  }
   await expect
     .poll(async () => (await heading.boundingBox())?.width)
     .toBeLessThanOrEqual(DRIVER_COLUMN_MAX_WIDTH);
 }
 
 async function verticalDistance(above: Locator, below: Locator) {
-  const [aboveBox, belowBox] = await Promise.all([
-    above.boundingBox(),
-    below.boundingBox(),
-  ]);
-  if (!aboveBox || !belowBox) {
-    throw new Error('Both elements must be on screen to compare them');
-  }
+  const [aboveBox, belowBox] = await boxesOf(above, below);
   return belowBox.y - aboveBox.y;
 }
 
@@ -96,7 +149,7 @@ async function openDashboardWithInviteLink(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
-test('ask your admin screen fits every width and stays narrow on a monitor', async ({
+test('ask your admin screen fits every width, sits at the bottom on a phone and in the middle from 640px', async ({
   page,
 }) => {
   await page.goto('/');
@@ -106,10 +159,11 @@ test('ask your admin screen fits every width and stays narrow on a monitor', asy
   await expect(heading).toBeVisible();
 
   await expectNoSidewaysScrollAtEveryWidth(page);
-  await expectNarrowColumnOnMonitor(page, heading);
+  await expectMessageAtBottomBelowSm(page, heading);
+  await expectMessageInMiddleFromSm(page, heading);
 });
 
-test('join screen fits every width and stays narrow on a monitor', async ({
+test('join screen fits every width, sits at the bottom on a phone and in the middle from 640px', async ({
   page,
 }) => {
   await page.goto('/join#not-a-real-code');
@@ -117,17 +171,19 @@ test('join screen fits every width and stays narrow on a monitor', async ({
   await expect(heading).toBeVisible();
 
   await expectNoSidewaysScrollAtEveryWidth(page);
-  await expectNarrowColumnOnMonitor(page, heading);
+  await expectMessageAtBottomBelowSm(page, heading);
+  await expectMessageInMiddleFromSm(page, heading);
 });
 
 joinedPhoneTest(
-  'welcome screen fits every width and stays narrow on a monitor',
+  'welcome screen fits every width, sits at the bottom on a phone and in the middle from 640px',
   async ({ page }) => {
     const heading = page.getByRole('heading', { name: 'Welcome' });
     await expect(heading).toBeVisible();
 
     await expectNoSidewaysScrollAtEveryWidth(page);
-    await expectNarrowColumnOnMonitor(page, heading);
+    await expectMessageAtBottomBelowSm(page, heading);
+    await expectMessageInMiddleFromSm(page, heading);
   },
 );
 
