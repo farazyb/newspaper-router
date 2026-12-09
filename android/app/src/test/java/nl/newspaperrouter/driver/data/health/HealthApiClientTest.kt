@@ -47,5 +47,12 @@ class HealthApiClientTest {
         assertThrows(IOException::class.java) { client().fetchHealth() }
     }
 
+    @Test
+    fun `fails with an io error when the reply is not health json`() {
+        server.enqueue(MockResponse.Builder().body("<html>Log in to this Wi-Fi</html>").build())
+
+        assertThrows(IOException::class.java) { client().fetchHealth() }
+    }
+
     private fun client() = HealthApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
 }
