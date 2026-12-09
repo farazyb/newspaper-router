@@ -28,7 +28,7 @@ Slow before every shift; errors at each step. Experienced driver's route knowled
 
 ## Users
 
-- **Drivers:** each on own Android phone, admitted by owner with invite link. Driver owns own delivery days; may use several phones (one invite link per phone).
+- **Drivers:** each on own Android phone with driver app, admitted by owner with invite link. Driver owns own delivery days; may use several devices (one invite link per device). iOS drivers later via web (`roadmap.md`).
 - **Owner (admin):** manages drivers on admin web page, may read every driver's data.
 - **Later:** drivers taking over or sharing routes (`roadmap.md`).
 

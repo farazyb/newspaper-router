@@ -1,6 +1,6 @@
 # Android standard
 
-> Applies to `android/` (driver app, Kotlin + Jetpack Compose, ADR 0004). Loaded via `android/AGENTS.md`, created with the folder. Conflict between sections? **Our rules** win. **Draft** (2026-12-09): tools and checks come with `specs/plans/android-app.md`.
+> Applies to `android/` (driver app, Kotlin + Jetpack Compose, ADR 0004). Loaded via `android/AGENTS.md`, created with the folder. Conflict between sections? **Our rules** win. Approved (2026-12-09) with `specs/plans/android-app.md`. Tools: `specs/tech.md` Driver app.
 
 ## Best practices
 
@@ -33,5 +33,19 @@ Paraphrased from official docs (checked 2026-12-09):
   - Tabular figures for numbers.
   - System "remove animations" setting on: no animation, final state shown.
   - Icon buttons and icons carrying meaning get a content description (TalkBack).
+
+- **Layers in code:** `ui/<screen>/` (screen + ViewModel), `data/<feature>/` (repository + data source). Manual DI: one `AppContainer` in `Application`.
+- **Tests,** same TDD rules as `specs/code-standard.md`:
+
+| Level | Where | Runs on | Tools | Use for |
+|---|---|---|---|---|
+| Unit | `app/src/test` | JVM | JUnit 4, `kotlinx-coroutines-test`, OkHttp `MockWebServer` | ViewModel state, repository, API client parsing + errors |
+| UI | `app/src/test` | JVM via Robolectric | Compose `createComposeRule` | Screen shows given state, click sends event |
+| Device | `app/src/androidTest` | emulator or phone | AndroidJUnitRunner + Compose UI test | One test per user flow, real app against real backend (`AI_MODE=stub`, fresh SQLite) |
+
+  - Kover **80% lines** on JVM tests (unit + UI); device tests not counted.
+  - Fakes over mocks: repository interface + fake for ViewModel tests.
+  - No `Thread.sleep`; Compose test waits (`waitUntil`) only.
+- **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline. detekt `CyclomaticComplexMethod` threshold 10. Comment rules as `code-standard.md`; KDoc `/** */` usage docs allowed.
 
 Add owner rules only where official rules don't cover it.

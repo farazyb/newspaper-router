@@ -1,6 +1,6 @@
 # Tech
 
-> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): driver app native Android, admin stays Angular web (ADR 0004). Sections "Quality and evals", "End-to-end tests" await review. Change only by explicit owner decision.
+> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): driver app native Android, admin stays Angular web (ADR 0004); Android tools from `specs/plans/android-app.md`. Sections "Quality and evals", "End-to-end tests" await review. Change only by explicit owner decision.
 
 ## Rule: KISS
 
@@ -29,14 +29,22 @@ Runs in Docker containers on a **RunPod** pod.
 
 ## Driver app: `android/`
 
-- **Native Android: Kotlin + Jetpack Compose** (owner decision 2026-12-09, ADR 0004). Android only.
+- **Native Android: Kotlin + Jetpack Compose** (owner decision 2026-12-09, ADR 0004). Android only; iOS drivers later via web (Admin web section).
 - v1 screens: capture sheets → processing progress → review doubtful rows → download Excel.
-- Tools, build, tests and delivery to phones: `specs/plans/android-app.md`; added here once approved.
+- Background GPS with screen off: foreground service, type `location`.
+- **Build:** Gradle wrapper, one module `app`, versions in `android/gradle/libs.versions.toml`. `compileSdk` + `targetSdk` 37, `minSdk` 31 (Android 12). Application id `nl.newspaperrouter.driver`, never changed. JDK 21 (CI Temurin; laptop: Android Studio bundled JDK).
+- **Libraries:** OkHttp + kotlinx.serialization (no Retrofit), manual DI with one `AppContainer` (no Hilt).
+- **API base URL:** `BuildConfig.API_BASE_URL`. Debug: `http://localhost:8000` via `adb reverse tcp:8000 tcp:8000`; cleartext only in debug, only to `localhost`. Release: Gradle property `apiBaseUrl` from repo variable `ANDROID_API_BASE_URL` (pod URL), HTTPS only; missing → build fails. Join plan: server host from invite link.
+- **Tests:** JUnit 4 + `kotlinx-coroutines-test` + OkHttp `MockWebServer` (unit), Robolectric + Compose `createComposeRule` (UI, JVM), AndroidJUnitRunner + Compose UI test on emulator or phone (device, real backend `AI_MODE=stub`). Kover 80% on JVM tests. Rules: `specs/standards/android.md`.
+- **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline.
+- **Delivery:** signed release APK as CI workflow artifact on push to `develop`; owner shares file by hand (e.g. WhatsApp), testers install over old one. No app store, no GitHub Release. Signing key made once by owner (offline backup; lost key = drivers reinstall), in CI from secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Before Google developer verification reaches Netherlands (2027): package + key registered on free limited distribution account (up to 20 devices). More drivers or updates by hand annoying: Google Play internal testing.
+- Laptop + phone setup: `android/README.md`.
 
 ## Admin web: `frontend/`
 
 - **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22). Built as static files; FastAPI serves them + `/api` from one origin.
 - Screens: admin dashboard `/admin` (dashboard-first) and driver web pages: welcome, join, ask admin (phone-first).
+- Driver web = later path for **iOS** drivers: after Android v1, "iOS web v1" (v1 driver flow); hardware features (GPS, voice) last, as PWA. Web GPS only while page open + screen on.
 - **Responsive web.** Every screen works at every width, 320px to 1920px. Layout rules: `specs/standards/angular.md` Layout.
 - **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. Owner decision 2026-12-08: one breakpoint system so resizing never breaks a page.
 - **Geist** self-hosted from npm `@fontsource/geist` (OFL-1.1), bundled at build. No runtime call to a font service.
@@ -108,12 +116,12 @@ Runs in Docker containers on a **RunPod** pod.
 ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owner admits get in.
 
 - **Driver:** owner creates driver on `/admin` → system **driver code** (sequential, `D001`) + one-time **invite link** `https://<app>/join#<code>` (`<app>` = pod URL) with QR, Copy, Share. Invite code random ≥128 bits, only its hash stored; after `#`, so never in server logs. Unused invite expires after **7 days**; one invite = one device.
-- Joining swaps invite for long-lived **device session** cookie `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`), **400 days**, renewed on every use. Driver app's session handling: `specs/plans/android-app.md`.
+- Joining swaps invite for long-lived **device session** cookie `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`), **400 days**, renewed on every use. Device = one app install or one browser (`GLOSSARY.md`). Driver app's session handling: join plan.
 - Admin actions per driver: New link (old unused invite dies, devices stay), revoke device, rename, delete driver (final, after confirm). Device list: created, last seen, user agent.
 - **Admin:** one password, hashed with stdlib `hashlib.scrypt`, set/reset by `uv run admin-password` (asks twice, hidden input; reset ends all admin sessions). Admin session cookie `__Host-admin-session`, **30 days**, renewed on use. Login: 5 wrong passwords in 15 min → `429` (in-memory counter).
 - All routes get caller from one dependency `current_user()` (driver or admin). Driver queries scoped to own driver; admin reads every driver's data. No valid session → `401`.
 - `/api/health` public (deploy checks).
-- CSRF (browser): same origin + `SameSite=Strict`. Driver app: `specs/plans/android-app.md`.
+- CSRF (browser): same origin + `SameSite=Strict`. Driver app: join plan.
 
 ## Observability
 
@@ -136,8 +144,8 @@ ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owne
 - **Playwright Test** (`@playwright/test`, TypeScript) in top-level **`e2e/`**: own `package.json`, `playwright.config.ts`, tests, fixtures. Covers admin web and driver web pages.
 - **`eslint-plugin-playwright`** in `e2e/`: lint for auto-waiting assertions. Rules in `e2e/eslint.config.mjs`.
 - Runs real Angular app, real FastAPI, fresh SQLite file. LLM and PDOK **always stubs**. AI quality: evals only.
-- Projects: `android` (Chrome browser on Pixel 7 emulation: screen, touch, user agent; not the driver app) and `laptop` (Desktop Chrome: admin, join, layout at every checked width).
-- Driver app tests: `specs/plans/android-app.md`.
+- Projects: `phone` (Chrome browser on Pixel 7 emulation: screen, touch, user agent; not the driver app) and `laptop` (Desktop Chrome: admin, join, layout at every checked width).
+- Driver app tests: Driver app section; device tests one per user flow.
 - CI: 1 worker, global timeout, traces on first retry only, HTML report + traces as artifacts.
 
 ### Stub mode
@@ -160,7 +168,7 @@ Both in committed `.mcp.json` at repo root (project scope).
 
 ### Nx workspace
 
-Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`). Targets: `lint`, `typecheck` (Python: pyright; TypeScript: `tsc`), `test` (80% coverage), `build`; `backend` also `docker` (whole-app image); `e2e`: `e2e`. `nx.json` `defaultBase: develop`. Root config change (`nx.json`, root `package.json`, lockfiles, CI files) marks every project affected.
+Projects: `frontend` (Angular, native Nx), `agent` + `backend` + `tools` (`project.json` → `uv`; `backend` depends on `agent`), `e2e` (Playwright, depends on `frontend` + `backend`), `android` (`project.json` → Gradle wrapper). Targets: `lint`, `typecheck` (Python: pyright; TypeScript: `tsc`; Kotlin: compile), `test` (80% coverage), `build`; `backend` also `docker` (whole-app image); `e2e`: `e2e`; `android` also `device-test` (not in `npm run check`). `nx.json` `defaultBase: develop`. Root config change (`nx.json`, root `package.json`, lockfiles, CI files) marks every project affected.
 
 ### Local hooks (`pre-commit` framework)
 
@@ -176,7 +184,7 @@ Installed once per clone. `--no-verify` not allowed.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). Node + Python deps cached. |
+| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). Node + Python deps cached; `android`: JDK 21 + Gradle cache. `android` affected: job `android-device` (backend `AI_MODE=stub`, emulator, `device-test`; `ci-ok` needs it). Push to `develop`, `android` affected: job `android-apk` uploads signed APK artifact. |
 | `release.yml` | Push to `main` | Build one image `app`, push to **GHCR**, tag = commit SHA. |
 | `deploy.yml` | **Manual only** | Deploy chosen tag to RunPod. Pressing button = approval. |
 
@@ -184,6 +192,7 @@ Secrets (OpenRouter key, RunPod API key) are repo secrets, never in workflow fil
 
 ## Tooling
 
+- Android: Android Studio + SDK on laptop, `JAVA_HOME` = Android Studio bundled JDK, `adb` on PATH (`android/README.md`).
 - Python: `uv` (envs + deps). One `uv` workspace at repo root: `agent`, `backend`, `tools`, one lockfile. Always `uv run <tool>`, never `python3` / `python` / `pip`.
 - Versions pinned: Nx 24 (matches Angular 22); Python + Node via `.python-version` / `.nvmrc`.
 - `npm run check`: every check in one command (`code-standard.md`).

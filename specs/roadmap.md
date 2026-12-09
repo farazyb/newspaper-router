@@ -12,7 +12,7 @@
 
 Scope and success: `mission.md`.
 
-1. **Driver app.** Native Android app (Kotlin + Jetpack Compose), plan `specs/plans/android-app.md`.
+1. **Driver app.** Native Android app (Kotlin + Jetpack Compose). Starts with base (walking skeleton: build, phone, backend, tests, CI, APK), plan `specs/plans/android-app.md`. Driver features: Android only until iOS web v1.
 2. **Capture → extract → geocode → review → export.** Agent pipeline (`tech.md` Agent) behind driver app screens.
 3. **Keep the day.** Days and stops saved per driver.
 
@@ -23,5 +23,8 @@ Scope and success: `mission.md`.
 - **Route ordering:** sequence stops, route optimization.
 - **GPS:** record actual route, location every 2 s per driver + day (`tech.md` Data); log drop-off automatically near each stop.
 - **Route learning:** derive route breakdowns from recorded drives; share them with drivers taking over a route.
-- **Driver feedback** on routes and stops.
+- **Driver feedback** on routes and stops, incl. **voice messages**: voice note tied to stop or route, to admin.
+- **iOS web v1:** after Android v1, v1 driver flow (capture, review, download) in Angular for iOS drivers.
+- **PWA hardware features:** GPS, voice etc. on web for iOS. Last.
+- **Brand intro:** `docs/prototypes/landing-intro.html` as intro in Android app + website; car becomes loading icon.
 - **In-app map and navigation.**
