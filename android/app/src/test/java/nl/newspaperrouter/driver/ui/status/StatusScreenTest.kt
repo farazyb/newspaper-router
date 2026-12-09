@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
 import nl.newspaperrouter.driver.data.health.HealthRepository
@@ -32,6 +33,17 @@ class StatusScreenTest {
         showScreen(FakeHealthRepository(Health(backend = "ok", agent = "ok")))
 
         composeRule.onAllNodesWithText("Running").assertCountEquals(2)
+    }
+
+    @Test
+    fun `shows checking while the health has not arrived`() {
+        showScreen(
+            object : HealthRepository {
+                override suspend fun fetchHealth(): Health = awaitCancellation()
+            },
+        )
+
+        composeRule.onNodeWithText("Checking…").assertIsDisplayed()
     }
 
     private fun showScreen(repository: HealthRepository) {
