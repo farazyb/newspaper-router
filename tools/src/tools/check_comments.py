@@ -8,9 +8,15 @@ from pathlib import Path
 
 TYPESCRIPT_STRING = r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`"""
 TYPESCRIPT_JSDOC = r"/\*\*.*?\*/"
-TYPESCRIPT_REGEX = r"(?<=[(,=:\[!&|?{};])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/"
+TYPESCRIPT_BEFORE_REGEX_LITERAL = r"(?:(?<=[(,=:\[!&|?{;>])|(?<=\breturn))\s*"
+TYPESCRIPT_REGEX_CHARACTER_CLASS = r"\[(?:\\.|[^\]\\\n])*\]"
+TYPESCRIPT_REGEX_LITERAL = (
+    rf"{TYPESCRIPT_BEFORE_REGEX_LITERAL}/(?![/*])"
+    rf"(?:\\.|{TYPESCRIPT_REGEX_CHARACTER_CLASS}|[^/\\\n\[])+/"
+)
 TYPESCRIPT_COMMENT = re.compile(
-    rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|{TYPESCRIPT_REGEX}|(?P<comment>//[^\n]*|/\*.*?\*/)",
+    rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|{TYPESCRIPT_REGEX_LITERAL}"
+    r"|(?P<comment>//[^\n]*|/\*.*?\*/)",
     re.DOTALL,
 )
 HTML_COMMENT = re.compile(r"(?P<comment><!--.*?-->)", re.DOTALL)
