@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,11 +23,14 @@ import nl.newspaperrouter.driver.R
 @Composable
 fun StatusScreen(viewModel: StatusViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    StatusContent(uiState)
+    StatusContent(uiState, viewModel::retry)
 }
 
 @Composable
-private fun StatusContent(uiState: StatusUiState) {
+private fun StatusContent(
+    uiState: StatusUiState,
+    onRetry: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -38,7 +42,11 @@ private fun StatusContent(uiState: StatusUiState) {
                 StatusRow(R.string.status_server, R.string.status_running)
                 StatusRow(R.string.status_agent, describeAgent(uiState.health.agent))
             }
-            StatusUiState.Unreachable -> Unit
+            StatusUiState.Unreachable -> {
+                StatusRow(R.string.status_server, R.string.status_not_reachable)
+                StatusRow(R.string.status_agent, R.string.status_unknown)
+                Button(onClick = onRetry) { Text(stringResource(R.string.status_retry)) }
+            }
         }
     }
 }

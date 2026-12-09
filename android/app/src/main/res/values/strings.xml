@@ -7,4 +7,7 @@
     <string name="status_agent">Agent</string>
     <string name="status_running">Running</string>
     <string name="status_not_responding">Not responding</string>
+    <string name="status_not_reachable">Not reachable</string>
+    <string name="status_unknown">Unknown</string>
+    <string name="status_retry">Retry</string>
 </resources>
