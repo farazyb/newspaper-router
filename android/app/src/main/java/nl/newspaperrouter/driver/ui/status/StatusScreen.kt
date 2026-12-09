@@ -60,23 +60,19 @@ private fun StatusContent(
         when (uiState) {
             StatusUiState.Loading -> Text(stringResource(R.string.status_checking), color = colors.mute)
             is StatusUiState.Loaded -> {
-                val agentOk = uiState.health.agent == "ok"
-                StatusCard {
-                    StatusRow(R.string.status_server, R.string.status_running, colors.ok)
-                    HorizontalDivider(thickness = Sizes.hairline, color = colors.hair)
-                    StatusRow(
-                        R.string.status_agent,
-                        if (agentOk) R.string.status_running else R.string.status_not_responding,
-                        if (agentOk) colors.ok else colors.warn,
-                    )
-                }
+                val agent =
+                    if (uiState.health.agent == "ok") {
+                        RowState(R.string.status_running, colors.ok)
+                    } else {
+                        RowState(R.string.status_not_responding, colors.warn)
+                    }
+                StatusCard(server = RowState(R.string.status_running, colors.ok), agent = agent)
             }
             StatusUiState.Unreachable -> {
-                StatusCard {
-                    StatusRow(R.string.status_server, R.string.status_not_reachable, colors.warn)
-                    HorizontalDivider(thickness = Sizes.hairline, color = colors.hair)
-                    StatusRow(R.string.status_agent, R.string.status_unknown, colors.hair)
-                }
+                StatusCard(
+                    server = RowState(R.string.status_not_reachable, colors.warn),
+                    agent = RowState(R.string.status_unknown, colors.hair),
+                )
                 Spacer(Modifier.weight(1f))
                 RetryButton(onRetry)
             }
@@ -84,8 +80,17 @@ private fun StatusContent(
     }
 }
 
+/** What one status row says, and the colour of the dot beside it. */
+private data class RowState(
+    @StringRes val words: Int,
+    val dot: Color,
+)
+
 @Composable
-private fun StatusCard(rows: @Composable () -> Unit) {
+private fun StatusCard(
+    server: RowState,
+    agent: RowState,
+) {
     val colors = DriverTheme.colors
     Column(
         modifier =
@@ -93,15 +98,18 @@ private fun StatusCard(rows: @Composable () -> Unit) {
                 .fillMaxWidth()
                 .background(colors.card, Radius.card)
                 .border(Sizes.hairline, colors.hair, Radius.card),
-    ) { rows() }
+    ) {
+        StatusRow(R.string.status_server, server)
+        HorizontalDivider(thickness = Sizes.hairline, color = colors.hair)
+        StatusRow(R.string.status_agent, agent)
+    }
 }
 
-/** One row: [label] on the left, a status dot in [dotColor] beside the [state] words on the right. */
+/** One row: [label] on the left, the [state] words with their status dot on the right. */
 @Composable
 private fun StatusRow(
     @StringRes label: Int,
-    @StringRes state: Int,
-    dotColor: Color,
+    state: RowState,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s20, vertical = Spacing.s16),
@@ -113,8 +121,8 @@ private fun StatusRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(Sizes.statusDot).background(dotColor, Radius.pill))
-            Text(stringResource(state))
+            Box(Modifier.size(Sizes.statusDot).background(state.dot, Radius.pill))
+            Text(stringResource(state.words))
         }
     }
 }

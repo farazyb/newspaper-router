@@ -12,11 +12,8 @@ private val LocalBrandColors = staticCompositionLocalOf { LightColors }
 
 /** Brand theme for every driver screen; dark colours follow the system dark mode setting. */
 @Composable
-fun DriverTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
-    val colors = if (darkTheme) DarkColors else LightColors
+fun DriverTheme(content: @Composable () -> Unit) {
+    val colors = if (isSystemInDarkTheme()) DarkColors else LightColors
     CompositionLocalProvider(
         LocalBrandColors provides colors,
         LocalContentColor provides colors.ink,
