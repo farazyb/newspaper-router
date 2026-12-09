@@ -1,7 +1,9 @@
 package nl.newspaperrouter.driver.data.health
 
 class FakeHealthRepository(
-    private val health: Health,
+    vararg replies: Health?,
 ) : HealthRepository {
-    override suspend fun fetchHealth(): Health = health
+    private val replies = ArrayDeque(replies.toList())
+
+    override suspend fun fetchHealth(): Health? = replies.removeFirst()
 }
