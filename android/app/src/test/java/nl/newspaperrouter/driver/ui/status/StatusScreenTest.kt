@@ -1,11 +1,15 @@
 package nl.newspaperrouter.driver.ui.status
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -16,12 +20,17 @@ import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
 import nl.newspaperrouter.driver.data.health.HealthRepository
+import nl.newspaperrouter.driver.ui.theme.DriverTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StatusScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -91,8 +100,29 @@ class StatusScreenTest {
         composeRule.onNodeWithText("Not reachable").assertIsDisplayed()
     }
 
+    @Test
+    fun `uses the light ground by default`() {
+        showScreen(FakeHealthRepository(Health(backend = "ok", agent = "ok")))
+
+        assertEquals(Color(0xFFF4F3EF), cornerPixel())
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun `uses the dark ground when the phone is in dark mode`() {
+        showScreen(FakeHealthRepository(Health(backend = "ok", agent = "ok")))
+
+        assertEquals(Color(0xFF121211), cornerPixel())
+    }
+
+    private fun cornerPixel(): Color =
+        composeRule
+            .onRoot()
+            .captureToImage()
+            .toPixelMap()[1, 1]
+
     private fun showScreen(repository: HealthRepository) {
         val viewModel = StatusViewModel(repository, Dispatchers.Unconfined)
-        composeRule.setContent { StatusScreen(viewModel) }
+        composeRule.setContent { DriverTheme { StatusScreen(viewModel) } }
     }
 }
