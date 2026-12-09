@@ -19,17 +19,9 @@ class StatusViewModel(
     /** Current screen state. */
     val uiState: StateFlow<StatusUiState> = mutableUiState.asStateFlow()
 
-    init {
-        load()
-    }
-
-    /** Fetches the health again, showing [StatusUiState.Loading] while it waits. */
-    fun retry() {
+    /** Fetches the health, showing [StatusUiState.Loading] while it waits. */
+    fun refresh() {
         mutableUiState.value = StatusUiState.Loading
-        load()
-    }
-
-    private fun load() {
         viewModelScope.launch(dispatcher) {
             val health = repository.fetchHealth()
             mutableUiState.value = if (health == null) StatusUiState.Unreachable else StatusUiState.Loaded(health)

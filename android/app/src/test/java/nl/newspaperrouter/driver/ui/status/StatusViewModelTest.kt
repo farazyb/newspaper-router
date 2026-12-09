@@ -33,6 +33,7 @@ class StatusViewModelTest {
         runTest(dispatcher) {
             val health = Health(backend = "ok", agent = "down")
             val viewModel = StatusViewModel(FakeHealthRepository(health), dispatcher)
+            viewModel.refresh()
 
             advanceUntilIdle()
 
@@ -43,6 +44,7 @@ class StatusViewModelTest {
     fun `shows the server unreachable when there is no health`() =
         runTest(dispatcher) {
             val viewModel = StatusViewModel(FakeHealthRepository(null), dispatcher)
+            viewModel.refresh()
 
             advanceUntilIdle()
 
@@ -50,13 +52,14 @@ class StatusViewModelTest {
         }
 
     @Test
-    fun `retry shows checking and then the health`() =
+    fun `refresh shows checking and then the health`() =
         runTest(dispatcher) {
             val health = Health(backend = "ok", agent = "ok")
             val viewModel = StatusViewModel(FakeHealthRepository(null, health), dispatcher)
+            viewModel.refresh()
             advanceUntilIdle()
 
-            viewModel.retry()
+            viewModel.refresh()
 
             assertEquals(StatusUiState.Loading, viewModel.uiState.value)
             advanceUntilIdle()

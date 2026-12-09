@@ -16,14 +16,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
 
-/** Server status screen, showing the state held by [viewModel]. */
+/** Server status screen, showing the state held by [viewModel]; checks the server each time the screen starts. */
 @Composable
 fun StatusScreen(viewModel: StatusViewModel) {
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    StatusContent(uiState, viewModel::retry)
+    StatusContent(uiState, viewModel::refresh)
 }
 
 @Composable
