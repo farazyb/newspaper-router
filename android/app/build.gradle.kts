@@ -65,20 +65,26 @@ android {
     }
 }
 
-val prepareRelease by tasks.registering {
+val checkReleaseInputs by tasks.registering {
     val url = apiBaseUrl
     val secrets = signingSecrets
-    val keystore = releaseKeystore
     doLast {
         val missing = (secrets + ("apiBaseUrl" to url)).filterValues { it.orNull.isNullOrBlank() }.keys
         check(missing.isEmpty()) { "A release build needs ${missing.joinToString()}." }
         check(url.get().startsWith("https://")) { "apiBaseUrl must start with https://." }
-        val decoded = Base64.getMimeDecoder().decode(secrets.getValue("ANDROID_KEYSTORE_BASE64").get())
-        keystore.get().asFile.apply { parentFile.mkdirs() }.writeBytes(decoded)
     }
 }
 
-tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(prepareRelease) }
+val writeReleaseKeystore by tasks.registering {
+    dependsOn(checkReleaseInputs)
+    val encoded = signingSecrets.getValue("ANDROID_KEYSTORE_BASE64")
+    val keystore = releaseKeystore
+    doLast {
+        keystore.get().asFile.apply { parentFile.mkdirs() }.writeBytes(Base64.getMimeDecoder().decode(encoded.get()))
+    }
+}
+
+tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(writeReleaseKeystore) }
 
 detekt {
     source.setFrom("src", "build.gradle.kts", rootProject.files("build.gradle.kts", "settings.gradle.kts"))
