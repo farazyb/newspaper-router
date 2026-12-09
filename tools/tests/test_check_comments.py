@@ -62,6 +62,47 @@ def test_typescript_slashes_inside_a_string_pass(tmp_path: Path) -> None:
     assert main([str(source)]) == 0
 
 
+def test_typescript_slashes_inside_a_regex_literal_pass(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const browsers = [[/Safari\\//, 'Safari']];\n")
+
+    assert main([str(source)]) == 0
+
+
+def test_typescript_slashes_inside_a_regex_literal_after_an_arrow_pass(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const isSafari = (agent: string) => /Safari\\//.test(agent);\n")
+
+    assert main([str(source)]) == 0
+
+
+def test_typescript_slashes_inside_a_returned_regex_literal_pass(tmp_path: Path) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("function safari() {\n  return /Safari\\//;\n}\n")
+
+    assert main([str(source)]) == 0
+
+
+def test_typescript_line_comment_after_a_division_after_a_brace_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const n = class {} / 2; // explain n\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:1" in capsys.readouterr().out
+
+
+def test_typescript_line_comment_after_a_division_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "module.ts"
+    source.write_text("const half = total / 2; // explain half\n")
+
+    assert main([str(source)]) == 1
+    assert f"{source}:1" in capsys.readouterr().out
+
+
 def test_html_comment_fails_naming_file_and_line(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
