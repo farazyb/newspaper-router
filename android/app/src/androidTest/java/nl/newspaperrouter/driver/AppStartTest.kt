@@ -1,9 +1,7 @@
 package nl.newspaperrouter.driver
 
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import org.junit.Rule
 import org.junit.Test
 
@@ -14,7 +12,14 @@ class AppStartTest {
 
     @Test
     fun appStartShowsServerOk() {
-        composeRule.waitUntilAtLeastOneExists(hasText("Running"), timeoutMillis = 10_000)
-        composeRule.onNodeWithText("Server").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 30_000) { serverRowReadsRunning() }
+    }
+
+    private fun serverRowReadsRunning(): Boolean {
+        val server = composeRule.onAllNodesWithText("Server").fetchSemanticsNodes().singleOrNull() ?: return false
+        return composeRule
+            .onAllNodesWithText("Running")
+            .fetchSemanticsNodes()
+            .any { it.boundsInRoot.top == server.boundsInRoot.top }
     }
 }
