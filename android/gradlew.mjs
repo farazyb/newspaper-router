@@ -6,10 +6,12 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const androidDir = import.meta.dirname;
-const isWindows = process.platform === 'win32';
+const wrapper = join(
+  androidDir,
+  process.platform === 'win32' ? 'gradlew.bat' : 'gradlew',
+);
 const { status } = spawnSync(
-  join(androidDir, isWindows ? 'gradlew.bat' : 'gradlew'),
-  process.argv.slice(2),
-  { cwd: androidDir, stdio: 'inherit', shell: isWindows },
+  `"${wrapper}" ${process.argv.slice(2).join(' ')}`,
+  { cwd: androidDir, stdio: 'inherit', shell: true },
 );
 process.exit(status ?? 1);
