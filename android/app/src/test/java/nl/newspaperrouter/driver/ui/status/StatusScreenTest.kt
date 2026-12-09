@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
@@ -44,6 +45,24 @@ class StatusScreenTest {
         )
 
         composeRule.onNodeWithText("Checking…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the server not reachable with a retry button`() {
+        showScreen(FakeHealthRepository(null))
+
+        composeRule.onNodeWithText("Not reachable").assertIsDisplayed()
+        composeRule.onNodeWithText("Unknown").assertIsDisplayed()
+        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+    }
+
+    @Test
+    fun `retry shows the health once the server is back`() {
+        showScreen(FakeHealthRepository(null, Health(backend = "ok", agent = "ok")))
+
+        composeRule.onNodeWithText("Retry").performClick()
+
+        composeRule.onAllNodesWithText("Running").assertCountEquals(2)
     }
 
     private fun showScreen(repository: HealthRepository) {

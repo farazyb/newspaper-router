@@ -21,7 +21,10 @@ class StatusViewModel(
 
     init {
         viewModelScope.launch(dispatcher) {
-            mutableUiState.value = StatusUiState.Loaded(repository.fetchHealth())
+            mutableUiState.value = StatusUiState.Loaded(checkNotNull(repository.fetchHealth()))
         }
     }
+
+    /** Fetches the health again. */
+    fun retry() = Unit
 }

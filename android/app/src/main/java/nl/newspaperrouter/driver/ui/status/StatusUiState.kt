@@ -11,4 +11,7 @@ sealed interface StatusUiState {
     data class Loaded(
         val health: Health,
     ) : StatusUiState
+
+    /** The backend can't be reached. */
+    data object Unreachable : StatusUiState
 }

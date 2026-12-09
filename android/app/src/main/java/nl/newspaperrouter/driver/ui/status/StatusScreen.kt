@@ -38,6 +38,7 @@ private fun StatusContent(uiState: StatusUiState) {
                 StatusRow(R.string.status_server, R.string.status_running)
                 StatusRow(R.string.status_agent, describeAgent(uiState.health.agent))
             }
+            StatusUiState.Unreachable -> Unit
         }
     }
 }
