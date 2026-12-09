@@ -82,7 +82,7 @@ Phone not listed right?
    node android/gradlew.mjs installDebug
    ```
 
-5. Open **Newspaper Router** on the device. "Server unreachable"? Redo step 3, tap **Retry**.
+5. Open **Newspaper Router** on the device. Server **Not reachable**? Redo step 3, tap **Retry**.
 6. Done:
 
    ```powershell
