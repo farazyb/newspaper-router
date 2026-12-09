@@ -8,8 +8,10 @@ from pathlib import Path
 
 TYPESCRIPT_STRING = r"""'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`"""
 TYPESCRIPT_JSDOC = r"/\*\*.*?\*/"
+TYPESCRIPT_REGEX = r"(?<=[(,=:\[!&|?{};])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/"
 TYPESCRIPT_COMMENT = re.compile(
-    rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|(?P<comment>//[^\n]*|/\*.*?\*/)", re.DOTALL
+    rf"{TYPESCRIPT_STRING}|{TYPESCRIPT_JSDOC}|{TYPESCRIPT_REGEX}|(?P<comment>//[^\n]*|/\*.*?\*/)",
+    re.DOTALL,
 )
 HTML_COMMENT = re.compile(r"(?P<comment><!--.*?-->)", re.DOTALL)
 CSS_COMMENT = re.compile(r"(?P<comment>/\*.*?\*/)", re.DOTALL)
