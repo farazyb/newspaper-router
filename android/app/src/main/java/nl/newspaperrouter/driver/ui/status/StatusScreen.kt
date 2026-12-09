@@ -34,7 +34,7 @@ fun StatusContent(uiState: StatusUiState) {
     ) {
         Text(stringResource(R.string.status_title), style = MaterialTheme.typography.headlineSmall)
         when (uiState) {
-            StatusUiState.Loading -> Unit
+            StatusUiState.Loading -> Text(stringResource(R.string.status_checking))
             is StatusUiState.Loaded -> {
                 StatusRow(R.string.status_server, R.string.status_running)
                 StatusRow(R.string.status_agent, agentWords(uiState.health.agent))
