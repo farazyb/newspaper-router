@@ -1,6 +1,6 @@
 # Mission
 
-> Status: **Approved** (2026-12-06). Change only by explicit owner decision.
+> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): users match built access, later items moved to `roadmap.md`. Change only by explicit owner decision.
 
 ## Vision
 
@@ -13,7 +13,7 @@
 
 Today: paper sheets → photos → ChatGPT → Excel → Google My Maps.
 
-v1: driver photographs sheets in app; app produces Excel **ready to import into Google My Maps**. No ChatGPT, no fixing its output. Route data and feedback come later (`roadmap.md`).
+v1: driver photographs sheets in Android app; app produces Excel **ready to import into Google My Maps**. No ChatGPT, no fixing its output. Route data and feedback come later (`roadmap.md`).
 
 ## Problem
 
@@ -28,8 +28,9 @@ Slow before every shift; errors at each step. Experienced driver's route knowled
 
 ## Users
 
-- **Now:** one driver, one Android phone. No accounts, teams or dispatch.
-- **Later:** drivers taking over or sharing those routes.
+- **Drivers:** each on own Android phone with driver app, admitted by owner with invite link. Driver owns own delivery days; may use several devices (one invite link per device). iOS drivers later via web (`roadmap.md`).
+- **Owner (admin):** manages drivers on admin web page, may read every driver's data.
+- **Later:** drivers taking over or sharing routes (`roadmap.md`).
 
 ## Input
 
@@ -57,22 +58,7 @@ OCR expects clean, flat, aligned documents. Real input: phone photos of paper he
 5. **Export.** One Excel per delivery day, every stop, ready for My Maps import. Row: address, coordinates, paper code(s), note, flags, district/sheet (map can colour/group by district). All visible when driver taps stop.
 6. **Keep the day.** Stops saved, so later versions can learn from routes.
 
-Stop order **not** in v1: points on a map, no sequence, no route optimization.
-
-## Not in v1 (later)
-
-- Route ordering or optimization.
-- GPS tracking of actual route; automatic drop-off logging near each stop.
-- Learning route breakdowns from recorded drives; sharing with other drivers.
-- Driver feedback on routes and stops.
-- Multiple drivers, accounts, sign-in.
-- In-app map or navigation. v1 map = Google My Maps.
-
-## Out of scope (whole project)
-
-- Anything customer-facing; subscribers never use app.
-- Subscriptions, billing, payroll, complaint handling. Paper sheets stay source of truth; app only reads them.
-- Connecting to distributor's or publishers' systems.
+v1 map = stops as points in Google My Maps, unordered. Paper sheets stay source of truth; app only reads them. Next phases: `roadmap.md`.
 
 ## Success (v1)
 

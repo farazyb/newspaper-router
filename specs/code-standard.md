@@ -45,6 +45,7 @@ Enforced by tools in pre-commit + CI. Tool says no: fix code, never silence tool
 
 - Python: ruff (lint + format), pyright (`strict`), pytest with **80% coverage**.
 - TypeScript: ESLint, Prettier, `tsc`, Vitest with **80% coverage**.
+- Kotlin (`android/`): Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline; compile; JVM tests (unit + Robolectric UI) with Kover **80% coverage**; debug build. Device tests (`nx run android:device-test`) not in `npm run check`: need device + backend; CI job + before PR touching a flow.
 - Playwright E2E.
 
 Python tools always via `uv run` (`uv run pytest`), never `python3` / `python` / `pip` directly.
@@ -61,7 +62,7 @@ Python tools always via `uv run` (`uv run pytest`), never `python3` / `python` /
 
 ### Complexity
 
-- Max **cyclomatic complexity 10** per function: ruff `C901` (`max-complexity = 10`), ESLint `complexity: ["error", 10]`. McCabe's limit, adopted by NIST ([SP 500-235](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication500-235.pdf)).
+- Max **cyclomatic complexity 10** per function: ruff `C901` (`max-complexity = 10`), ESLint `complexity: ["error", 10]`, detekt `CyclomaticComplexMethod` (threshold 10). McCabe's limit, adopted by NIST ([SP 500-235](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication500-235.pdf)).
 - Over limit: split into well-named functions.
 
 ### Comments
@@ -70,7 +71,7 @@ Names explain code. **No comments** that teach, explain how code works, or justi
 
 Allowed, nothing else:
 - **Tool descriptions** the LLM reads (e.g. LangGraph/LangChain tool docstring).
-- **Usage docs** of public function, method or class: what it does, inputs, output. Python docstring, TypeScript JSDoc `/** */`. No rationale, no history.
+- **Usage docs** of public function, method or class: what it does, inputs, output. Python docstring, TypeScript JSDoc `/** */`, Kotlin KDoc `/** */`. No rationale, no history.
 
 Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TODO`, inline suppressions (`# type: ignore`, `# noqa`, `eslint-disable`). Comment check fails on any.
 
@@ -84,7 +85,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 - **One word per concept.** `get` or `fetch`, not both.
 - **No encodings or abbreviations.** No type in name (`stops_list`), no Hungarian, no `addr`. Short names only in tiny loops (`i`).
 - **Domain words** from `GLOSSARY.md`.
-- Casing: Python PEP 8 (ruff `N`), TypeScript `@typescript-eslint/naming-convention`.
+- Casing: Python PEP 8 (ruff `N`), TypeScript `@typescript-eslint/naming-convention`, Kotlin coding conventions (detekt naming rules).
 
 ### Commit messages
 
@@ -95,7 +96,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 ```
 
 - **type:** `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`.
-- **scope** (optional): `frontend`, `agent`, `backend`, `e2e`.
+- **scope** (optional): `frontend`, `agent`, `backend`, `e2e`, `android`.
 - **summary:** imperative, lowercase, no period, max 72 chars. E.g. `feat(agent): geocode stops with pdok`.
 - Body optional: *why*, not how.
 - Squash merge uses PR title as commit: PR title same format.
@@ -110,6 +111,7 @@ Per-tech rules in `specs/standards/<tech>.md`, two sections: **Best practices** 
 |---|---|---|
 | Angular | `specs/standards/angular.md` | `frontend/AGENTS.md` |
 | Backend (Python, FastAPI) | `specs/standards/backend.md` | `backend/AGENTS.md` |
+| Android (Kotlin, Jetpack Compose) | `specs/standards/android.md` | `android/AGENTS.md` |
 
 New standard only when needed: file + row here + pointer `AGENTS.md`.
 
@@ -125,7 +127,7 @@ No production code before a failing test asks for it:
 4. **Green.** Minimum code to pass.
 5. **Refactor.** Clean up, all green.
 
-**Coverage:** at least **80%** lines, Python (`pytest-cov`, `--cov-fail-under=80`) and TypeScript (Vitest `coverage.thresholds`). Floor, not goal: one test per behaviour still applies, no tests written only to raise number.
+**Coverage:** at least **80%** lines, Python (`pytest-cov`, `--cov-fail-under=80`), TypeScript (Vitest `coverage.thresholds`) and Kotlin (Kover, JVM tests only). Floor, not goal: one test per behaviour still applies, no tests written only to raise number.
 
 **Vertical slices (tracer bullets), always.** One behaviour at a time through every layer it needs (agent → API → UI → tests), smallest version visible or verifiable end to end. Never a whole layer first. With or without `/to-tickets`.
 
@@ -144,7 +146,7 @@ Every plan and issue answers each line. Answer = test, or `n/a` + reason (in pla
 - **Exact boundary:** value at limit and just past it (e.g. exactly 7 days, 7 days + 1 s). Spec words decide: "older than" → `>`, "at least" → `>=`.
 - **Ended state:** revoked, expired, deleted, logged out. Checked on every use, not only at start.
 - **Missing input:** absent header, cookie or field; empty value.
-- **Every width** (UI): screen right at 320–1920px and on both sides of each breakpoint used; no page-level sideways scroll. Long text (names, links) wraps.
+- **Every width** (web UI): screen right at 320–1920px and on both sides of each breakpoint used; no page-level sideways scroll. Long text (names, links) wraps.
 
 ### Edge cases from the start
 
@@ -186,5 +188,6 @@ Same red → green → refactor: E2E test seen failing before flow built. **One 
 - Python: `agent/tests/`, `backend/tests/`, mirroring package structure. Fixtures in `tests/fixtures/`.
 - Golden set: `specs/samples/`. Expected output beside photo: `<photo-name>.expected.json`.
 - Frontend: `*.spec.ts` beside code.
-- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`. One cross-cutting exception: `e2e/tests/layout.spec.ts`, one test per screen at every checked width (`specs/brand.md` Layout).
+- Android: unit + UI (Robolectric) tests in `android/app/src/test/`, device tests in `android/app/src/androidTest/`, mirroring package structure. Device tests: one per user flow, like E2E (`specs/standards/android.md` Tests).
+- E2E: `e2e/tests/<flow>.spec.ts`, one file per flow (e.g. `capture-and-export.spec.ts`). Shared setup in `e2e/fixtures/`. One cross-cutting exception: `e2e/tests/layout.spec.ts`, one test per screen at every checked width (`specs/standards/angular.md` Layout).
 - Test names = behaviour in domain terms (`GLOSSARY.md`). E.g. `test_letter_after_house_number_is_kept_separately`.

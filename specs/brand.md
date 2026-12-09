@@ -1,8 +1,10 @@
 # Brand
 
-> Status: **Approved** (2026-12-06). Look only: colours, type, display. No features, flows or navigation. Change only by explicit owner decision.
+> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): platform-neutral, shared by admin web and driver app. Look only: colours, type, display. No features, flows or navigation. Change only by explicit owner decision.
 
-Reference: claude.ai canvas "Newspaper Router — driver capture screen preview", page `v2 · One-handed`. Pages `v1 · Rejected` = what not to do.
+Reference: claude.ai canvas "Newspaper Router — driver capture screen preview", page `v2 · One-handed`.
+
+How each stack builds this look: web `specs/standards/angular.md`, Android `specs/standards/android.md`. Sizes below: web px = Android dp (text sp).
 
 ## Visual theme
 
@@ -49,8 +51,7 @@ Camera/scanner surface: `#0F0F0E`, inner `#1E1E1C`, text `#F2F1ED`, mute `#B9B7A
 
 ### Accent
 
-- One accent only: **graphite** (default). Primary button = `on-dark` fill + `dark` label on dark surface, or `ink` fill + `card` label on light.
-- Previewed, not chosen: cobalt `#2F5BEA`, moss `#2E6A4C` (white label). Switch only by owner decision.
+- One accent only: **graphite**. Primary button = `on-dark` fill + `dark` label on dark surface, or `ink` fill + `card` label on light.
 - Accent only for primary button, focus ring, selected state. Elsewhere under 3% of screen.
 
 ### Colour rules
@@ -61,8 +62,8 @@ Camera/scanner surface: `#0F0F0E`, inner `#1E1E1C`, text `#F2F1ED`, mute `#B9B7A
 
 ## Typography
 
-- Family: **Geist** (Google Fonts), weights 400/500/600. Fallback `system-ui, sans-serif`.
-- Numbers: `font-variant-numeric: tabular-nums` everywhere.
+- Family: **Geist**, weights 400/500/600, bundled with each app (no runtime download). Fallback: system sans-serif.
+- Numbers: tabular (fixed-width) figures everywhere.
 - Normal app sizes. No oversized or condensed display type.
 
 | Role | Size / weight | Line height | Tracking |
@@ -77,7 +78,7 @@ Camera/scanner surface: `#0F0F0E`, inner `#1E1E1C`, text `#F2F1ED`, mute `#B9B7A
 
 - Sentence case everywhere. No all-caps, no tracked capitals.
 - Nothing under 13px. Paragraphs ≥16px.
-- Headings `text-wrap: balance`.
+- Headings: balanced line breaks.
 - Lines ≤62 characters.
 
 ## Spacing
@@ -88,17 +89,9 @@ Camera/scanner surface: `#0F0F0E`, inner `#1E1E1C`, text `#F2F1ED`, mute `#B9B7A
 
 ## Layout
 
-Responsive web: every screen right at every width, 320px to 1920px. "Mobile-first" (driver) / "dashboard-first" (admin) = size designed and checked first, never size that may break. Built with Tailwind (`specs/standards/angular.md`).
-
-- **Breakpoints:** Tailwind defaults only: `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536. No other width query.
-- **Never:** page-level sideways scroll; fixed layout width (`min-width` on boxes); phone layout stretched across monitor.
-- **Driver screens** (welcome, join, ask admin): phone full width, side padding 20, message + action at bottom (thumb). From `sm`: column max 512px, content grouped in middle of screen (horizontal + vertical), action right under content. Never phone layout with content pinned to screen bottom on wide screens.
-- **Admin page:** centered, max 1152px. Side padding 20, 32 from `lg`. Login form max 448px.
-- **Dashboard grid:** one column below `lg`. Card order: New driver, Status, Invite link (when shown), Drivers. From `lg` New driver beside Status; Invite link and Drivers each a full row.
-- **Invite link panel:** QR above details below `sm`, side by side from `sm`. Long link wraps.
-- **Lists of records** (e.g. drivers): one markup. Below `lg` each record a stacked block, values with visible labels, action full width. From `lg` aligned columns, one header row; per-value labels visually hidden, screen reader keeps them. No sideways-scrolling tables.
-- **Main buttons:** full width below `sm` on driver screens; own width from `sm`. Record actions full width while record stacked (below `lg`).
-- **Checked widths:** 320, 375, 639, 640, 768, 1023, 1024, 1280, 1920.
+- **Driver screens:** phone-first, one-handed. Side padding 20, message + main action at bottom in thumb reach.
+- **Admin:** dashboard-first (laptop/monitor), works on phone for a quick look.
+- Rules per stack: web `specs/standards/angular.md` Layout; Android `specs/standards/android.md`.
 
 ## Radius
 
@@ -122,25 +115,25 @@ One family, round:
 
 - **Primary button:** pill, 56px, 16/600, filled with accent. Exactly one per view.
 - **Secondary button:** pill, 56px, 16/500, `alt` (light) or `dark-soft` (dark surface) fill, no border.
-- **Icon button:** circle 56px, `dark-soft` fill, 22px stroke icon, needs `aria-label`.
+- **Icon button:** circle 56px, `dark-soft` fill, 22px stroke icon, needs accessible label.
 - **Text button:** 14/500 `mute`, underlined, ≥44px hit area.
 - **Chip:** pill, 32px, 13/500, `alt` fill. Warning chip: transparent, 1px `warn` border, `warn` text, ≥44px when tappable.
 - **Status dot:** 8px circle in `ok`/`warn`/`hair`, always beside text.
 - **Icon tile:** 40–44px, radius 12, `alt` fill.
 - **Tabs (segmented):** pills inside dark surface; selected = `on-dark` fill + `dark` text, others transparent + `on-dark` text.
-- **Icons:** inline stroke SVG, 1.8–2.4 stroke, round caps/joins, `currentColor`. No emoji, no filled icon sets.
+- **Icons:** stroke icons, 1.8–2.4 stroke, round caps/joins, in current text colour. No emoji, no filled icon sets.
 
 ## Motion
 
-- Animate only `transform` and `opacity`. Never `transition: all`.
+- Animate only movement, scale and opacity.
 - Durations: press 90ms (scale .985), hover/fade 150ms, panel/screen 200ms.
 - Easing: UI `cubic-bezier(.2,.8,.2,1)`; travel `cubic-bezier(.65,0,.35,1)`. No bounce, no overshoot.
 - Screen enter: 28px slide + fade. Sheets rise 24px + fade.
-- `prefers-reduced-motion`: no animation, final state shown.
+- System reduce-motion setting on: no animation, final state shown.
 
 ## Focus
 
-- `:focus-visible` only: 2px outline in `currentColor`, offset 3px. Never remove outline without replacement.
+- Keyboard focus visible: 2px outline in current text colour, offset 3px. Never removed without replacement.
 
 ## Voice
 
