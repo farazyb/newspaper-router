@@ -4,3 +4,8 @@ config:
 complexity:
   CyclomaticComplexMethod:
     allowedComplexity: 10
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
