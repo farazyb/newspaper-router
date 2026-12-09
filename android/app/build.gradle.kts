@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,6 +7,12 @@ plugins {
     alias(libs.plugins.kover)
     alias(libs.plugins.detekt)
 }
+
+val apiBaseUrl = providers.gradleProperty("apiBaseUrl")
+val releaseKeystore = layout.buildDirectory.file("signing/release.jks")
+val signingSecrets =
+    listOf("ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
+        .associateWith { providers.environmentVariable(it) }
 
 android {
     namespace = "nl.newspaperrouter.driver"
@@ -18,15 +26,28 @@ android {
         applicationId = "nl.newspaperrouter.driver"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").map { it.toInt() }.getOrElse(1)
+        versionName = providers.environmentVariable("GITHUB_SHA").map { it.take(7) }.getOrElse("0.1.0")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = releaseKeystore.get().asFile
+            storePassword = signingSecrets.getValue("ANDROID_KEYSTORE_PASSWORD").orNull
+            keyAlias = signingSecrets.getValue("ANDROID_KEY_ALIAS").orNull
+            keyPassword = signingSecrets.getValue("ANDROID_KEY_PASSWORD").orNull
+        }
     }
 
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", "\"http://localhost:8000\"")
+        }
+        release {
+            buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.getOrElse("")}\"")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -43,6 +64,21 @@ android {
         warningsAsErrors = true
     }
 }
+
+val prepareRelease by tasks.registering {
+    val url = apiBaseUrl
+    val secrets = signingSecrets
+    val keystore = releaseKeystore
+    doLast {
+        val missing = (secrets + ("apiBaseUrl" to url)).filterValues { it.orNull.isNullOrBlank() }.keys
+        check(missing.isEmpty()) { "A release build needs ${missing.joinToString()}." }
+        check(url.get().startsWith("https://")) { "apiBaseUrl must start with https://." }
+        val decoded = Base64.getMimeDecoder().decode(secrets.getValue("ANDROID_KEYSTORE_BASE64").get())
+        keystore.get().asFile.apply { parentFile.mkdirs() }.writeBytes(decoded)
+    }
+}
+
+tasks.named { it == "preReleaseBuild" }.configureEach { dependsOn(prepareRelease) }
 
 detekt {
     source.setFrom("src", "build.gradle.kts", rootProject.files("build.gradle.kts", "settings.gradle.kts"))
