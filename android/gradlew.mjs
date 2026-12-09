@@ -1,11 +1,11 @@
 /**
  * Runs the Android Gradle wrapper in `android/` with the given arguments, on Windows and Linux.
- * Usage: `node tools/gradlew.mjs <task...>`.
+ * Usage: `node android/gradlew.mjs <task...>`.
  */
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
-const androidDir = join(import.meta.dirname, '..', 'android');
+const androidDir = import.meta.dirname;
 const isWindows = process.platform === 'win32';
 const { status } = spawnSync(
   join(androidDir, isWindows ? 'gradlew.bat' : 'gradlew'),

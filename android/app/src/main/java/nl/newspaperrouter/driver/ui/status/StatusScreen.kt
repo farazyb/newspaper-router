@@ -25,9 +25,8 @@ fun StatusScreen(viewModel: StatusViewModel) {
     StatusContent(uiState)
 }
 
-/** Server status screen for the given [uiState]. */
 @Composable
-fun StatusContent(uiState: StatusUiState) {
+private fun StatusContent(uiState: StatusUiState) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -37,22 +36,22 @@ fun StatusContent(uiState: StatusUiState) {
             StatusUiState.Loading -> Text(stringResource(R.string.status_checking))
             is StatusUiState.Loaded -> {
                 StatusRow(R.string.status_server, R.string.status_running)
-                StatusRow(R.string.status_agent, agentWords(uiState.health.agent))
+                StatusRow(R.string.status_agent, describeAgent(uiState.health.agent))
             }
         }
     }
 }
 
 @StringRes
-private fun agentWords(agent: String): Int = if (agent == "ok") R.string.status_running else R.string.status_not_responding
+private fun describeAgent(agent: String): Int = if (agent == "ok") R.string.status_running else R.string.status_not_responding
 
 @Composable
 private fun StatusRow(
-    @StringRes name: Int,
-    @StringRes words: Int,
+    @StringRes label: Int,
+    @StringRes state: Int,
 ) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(name))
-        Text(stringResource(words))
+        Text(stringResource(label))
+        Text(stringResource(state))
     }
 }
