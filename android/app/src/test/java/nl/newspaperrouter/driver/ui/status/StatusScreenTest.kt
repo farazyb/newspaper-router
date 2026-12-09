@@ -1,11 +1,16 @@
 package nl.newspaperrouter.driver.ui.status
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
@@ -63,6 +68,27 @@ class StatusScreenTest {
         composeRule.onNodeWithText("Retry").performClick()
 
         composeRule.onAllNodesWithText("Running").assertCountEquals(2)
+    }
+
+    @Test
+    fun `checks again when the app comes back to the foreground`() {
+        val lifecycleOwner =
+            object : LifecycleOwner {
+                override val lifecycle = LifecycleRegistry(this)
+            }
+        lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
+        val repository = FakeHealthRepository(Health(backend = "ok", agent = "ok"), null)
+        val viewModel = StatusViewModel(repository, Dispatchers.Unconfined)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { StatusScreen(viewModel) }
+        }
+
+        composeRule.runOnIdle {
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.CREATED
+            lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
+        }
+
+        composeRule.onNodeWithText("Not reachable").assertIsDisplayed()
     }
 
     private fun showScreen(repository: HealthRepository) {
