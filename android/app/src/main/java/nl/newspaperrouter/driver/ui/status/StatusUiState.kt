@@ -8,9 +8,7 @@ sealed interface StatusUiState {
     data object Loading : StatusUiState
 
     /** Health arrived from the backend. */
-    data class Loaded(
-        val health: Health,
-    ) : StatusUiState
+    data class Loaded(val health: Health) : StatusUiState
 
     /** The backend can't be reached. */
     data object Unreachable : StatusUiState

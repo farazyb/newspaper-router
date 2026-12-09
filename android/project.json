@@ -5,7 +5,7 @@
   "sourceRoot": "android/app/src",
   "targets": {
     "lint": {
-      "command": "node android/gradlew.mjs lintDebug",
+      "command": "node android/gradlew.mjs lintDebug detekt",
       "parallelism": false
     },
     "typecheck": {

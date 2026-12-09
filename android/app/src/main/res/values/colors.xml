@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ground">#F4F3EF</color>
+    <color name="launcher_background">#1C1B18</color>
+    <color name="launcher_foreground">#F4F3EF</color>
 </resources>

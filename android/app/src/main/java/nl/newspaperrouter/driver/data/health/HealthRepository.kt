@@ -9,13 +9,10 @@ interface HealthRepository {
 }
 
 /** [HealthRepository] that asks the backend through [apiClient]. */
-class NetworkHealthRepository(
-    private val apiClient: HealthApiClient,
-) : HealthRepository {
-    override suspend fun fetchHealth(): Health? =
-        try {
-            apiClient.fetchHealth()
-        } catch (_: IOException) {
-            null
-        }
+class NetworkHealthRepository(private val apiClient: HealthApiClient) : HealthRepository {
+    override suspend fun fetchHealth(): Health? = try {
+        apiClient.fetchHealth()
+    } catch (_: IOException) {
+        null
+    }
 }

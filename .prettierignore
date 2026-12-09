@@ -3,6 +3,8 @@
 /.nx/cache
 /.nx/workspace-data
 /.venv
+/.claude/worktrees
+/.claude/settings.local.json
 package-lock.json
 uv.lock
 .angular
