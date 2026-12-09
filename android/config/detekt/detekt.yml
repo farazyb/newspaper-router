@@ -1,0 +1,6 @@
+config:
+  warningsAsErrors: true
+
+complexity:
+  CyclomaticComplexMethod:
+    allowedComplexity: 10

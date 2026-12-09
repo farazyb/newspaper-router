@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kover)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -37,6 +38,15 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    lint {
+        warningsAsErrors = true
+    }
+}
+
+detekt {
+    source.setFrom("src", "build.gradle.kts", rootProject.files("build.gradle.kts", "settings.gradle.kts"))
+    buildUponDefaultConfig = true
 }
 
 kover {
@@ -70,4 +80,6 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
+
+    detektPlugins(libs.detekt.rules.ktlint.wrapper)
 }
