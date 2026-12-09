@@ -1,6 +1,6 @@
-import { Component, inject, input, output, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { Component, inject, input, output } from '@angular/core';
 import { DriverInviteLink, Drivers } from './drivers';
+import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-new-link-button',
@@ -9,13 +9,13 @@ import { DriverInviteLink, Drivers } from './drivers';
       type="button"
       class="button button-secondary whitespace-nowrap"
       [attr.aria-label]="'New link for ' + driverCode()"
-      [disabled]="isMaking()"
+      [disabled]="newLink.isRunning()"
       (click)="makeNewLink()"
     >
       New link
     </button>
-    @if (errorMessage()) {
-      <p class="error" role="alert">{{ errorMessage() }}</p>
+    @if (newLink.errorMessage()) {
+      <p class="error" role="alert">{{ newLink.errorMessage() }}</p>
     }
   `,
   host: { class: 'flex flex-col gap-2 lg:items-end lg:text-right' },
@@ -26,26 +26,13 @@ export class NewLinkButton {
   readonly driverCode = input.required<string>();
   readonly made = output<DriverInviteLink>();
 
-  protected readonly isMaking = signal(false);
-  protected readonly errorMessage = signal('');
+  protected readonly newLink = new PendingAction(
+    'Could not make a new link. Try again.',
+  );
 
   protected makeNewLink(): void {
-    this.isMaking.set(true);
-    this.errorMessage.set('');
-    this.drivers
-      .makeNewLink(this.driverCode())
-      .pipe(
-        finalize(() => {
-          this.isMaking.set(false);
-        }),
-      )
-      .subscribe({
-        next: (driver) => {
-          this.made.emit(driver);
-        },
-        error: () => {
-          this.errorMessage.set('Could not make a new link. Try again.');
-        },
-      });
+    this.newLink.run(this.drivers.makeNewLink(this.driverCode()), (driver) => {
+      this.made.emit(driver);
+    });
   }
 }

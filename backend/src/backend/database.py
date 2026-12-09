@@ -16,12 +16,12 @@ def database_path_from_env() -> Path:
     return Path(os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH))
 
 
-def migrate(database_path: Path) -> None:
-    """Create the SQLite file if missing and bring it to the latest migration."""
+def migrate(database_path: Path, revision: str = "head") -> None:
+    """Create the SQLite file if missing and bring it to `revision`, by default the latest."""
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS_PATH))
     config.set_main_option("sqlalchemy.url", f"sqlite:///{database_path}")
-    command.upgrade(config, "head")
+    command.upgrade(config, revision)
 
 
 @contextmanager

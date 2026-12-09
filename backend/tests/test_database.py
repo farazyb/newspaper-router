@@ -1,7 +1,11 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from backend.database import database_path_from_env
+from backend.access.adapters.sqlite_device_repository import SqliteDeviceRepository
+from backend.database import database_path_from_env, migrate, transaction
+from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
+from backend.hashing import hash_secret
 from backend.main import create_app
 from fastapi.testclient import TestClient
 
@@ -21,3 +25,29 @@ def test_default_database_file_is_the_same_from_any_working_directory(
     monkeypatch.chdir(tmp_path)
 
     assert database_path_from_env().resolve() == from_start_directory
+
+
+def test_devices_that_joined_before_device_ids_keep_working_and_get_ids_in_join_order(
+    database_path: Path,
+) -> None:
+    migrate(database_path, "0003")
+    with transaction(database_path) as connection:
+        connection.execute("INSERT INTO drivers (code, name) VALUES ('D001', 'Anna')")
+        for session, joined in [("second", 10), ("first", 9)]:
+            connection.execute(
+                "INSERT INTO devices (session_hash, driver_id, created, last_seen, user_agent)"
+                " VALUES (?, 1, ?, ?, 'Pixel 7')",
+                (
+                    hash_secret(session),
+                    datetime(2026, 12, 7, joined, tzinfo=UTC).isoformat(),
+                    datetime(2026, 12, 8, 9, tzinfo=UTC).isoformat(),
+                ),
+            )
+
+    migrate(database_path)
+
+    device_session = SqliteDeviceRepository(database_path).read_device_session(hash_secret("first"))
+    assert device_session is not None
+    assert device_session.driver.driver_code == "D001"
+    devices = SqliteDriverRepository(database_path).list_drivers()[0].devices
+    assert [(device.id, device.created.hour) for device in devices] == [(1, 9), (2, 10)]

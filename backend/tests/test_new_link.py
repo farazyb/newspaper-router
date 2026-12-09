@@ -1,15 +1,7 @@
 import pytest
-from conftest import INVITE_LINK
+from conftest import INVITE_LINK, invite_code, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
-
-def open_on_phone(app: FastAPI) -> TestClient:
-    return TestClient(app, base_url="https://testserver")
-
-
-def invite_code(invite_link: str) -> str:
-    return invite_link.split("#")[1]
 
 
 @pytest.fixture

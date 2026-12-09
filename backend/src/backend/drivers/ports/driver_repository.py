@@ -19,6 +19,24 @@ class DriverRepository(Protocol):
         """
         ...
 
+    def rename_driver(self, driver_code: str, name: str) -> Driver | None:
+        """Give the driver a new name; return the driver, or None when no driver has this code."""
+        ...
+
+    def revoke_device(self, driver_code: str, device_id: int) -> bool:
+        """Remove the driver's device, so its session no longer works.
+
+        Return False, changing nothing, when the driver has no device with this id.
+        """
+        ...
+
+    def delete_driver(self, driver_code: str) -> bool:
+        """Mark the driver deleted and remove their devices and unused invites.
+
+        Return False, changing nothing, when no driver has this code.
+        """
+        ...
+
     def list_drivers(self) -> list[DriverOverview]:
-        """Return every driver in driver code order, with their devices and usage."""
+        """Return drivers not deleted, in driver code order, with their devices and usage."""
         ...

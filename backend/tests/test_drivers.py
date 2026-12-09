@@ -1,6 +1,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 from backend.access.adapters.cli import main
 from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepository
 from backend.database import migrate
@@ -84,6 +85,7 @@ def test_driver_list_shows_each_device_and_when_the_driver_was_last_active(
             "name": "Anna",
             "devices": [
                 {
+                    "id": 1,
                     "created": "2026-12-07T09:00:00Z",
                     "last_seen": "2026-12-07T11:00:00Z",
                     "user_agent": ANDROID_CHROME,
@@ -102,6 +104,22 @@ def test_a_blank_driver_name_is_refused(logged_in_client: TestClient) -> None:
 
 def test_listing_drivers_without_an_admin_session_is_refused(client: TestClient) -> None:
     response = client.get("/api/admin/drivers")
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("PATCH", "/api/admin/drivers/D001"),
+        ("DELETE", "/api/admin/drivers/D001"),
+        ("DELETE", "/api/admin/drivers/D001/devices/1"),
+    ],
+)
+def test_changing_a_driver_without_an_admin_session_is_refused(
+    client: TestClient, method: str, path: str
+) -> None:
+    response = client.request(method, path, json={"name": "Anne"})
 
     assert response.status_code == 401
 

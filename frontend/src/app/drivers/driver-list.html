@@ -38,13 +38,20 @@
         <p class="text-secondary text-mute">No devices</p>
         } @else {
         <ul class="flex flex-col gap-2">
-          @for (device of driver.devices; track $index) {
+          @for (device of driver.devices; track device.id) {
           <li class="flex flex-col">
             <span>{{ describeUserAgent(device.user_agent) }}</span>
             <span class="text-secondary text-mute">
               Joined {{ device.created | date: 'd MMM y' }} · Last seen {{
               device.last_seen | date: 'd MMM y' }}
             </span>
+            <app-revoke-device-button
+              [driverCode]="driver.code"
+              [deviceId]="device.id"
+              [deviceName]="describeUserAgent(device.user_agent)"
+              [position]="$index + 1"
+              (revoked)="driverChanged.emit()"
+            />
           </li>
           }
         </ul>
@@ -66,10 +73,11 @@
         <span class="field-label lg:sr-only">Cost</span>
         <p>{{ driver.usage.cost | currency: 'EUR' }}</p>
       </div>
-      <app-new-link-button
-        class="col-span-full lg:col-span-1"
-        [driverCode]="driver.code"
-        (made)="newLinkMade.emit($event)"
+      <app-driver-actions
+        [driver]="driver"
+        (newLinkMade)="newLinkMade.emit($event)"
+        (renamed)="driverChanged.emit()"
+        (deleted)="deleted.emit(driver.code)"
       />
     </li>
     }

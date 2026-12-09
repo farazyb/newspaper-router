@@ -1,12 +1,9 @@
 from datetime import datetime
 
 from backend.drivers.domain.invite import issue_invite
+from backend.drivers.domain.unknown_driver_error import UnknownDriverError
 from backend.drivers.ports.driver_repository import DriverRepository
 from backend.drivers.use_cases.create_driver import InvitedDriver
-
-
-class UnknownDriverError(Exception):
-    """No driver has this driver code."""
 
 
 def make_new_link(

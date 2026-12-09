@@ -5,7 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { getButton, settle, typeInto } from '../testing/page-actions';
+import {
+  findButton,
+  getButton,
+  settle,
+  typeInto,
+} from '../testing/page-actions';
 import { DriversDashboard } from './drivers-dashboard';
 import { DriverOverview } from './drivers';
 
@@ -29,7 +34,8 @@ function withoutDevices(code: string, name: string): DriverOverview {
 function withDevices(userAgents: string[]): DriverOverview {
   return {
     ...withoutDevices('D001', 'Anna'),
-    devices: userAgents.map((userAgent) => ({
+    devices: userAgents.map((userAgent, index) => ({
+      id: index + 1,
       created: '2026-12-07T09:00:00Z',
       last_seen: '2026-12-08T11:00:00Z',
       user_agent: userAgent,
@@ -47,7 +53,9 @@ function readDevices(page: HTMLElement): string[][] {
   return Array.from(
     page.querySelectorAll('ul[aria-label="Drivers"] ul > li'),
   ).map((device) =>
-    Array.from(device.children).map((line) => line.textContent.trim()),
+    Array.from(device.children)
+      .filter((line) => line.tagName !== 'APP-REVOKE-DEVICE-BUTTON')
+      .map((line) => line.textContent.trim()),
   );
 }
 
@@ -74,10 +82,19 @@ function getCreateButton(page: HTMLElement): HTMLButtonElement {
 function readDriverRows(page: HTMLElement): string[][] {
   return Array.from(page.querySelectorAll('ul[aria-label="Drivers"] > li')).map(
     (row) =>
-      Array.from(row.children).map((cell) =>
-        (cell.lastElementChild ?? cell).textContent.trim(),
-      ),
+      Array.from(row.children)
+        .filter((cell) => cell.tagName !== 'APP-DRIVER-ACTIONS')
+        .map((cell) => (cell.lastElementChild ?? cell).textContent.trim()),
   );
+}
+
+async function reloadDrivers(
+  http: HttpTestingController,
+  drivers: DriverOverview[],
+): Promise<void> {
+  TestBed.inject(ApplicationRef).tick();
+  http.expectOne('/api/admin/drivers').flush(drivers);
+  await settle();
 }
 
 describe('DriversDashboard', () => {
@@ -88,8 +105,8 @@ describe('DriversDashboard', () => {
     ]);
 
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00', 'New link'],
-      ['D002', 'Bram', 'No devices', 'Never', '0', '0', '€0.00', 'New link'],
+      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00'],
+      ['D002', 'Bram', 'No devices', 'Never', '0', '0', '€0.00'],
     ]);
   });
 
@@ -167,7 +184,7 @@ describe('DriversDashboard', () => {
 
     expect(page.textContent).toContain(INVITE_LINK);
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00', 'New link'],
+      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00'],
     ]);
     expect(page.querySelector<HTMLInputElement>('#driver-name')?.value).toBe(
       '',
@@ -226,5 +243,157 @@ describe('DriversDashboard', () => {
 
     expect(page.textContent).toContain('Could not make a new link. Try again.');
     expect(getButton(page, 'New link').disabled).toBe(false);
+  });
+
+  it('revokes one device and shows the list without it', async () => {
+    const { page, http } = await renderDashboard([
+      withDevices([ANDROID_CHROME, IPHONE_SAFARI]),
+    ]);
+
+    getButton(page, 'Revoke').click();
+    const revoke = http.expectOne('/api/admin/drivers/D001/devices/1');
+    expect(revoke.request.method).toBe('DELETE');
+    revoke.flush(null, { status: 204, statusText: 'No Content' });
+    await reloadDrivers(http, [withDevices([IPHONE_SAFARI])]);
+
+    expect(readDevices(page).map(([device]) => device)).toEqual([
+      'iPhone · Safari',
+    ]);
+  });
+
+  it('names each Revoke button by the device position and driver', async () => {
+    const { page } = await renderDashboard([
+      withDevices([ANDROID_CHROME, ANDROID_CHROME]),
+    ]);
+
+    const labels = Array.from(
+      page.querySelectorAll('app-revoke-device-button button'),
+    ).map((button) => button.getAttribute('aria-label'));
+    expect(labels).toEqual([
+      'Revoke device 1 (Android · Chrome) of D001',
+      'Revoke device 2 (Android · Chrome) of D001',
+    ]);
+  });
+
+  it('tells the admin when the device could not be revoked', async () => {
+    const { page, http } = await renderDashboard([
+      withDevices([ANDROID_CHROME]),
+    ]);
+
+    getButton(page, 'Revoke').click();
+    http
+      .expectOne('/api/admin/drivers/D001/devices/1')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.textContent).toContain(
+      'Could not revoke the device. Try again.',
+    );
+  });
+
+  it('asks to confirm before deleting a driver and can be cancelled', async () => {
+    const { page, http } = await renderDashboard([
+      withoutDevices('D001', 'Anna'),
+    ]);
+
+    getButton(page, 'Delete driver').click();
+    await settle();
+    http.expectNone('/api/admin/drivers/D001');
+    expect(page.textContent).toContain(
+      'Delete Anna (D001)? Their devices lose access at once.',
+    );
+
+    getButton(page, 'Cancel').click();
+    await settle();
+    expect(findButton(page, 'New link')).toBeDefined();
+  });
+
+  it('deletes a driver after the confirm step and hides their invite link', async () => {
+    const { page, http } = await renderDashboard([
+      withoutDevices('D001', 'Anna'),
+    ]);
+    getButton(page, 'New link').click();
+    http
+      .expectOne('/api/admin/drivers/D001/invite-link')
+      .flush({ code: 'D001', name: 'Anna', invite_link: NEW_LINK });
+    await settle();
+
+    getButton(page, 'Delete driver').click();
+    await settle();
+    getButton(page, 'Delete driver').click();
+    const remove = http.expectOne('/api/admin/drivers/D001');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush(null, { status: 204, statusText: 'No Content' });
+    await reloadDrivers(http, []);
+
+    expect(page.textContent).toContain('No drivers yet.');
+    expect(page.textContent).not.toContain(NEW_LINK);
+  });
+
+  it('tells the admin when the driver could not be deleted', async () => {
+    const { page, http } = await renderDashboard([
+      withoutDevices('D001', 'Anna'),
+    ]);
+
+    getButton(page, 'Delete driver').click();
+    await settle();
+    getButton(page, 'Delete driver').click();
+    http
+      .expectOne('/api/admin/drivers/D001')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.textContent).toContain(
+      'Could not delete the driver. Try again.',
+    );
+  });
+
+  it('renames a driver from their current name', async () => {
+    const { page, http } = await renderDashboard([
+      withoutDevices('D001', 'Anna'),
+    ]);
+
+    getButton(page, 'Rename').click();
+    await settle();
+    expect(
+      page.querySelector<HTMLInputElement>('#driver-name-D001')?.value,
+    ).toBe('Anna');
+    typeInto(page, '#driver-name-D001', 'Anne');
+    getButton(page, 'Save name').click();
+    const rename = http.expectOne('/api/admin/drivers/D001');
+    expect(rename.request.method).toBe('PATCH');
+    expect(rename.request.body).toEqual({ name: 'Anne' });
+    rename.flush({ code: 'D001', name: 'Anne' });
+    await reloadDrivers(http, [withoutDevices('D001', 'Anne')]);
+
+    expect(readDriverRows(page)[0]?.slice(0, 2)).toEqual(['D001', 'Anne']);
+  });
+
+  it('keeps Save name disabled while the new name is blank', async () => {
+    const { page } = await renderDashboard([withoutDevices('D001', 'Anna')]);
+
+    getButton(page, 'Rename').click();
+    await settle();
+    typeInto(page, '#driver-name-D001', '   ');
+
+    expect(getButton(page, 'Save name').disabled).toBe(true);
+  });
+
+  it('tells the admin when the driver could not be renamed', async () => {
+    const { page, http } = await renderDashboard([
+      withoutDevices('D001', 'Anna'),
+    ]);
+
+    getButton(page, 'Rename').click();
+    await settle();
+    getButton(page, 'Save name').click();
+    http
+      .expectOne('/api/admin/drivers/D001')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.textContent).toContain(
+      'Could not rename the driver. Try again.',
+    );
   });
 });

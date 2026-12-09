@@ -12,6 +12,7 @@ export interface DriverInviteLink extends Driver {
 }
 
 export interface JoinedDevice {
+  id: number;
   created: string;
   last_seen: string;
   user_agent: string;
@@ -45,6 +46,22 @@ export class Drivers {
     return this.http.post<DriverInviteLink>(
       `/api/admin/drivers/${driverCode}/invite-link`,
       null,
+    );
+  }
+
+  renameDriver(driverCode: string, name: string): Observable<Driver> {
+    return this.http.patch<Driver>(`/api/admin/drivers/${driverCode}`, {
+      name,
+    });
+  }
+
+  deleteDriver(driverCode: string): Observable<unknown> {
+    return this.http.delete(`/api/admin/drivers/${driverCode}`);
+  }
+
+  revokeDevice(driverCode: string, deviceId: number): Observable<unknown> {
+    return this.http.delete(
+      `/api/admin/drivers/${driverCode}/devices/${String(deviceId)}`,
     );
   }
 }

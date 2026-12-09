@@ -25,4 +25,11 @@ export class DriversDashboard {
     this.shownInviteLink.set(inviteLink);
     this.driverList.reload();
   }
+
+  protected forgetDriver(driverCode: string): void {
+    if (this.shownInviteLink()?.code === driverCode) {
+      this.shownInviteLink.set(undefined);
+    }
+    this.driverList.reload();
+  }
 }
