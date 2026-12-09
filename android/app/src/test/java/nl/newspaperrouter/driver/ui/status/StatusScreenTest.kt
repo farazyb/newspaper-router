@@ -47,8 +47,7 @@ class StatusScreenTest {
     }
 
     private fun showScreen(repository: HealthRepository) {
-        composeRule.setContent {
-            StatusScreen(StatusViewModel(repository, Dispatchers.Unconfined))
-        }
+        val viewModel = StatusViewModel(repository, Dispatchers.Unconfined)
+        composeRule.setContent { StatusScreen(viewModel) }
     }
 }
