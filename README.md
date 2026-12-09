@@ -42,6 +42,10 @@ docker compose up
 
 Runs the whole app like production on http://localhost:8000. Build only the image with `npx nx docker backend`.
 
+## Driver app
+
+The Android driver app on the emulator or your phone: [`android/README.md`](android/README.md).
+
 ## Check
 
 ```sh
