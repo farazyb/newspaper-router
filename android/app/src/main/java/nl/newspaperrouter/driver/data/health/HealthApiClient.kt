@@ -7,10 +7,7 @@ import okhttp3.Request
 import java.io.IOException
 
 /** Calls `GET /api/health` on the backend at [baseUrl], e.g. `http://localhost:8000`. */
-class HealthApiClient(
-    private val httpClient: OkHttpClient,
-    private val baseUrl: String,
-) {
+class HealthApiClient(private val httpClient: OkHttpClient, private val baseUrl: String) {
     /** Fetches the current [Health]. Blocks the calling thread; throws [IOException] when the call fails. */
     fun fetchHealth(): Health {
         val request = Request.Builder().url("$baseUrl/api/health").build()

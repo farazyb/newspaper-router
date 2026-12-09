@@ -10,10 +10,8 @@ import kotlinx.coroutines.launch
 import nl.newspaperrouter.driver.data.health.HealthRepository
 
 /** Holds the Server status screen state; fetches health from [repository] on [dispatcher]. */
-class StatusViewModel(
-    private val repository: HealthRepository,
-    private val dispatcher: CoroutineDispatcher,
-) : ViewModel() {
+class StatusViewModel(private val repository: HealthRepository, private val dispatcher: CoroutineDispatcher) :
+    ViewModel() {
     private val mutableUiState = MutableStateFlow<StatusUiState>(StatusUiState.Loading)
 
     /** Current screen state. */

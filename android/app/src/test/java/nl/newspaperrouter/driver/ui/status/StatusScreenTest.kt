@@ -4,8 +4,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -115,11 +115,10 @@ class StatusScreenTest {
         assertEquals(Color(0xFF121211), cornerPixel())
     }
 
-    private fun cornerPixel(): Color =
-        composeRule
-            .onRoot()
-            .captureToImage()
-            .toPixelMap()[1, 1]
+    private fun cornerPixel(): Color = composeRule
+        .onRoot()
+        .captureToImage()
+        .toPixelMap()[1, 1]
 
     private fun showScreen(repository: HealthRepository) {
         val viewModel = StatusViewModel(repository, Dispatchers.Unconfined)

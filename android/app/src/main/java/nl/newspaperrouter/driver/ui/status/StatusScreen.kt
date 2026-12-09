@@ -42,23 +42,20 @@ fun StatusScreen(viewModel: StatusViewModel) {
 }
 
 @Composable
-private fun StatusContent(
-    uiState: StatusUiState,
-    onRetry: () -> Unit,
-) {
+private fun StatusContent(uiState: StatusUiState, onRetry: () -> Unit) {
     val colors = DriverTheme.colors
     Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(colors.ground)
-                .safeDrawingPadding()
-                .padding(horizontal = Spacing.s20, vertical = Spacing.s24),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.ground)
+            .safeDrawingPadding()
+            .padding(horizontal = Spacing.s20, vertical = Spacing.s24),
         verticalArrangement = Arrangement.spacedBy(Spacing.s24),
     ) {
         Text(stringResource(R.string.status_title), style = DriverTheme.typography.pageTitle)
         when (uiState) {
             StatusUiState.Loading -> Text(stringResource(R.string.status_checking), color = colors.mute)
+
             is StatusUiState.Loaded -> {
                 val agent =
                     if (uiState.health.agent == "ok") {
@@ -68,6 +65,7 @@ private fun StatusContent(
                     }
                 StatusCard(server = RowState(R.string.status_running, colors.ok), agent = agent)
             }
+
             StatusUiState.Unreachable -> {
                 StatusCard(
                     server = RowState(R.string.status_not_reachable, colors.warn),
@@ -81,23 +79,16 @@ private fun StatusContent(
 }
 
 /** What one status row says, and the colour of the dot beside it. */
-private data class RowState(
-    @StringRes val words: Int,
-    val dot: Color,
-)
+private data class RowState(@StringRes val words: Int, val dot: Color)
 
 @Composable
-private fun StatusCard(
-    server: RowState,
-    agent: RowState,
-) {
+private fun StatusCard(server: RowState, agent: RowState) {
     val colors = DriverTheme.colors
     Column(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.card, Radius.card)
-                .border(Sizes.hairline, colors.hair, Radius.card),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.card, Radius.card)
+            .border(Sizes.hairline, colors.hair, Radius.card),
     ) {
         StatusRow(R.string.status_server, server)
         HorizontalDivider(thickness = Sizes.hairline, color = colors.hair)
@@ -107,10 +98,7 @@ private fun StatusCard(
 
 /** One row: [label] on the left, the [state] words with their status dot on the right. */
 @Composable
-private fun StatusRow(
-    @StringRes label: Int,
-    state: RowState,
-) {
+private fun StatusRow(@StringRes label: Int, state: RowState) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.s20, vertical = Spacing.s16),
         horizontalArrangement = Arrangement.SpaceBetween,
