@@ -24,7 +24,7 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'android',
+      name: 'phone',
       use: { ...devices['Pixel 7'] },
       testIgnore: /(admin|join|layout)\.spec\.ts/,
     },
