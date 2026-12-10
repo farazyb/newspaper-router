@@ -46,7 +46,7 @@ def test_the_same_invite_link_a_second_time_is_refused_as_already_used(
     response = open_on_phone(app).post("/api/join", json={"code": invite_code})
 
     assert response.status_code == 409
-    assert response.json()["detail"] == "Link already used. Ask your admin for a new link."
+    assert response.json()["code"] == "link_used"
 
 
 def test_an_invite_link_older_than_seven_days_is_refused_as_expired(
@@ -57,20 +57,21 @@ def test_an_invite_link_older_than_seven_days_is_refused_as_expired(
     response = open_on_phone(app).post("/api/join", json={"code": invite_code})
 
     assert response.status_code == 410
-    assert response.json()["detail"] == "Link expired. Ask your admin for a new link."
+    assert response.json()["code"] == "link_expired"
 
 
 def test_an_unknown_invite_link_is_refused(app: FastAPI, invite_code: str) -> None:
     response = open_on_phone(app).post("/api/join", json={"code": "unknown"})
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "Link not valid. Ask your admin for a new link."
+    assert response.json()["code"] == "link_invalid"
 
 
 def test_a_driver_session_on_an_admin_route_is_refused(joined_phone: TestClient) -> None:
     response = joined_phone.get("/api/admin/drivers")
 
     assert response.status_code == 403
+    assert response.json()["code"] == "admin_only"
 
 
 def test_device_session_ends_after_four_hundred_days_without_use(

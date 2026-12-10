@@ -43,4 +43,4 @@ def test_revoking_a_device_of_another_driver_is_refused(logged_in_client: TestCl
     response = logged_in_client.delete(f"/api/admin/drivers/D002/devices/{device_id}")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "This driver has no device with this id."
+    assert response.json()["code"] == "unknown_device"
