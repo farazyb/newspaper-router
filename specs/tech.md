@@ -184,7 +184,7 @@ Installed once per clone. `--no-verify` not allowed.
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). Node + Python deps cached; `android`: JDK 21 + Gradle cache. `android` affected: job `android-device` (backend `AI_MODE=stub`, emulator, `device-test`; `ci-ok` needs it). Push to `develop`, `android` affected: job `android-apk` uploads signed APK artifact (off until pod exists, Driver app Delivery). |
+| `ci.yml` | PR into `develop` or `main`; push to `develop` | `gitleaks`, PR title in commit format. Job `affected` (`nrwl/nx-set-shas`) → matrix job `check` per affected project, in parallel (`lint typecheck test build`; `e2e` uploads report + traces) → job `ci-ok`, the only required check (green when matrix empty). Node + Python deps cached; `android`: JDK 21 + Gradle cache. `android` affected: job `android-device` (backend `AI_MODE=stub`, emulator, `device-test`; `ci-ok` needs it). Push to `develop`, `android` affected: job `android-apk` uploads signed APK artifact (off until pod exists, see section Driver app, Delivery). |
 | `release.yml` | Push to `main` | Build one image `app`, push to **GHCR**, tag = commit SHA. |
 | `deploy.yml` | **Manual only** | Deploy chosen tag to RunPod. Pressing button = approval. |
 
