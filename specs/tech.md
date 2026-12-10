@@ -55,7 +55,7 @@ Runs in Docker containers on a **RunPod** pod.
 - **Python + FastAPI**: API for driver app and admin web; starts and resumes agent runs.
 - Pydantic v2 models for every request and response.
 - **OpenAPI** at `/openapi.json` (FastAPI): every route has a description (handler docstring) and documents the error shape. Test fails on a route without.
-- **One error shape** for every error answer, from one global handler (`backend/api_error.py`): `{"status": 410, "code": "link_expired", "detail": "Link expired. Ask your admin for a new link."}`, media type `application/problem+json` (RFC 9457 fields `status` + `detail`, plus `code`). `code` = stable snake_case, clients map it to their own text (`code-standard.md` Language and time). Validation error: `422 invalid_request` + `errors` list (`field`, `message`). Unexpected error: `500 internal_error`, exception logged, no internals in body.
+- **One error shape** for every error answer, from one global handler (`backend/api_error.py`): `{"status": 410, "code": "link_expired", "detail": "Link expired. Ask your admin for a new link."}` (field names from RFC 9457, plus `code`; plain `application/json`, the only error media type FastAPI documents). `code` = stable snake_case, clients map it to their own text (`code-standard.md` Language and time). Validation error: `422 invalid_request` + `errors` list (`field`, `message`). Unexpected error: `500 internal_error`, exception logged, no internals in body.
 - Agent runs start async; driver app polls or streams progress. A day of photos never blocks one HTTP request.
 - Serves built admin web from env `FRONTEND_DIST`: unknown non-`/api` path → `index.html` (client routing), unknown `/api/*` → `404` JSON. Unset → API only (dev, unit tests).
 

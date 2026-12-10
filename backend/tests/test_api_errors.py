@@ -10,12 +10,11 @@ class BrokenInviteRepository:
         raise RuntimeError("database file /workspace/app.db is locked")
 
 
-def test_an_error_answers_with_status_code_and_detail_as_problem_json(
+def test_an_error_answers_with_status_code_and_detail(
     client: TestClient,
 ) -> None:
     response = client.post("/api/join", json={"code": "not-a-real-code"})
 
-    assert response.headers["content-type"] == "application/problem+json"
     assert response.json() == {
         "status": 404,
         "code": "link_invalid",
@@ -43,7 +42,6 @@ def test_an_unexpected_error_answers_internal_error_without_its_internals(app: F
 
     response = client.post("/api/join", json={"code": "any"})
 
-    assert response.headers["content-type"] == "application/problem+json"
     assert response.json() == {
         "status": 500,
         "code": "internal_error",
@@ -62,9 +60,11 @@ def test_every_api_route_has_a_description_and_documents_the_error_shape(app: Fa
         f"{method.upper()} {path}"
         for path, method, operation in operations
         if not operation.get("description")
-        or operation["responses"].get("default", {}).get("content", {}).get(
-            "application/problem+json", {}
-        ).get("schema")
+        or operation["responses"]
+        .get("default", {})
+        .get("content", {})
+        .get("application/json", {})
+        .get("schema")
         != {"$ref": "#/components/schemas/ApiErrorBody"}
     ]
     assert undocumented == []

@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Cookie, Depends, Header, Request, Response
 from pydantic import BaseModel
 
 from backend.access.domain.admin_session import SESSION_LIFETIME
@@ -25,6 +25,7 @@ from backend.access.use_cases.log_in import (
     log_in,
 )
 from backend.access.use_cases.log_out import log_out
+from backend.api_error import ApiError
 from backend.http import ClockDependency
 
 ADMIN_COOKIE = "__Host-admin-session"
@@ -61,8 +62,12 @@ def get_admin_session_id(
     admin_session: Annotated[str | None, Cookie(alias=ADMIN_COOKIE)] = None,
 ) -> str:
     if admin_session is None:
-        raise HTTPException(status_code=401)
+        raise not_signed_in()
     return admin_session
+
+
+def not_signed_in() -> ApiError:
+    return ApiError(401, "not_signed_in", "No valid session. Sign in or join first.")
 
 
 AdminRepositoryDependency = Annotated[AdminRepository, Depends(get_admin_repository)]
@@ -109,7 +114,7 @@ def current_user(
             clock(),
         )
     except NoSessionError:
-        raise HTTPException(status_code=401) from None
+        raise not_signed_in() from None
     cookie_name, lifetime = SESSION_COOKIES[user.role]
     set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
     return user
@@ -121,12 +126,13 @@ CurrentUserDependency = Annotated[CurrentUser, Depends(current_user)]
 def admin_user(user: CurrentUserDependency) -> CurrentUser:
     """Return the current user when it is the admin, or answer 403."""
     if not isinstance(user, AdminUser):
-        raise HTTPException(status_code=403)
+        raise ApiError(403, "admin_only", "Only the admin may do this.")
     return user
 
 
 @router.get("/me")
 def read_current_user(user: CurrentUserDependency) -> CurrentUser:
+    """Return who is calling: the admin, or a driver with their driver code."""
     return user
 
 
@@ -138,19 +144,20 @@ def join_as_driver(
     clock: ClockDependency,
     user_agent: Annotated[str, Header()],
 ) -> None:
+    """Swap a one-time invite code for a device session cookie on this browser."""
     try:
         session_id = join(join_code.code, user_agent, invite_repository, clock())
     except InvalidLinkError:
-        raise HTTPException(
-            status_code=404, detail="Link not valid. Ask your admin for a new link."
+        raise ApiError(
+            404, "link_invalid", "Link not valid. Ask your admin for a new link."
         ) from None
     except LinkAlreadyUsedError:
-        raise HTTPException(
-            status_code=409, detail="Link already used. Ask your admin for a new link."
+        raise ApiError(
+            409, "link_used", "Link already used. Ask your admin for a new link."
         ) from None
     except LinkExpiredError:
-        raise HTTPException(
-            status_code=410, detail="Link expired. Ask your admin for a new link."
+        raise ApiError(
+            410, "link_expired", "Link expired. Ask your admin for a new link."
         ) from None
     set_session_cookie(response, DEVICE_COOKIE, session_id, DEVICE_SESSION_LIFETIME)
 
@@ -163,20 +170,23 @@ def log_in_admin(
     clock: ClockDependency,
     wrong_passwords: WrongPasswordsDependency,
 ) -> None:
+    """Check the admin password and set an admin session cookie."""
     try:
         session_id = log_in(login.password, admin_repository, wrong_passwords, clock())
     except LoginLimitReachedError:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many wrong passwords. Wait up to 15 minutes and try again.",
+        raise ApiError(
+            429,
+            "too_many_attempts",
+            "Too many wrong passwords. Wait up to 15 minutes and try again.",
         ) from None
     except NoAdminPasswordError:
-        raise HTTPException(
-            status_code=409,
-            detail="No admin password is set. Run admin-password in the pod terminal.",
+        raise ApiError(
+            409,
+            "no_admin_password",
+            "No admin password is set. Run admin-password in the pod terminal.",
         ) from None
     except WrongPasswordError:
-        raise HTTPException(status_code=401, detail="Wrong password.") from None
+        raise ApiError(401, "wrong_password", "Wrong password.") from None
     set_session_cookie(response, ADMIN_COOKIE, session_id, SESSION_LIFETIME)
 
 
@@ -184,6 +194,7 @@ def log_in_admin(
 def log_out_admin(
     admin_repository: AdminRepositoryDependency, session_id: AdminSessionId
 ) -> Response:
+    """End this admin session and clear its cookie."""
     log_out(session_id, admin_repository)
     response = Response(status_code=204)
     clear_admin_session_cookie(response)
