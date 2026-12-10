@@ -34,6 +34,7 @@ backend/src/backend/
   database.py                SQLite connection + migrations (shared infrastructure)
   hashing.py                 hash_secret (shared by features)
   http.py                    FastAPI dependencies shared by features (clock)
+  api_error.py               ApiError + global error handlers: one error shape (tech.md Backend)
   <feature>/                 bounded context, e.g. access/, drivers/
     domain/                  models, value objects, constants, pure rules. One concept per file.
       driver.py              e.g. Driver
@@ -61,7 +62,7 @@ Real example: `access/` (admin login, sessions, admin-password command), `driver
 - `domain/`, `ports/`, `use_cases/`: no `fastapi`, `starlette`, `sqlite3`, `alembic`, no `os.environ`. Time comes in as `now: datetime`, never `datetime.now()`.
 - Dependencies point inward: `adapters` → `use_cases` → `ports` → `domain`. Never reverse.
 - Use case: business rules and their order. Errors as exceptions in the use case's file, suffix `Error` (`WrongPasswordError`, `LinkExpiredError`).
-- `adapters/http.py`: translate only. No business rules. Maps use case errors to status + message.
+- `adapters/http.py`: translate only. No business rules. Maps use case errors to `ApiError(status, code, detail)`; never bare `HTTPException`. Every route handler has a docstring (OpenAPI description).
 - Read with no rule (plain list): handler may call port directly. No pass-through use case (Middle Man).
 - `main.py` only place that picks real adapters. Tests override via `app.dependency_overrides`.
 
