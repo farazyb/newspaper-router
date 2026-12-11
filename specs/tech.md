@@ -118,7 +118,7 @@ Runs in Docker containers on a **RunPod** pod.
 ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owner admits get in.
 
 - **Driver:** owner creates driver on `/admin` → system **driver code** (sequential, `D001`) + one-time **invite link** `https://<app>/join#<code>` (`<app>` = pod URL) with QR, Copy, Share. Invite code random ≥128 bits, only its hash stored; after `#`, so never in server logs. Unused invite expires after **7 days**; one invite = one device.
-- Browser `/join` joins on tap of "Join on this browser", never on open; page hints "Using the Android app? Copy this link and paste it in the app." Link tapped in a chat app stays unused for the app.
+- Browser `/join` joins on tap of "Join on this browser", never on open; page hints "Using the Android app? Copy this link and paste it in the app." Link tapped in a chat app stays unused for the app. Link with no code after `#`: "Link not valid" at once, no button, no server call.
 - Joining swaps invite for long-lived **device session** cookie `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`), **400 days**, renewed on every use. Device = one app install or one browser (`GLOSSARY.md`). Driver app's session handling: join plan.
 - Admin actions per driver: New link (old unused invite dies, devices stay), revoke device, rename, delete driver (final, after confirm). Device list: created, last seen, user agent.
 - **Admin:** one password, hashed with stdlib `hashlib.scrypt`, set/reset by `uv run admin-password` (asks twice, hidden input; reset ends all admin sessions). Admin session cookie `__Host-admin-session`, **30 days**, renewed on use. Login: 5 wrong passwords in 15 min → `429` (in-memory counter).

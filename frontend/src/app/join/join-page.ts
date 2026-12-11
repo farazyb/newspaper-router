@@ -19,7 +19,7 @@ const JOIN_MESSAGES: Record<JoinState, { heading: string; text: string }> = {
     heading: 'You are invited',
     text: 'Using the Android app? Copy this link and paste it in the app.',
   },
-  joining: { heading: 'Joining…', text: 'Setting up this phone.' },
+  joining: { heading: 'Joining…', text: 'Setting up this browser.' },
   joined: { heading: 'You are in', text: 'Opening the home screen…' },
   used: { heading: 'Link already used', text: ASK_FOR_NEW_LINK },
   expired: { heading: 'Link expired', text: ASK_FOR_NEW_LINK },
@@ -57,12 +57,14 @@ export class JoinPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  protected readonly state = signal<JoinState>('ready');
+  private readonly code = this.route.snapshot.fragment ?? '';
+
+  protected readonly state = signal<JoinState>(this.code ? 'ready' : 'invalid');
   protected readonly message = computed(() => JOIN_MESSAGES[this.state()]);
 
   protected joinThisBrowser(): void {
     this.state.set('joining');
-    this.driverAccess.join(this.route.snapshot.fragment ?? '').subscribe({
+    this.driverAccess.join(this.code).subscribe({
       next: () => {
         this.state.set('joined');
         void this.router.navigateByUrl('/', { replaceUrl: true });
