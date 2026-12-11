@@ -8,7 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appRoutes } from '../app.routes';
-import { getButton, settle } from '../testing/page-actions';
+import { findButton, getButton, settle } from '../testing/page-actions';
 
 async function openInviteLink(url: string): Promise<{
   harness: RouterTestingHarness;
@@ -25,10 +25,7 @@ async function openInviteLink(url: string): Promise<{
   return { harness, http: TestBed.inject(HttpTestingController) };
 }
 
-async function tapJoin(url: string): Promise<{
-  harness: RouterTestingHarness;
-  http: HttpTestingController;
-}> {
+async function tapJoin(url: string) {
   const opened = await openInviteLink(url);
   opened.harness.detectChanges();
   getButton(
@@ -58,10 +55,19 @@ describe('JoinPage', () => {
     harness.detectChanges();
 
     const page = harness.fixture.nativeElement as HTMLElement;
-    expect(getButton(page, 'Join on this browser')).toBeTruthy();
+    expect(findButton(page, 'Join on this browser')).toBeDefined();
     expect(page.textContent).toContain(
       'Using the Android app? Copy this link and paste it in the app.',
     );
+  });
+
+  it('removes the button once tapped, so the invite is used once', async () => {
+    const { harness, http } = await tapJoin('/join#abc123');
+    harness.detectChanges();
+
+    const page = harness.fixture.nativeElement as HTMLElement;
+    expect(findButton(page, 'Join on this browser')).toBeUndefined();
+    http.expectOne('/api/join');
   });
 
   it('sends the code after # to the server', async () => {

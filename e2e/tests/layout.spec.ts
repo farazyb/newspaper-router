@@ -60,31 +60,34 @@ function viewportHeight(page: Page): number {
   return size.height;
 }
 
-async function messageGapToBottom(page: Page, heading: Locator, last: Locator) {
-  const [, lastBox] = await boxesOf(heading, last);
-  return viewportHeight(page) - (lastBox.y + lastBox.height);
+async function messageGapToBottom(
+  page: Page,
+  heading: Locator,
+  lowestElement: Locator,
+) {
+  const [, lowestBox] = await boxesOf(heading, lowestElement);
+  return viewportHeight(page) - (lowestBox.y + lowestBox.height);
 }
 
 async function messageOffsetFromMiddle(
   page: Page,
   heading: Locator,
-  last: Locator,
+  lowestElement: Locator,
 ) {
-  const [headingBox, lastBox] = await boxesOf(heading, last);
-  const middle = (headingBox.y + lastBox.y + lastBox.height) / 2;
+  const [headingBox, lowestBox] = await boxesOf(heading, lowestElement);
+  const middle = (headingBox.y + lowestBox.y + lowestBox.height) / 2;
   return Math.abs(middle - viewportHeight(page) / 2);
 }
 
-/** `last` is the lowest element of the message: its text, or its action when it has one. */
 async function expectMessageAtBottomBelowSm(
   page: Page,
   heading: Locator,
-  last = page.getByRole('status'),
+  lowestElement = page.getByRole('status'),
 ): Promise<void> {
   for (const width of [375, 639]) {
     await page.setViewportSize({ width, height: 812 });
     await expect
-      .poll(() => messageGapToBottom(page, heading, last), {
+      .poll(() => messageGapToBottom(page, heading, lowestElement), {
         message: `message is not at the bottom at ${String(width)}px`,
       })
       .toBeLessThan(MESSAGE_MAX_GAP_TO_BOTTOM);
@@ -94,12 +97,12 @@ async function expectMessageAtBottomBelowSm(
 async function expectMessageInMiddleFromSm(
   page: Page,
   heading: Locator,
-  last = page.getByRole('status'),
+  lowestElement = page.getByRole('status'),
 ): Promise<void> {
   for (const width of [640, 1920]) {
     await page.setViewportSize({ width, height: 1080 });
     await expect
-      .poll(() => messageOffsetFromMiddle(page, heading, last), {
+      .poll(() => messageOffsetFromMiddle(page, heading, lowestElement), {
         message: `message is not in the middle at ${String(width)}px`,
       })
       .toBeLessThanOrEqual(MESSAGE_MAX_OFFSET_FROM_MIDDLE);
