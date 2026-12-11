@@ -2,10 +2,15 @@ package nl.newspaperrouter.driver.data.session
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Name of the DataStore file that holds the device session; left out of backup and device transfer. */
 const val DEVICE_SESSION_FILE = "device_session"
+
+private val DEVICE_SESSION_KEY = stringPreferencesKey("device_session")
 
 /** Keeps the device session this phone got when it joined. */
 interface DeviceSessionStore {
@@ -18,8 +23,9 @@ interface DeviceSessionStore {
 
 /** [DeviceSessionStore] in the app-private Preferences [dataStore]. */
 class DataStoreDeviceSessionStore(private val dataStore: DataStore<Preferences>) : DeviceSessionStore {
-    override val deviceSession: Flow<String?>
-        get() = TODO()
+    override val deviceSession: Flow<String?> = dataStore.data.map { it[DEVICE_SESSION_KEY] }
 
-    override suspend fun save(deviceSession: String): Unit = TODO()
+    override suspend fun save(deviceSession: String) {
+        dataStore.edit { it[DEVICE_SESSION_KEY] = deviceSession }
+    }
 }

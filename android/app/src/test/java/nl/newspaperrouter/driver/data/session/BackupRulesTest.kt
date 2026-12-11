@@ -26,6 +26,7 @@ class BackupRulesTest {
             if (parser.eventType != XmlResourceParser.START_TAG) continue
             when (parser.name) {
                 "cloud-backup", "device-transfer" -> section = parser.name
+
                 "exclude" -> if (parser.getAttributeValue(null, "domain") == "file") {
                     excluded += section to parser.getAttributeValue(null, "path")
                 }
