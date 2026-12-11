@@ -5,6 +5,7 @@ import { Component, input } from '@angular/core';
   template: `
     <h1 class="mb-2">{{ heading() }}</h1>
     <p role="status" class="text-mute">{{ text() }}</p>
+    <ng-content />
   `,
   host: {
     class: 'driver-screen justify-end pt-6 pb-12 sm:justify-center sm:pb-6',

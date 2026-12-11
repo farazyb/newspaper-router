@@ -111,7 +111,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 - Body optional: *why*, not how.
 - Squash merge uses PR title as commit: PR title same format.
 - Outside a plan: commit each change once checked. Never `git commit --no-verify`.
-- Before opening PR: `npm run check` green, then `/mattpocock-skills:code-review develop`. Fix every finding, or write in PR body why not.
+- Before opening PR: `npm run check` green, then `/mattpocock-skills:code-review develop`. Fix every finding. Finding not fixed: raise with owner in chat, solve together. Never park it in PR body.
 
 ## Technology standards
 

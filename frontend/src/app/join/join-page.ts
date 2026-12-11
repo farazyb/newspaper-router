@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DriverMessage } from '../access/driver-message';
 import { DriverAccess } from './driver-access';
 
 type JoinState =
+  | 'ready'
   | 'joining'
   | 'joined'
   | 'used'
@@ -14,7 +15,11 @@ type JoinState =
 
 const ASK_FOR_NEW_LINK = 'Ask your admin for a new link.';
 const JOIN_MESSAGES: Record<JoinState, { heading: string; text: string }> = {
-  joining: { heading: 'Joining…', text: 'Setting up this phone.' },
+  ready: {
+    heading: 'You are invited',
+    text: 'Using the Android app? Copy this link and paste it in the app.',
+  },
+  joining: { heading: 'Joining…', text: 'Setting up this browser.' },
   joined: { heading: 'You are in', text: 'Opening the home screen…' },
   used: { heading: 'Link already used', text: ASK_FOR_NEW_LINK },
   expired: { heading: 'Link expired', text: ASK_FOR_NEW_LINK },
@@ -34,23 +39,32 @@ const REFUSED_STATES: Partial<Record<number, JoinState>> = {
   selector: 'app-join-page',
   imports: [DriverMessage],
   template: `
-    <app-driver-message [heading]="message().heading" [text]="message().text" />
+    <app-driver-message [heading]="message().heading" [text]="message().text">
+      @if (state() === 'ready') {
+        <button
+          type="button"
+          class="button button-primary mt-6 sm:self-start"
+          (click)="joinThisBrowser()"
+        >
+          Join on this browser
+        </button>
+      }
+    </app-driver-message>
   `,
 })
-export class JoinPage implements OnInit {
+export class JoinPage {
   private readonly driverAccess = inject(DriverAccess);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  private readonly state = signal<JoinState>('joining');
+  private readonly code = this.route.snapshot.fragment ?? '';
+
+  protected readonly state = signal<JoinState>(this.code ? 'ready' : 'invalid');
   protected readonly message = computed(() => JOIN_MESSAGES[this.state()]);
 
-  ngOnInit(): void {
-    this.joinWithCodeFromAddress();
-  }
-
-  private joinWithCodeFromAddress(): void {
-    this.driverAccess.join(this.route.snapshot.fragment ?? '').subscribe({
+  protected joinThisBrowser(): void {
+    this.state.set('joining');
+    this.driverAccess.join(this.code).subscribe({
       next: () => {
         this.state.set('joined');
         void this.router.navigateByUrl('/', { replaceUrl: true });

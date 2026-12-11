@@ -60,30 +60,34 @@ function viewportHeight(page: Page): number {
   return size.height;
 }
 
-async function messageGapToBottom(page: Page, heading: Locator, text: Locator) {
-  const [, textBox] = await boxesOf(heading, text);
-  return viewportHeight(page) - (textBox.y + textBox.height);
+async function messageGapToBottom(
+  page: Page,
+  heading: Locator,
+  lowestElement: Locator,
+) {
+  const [, lowestBox] = await boxesOf(heading, lowestElement);
+  return viewportHeight(page) - (lowestBox.y + lowestBox.height);
 }
 
 async function messageOffsetFromMiddle(
   page: Page,
   heading: Locator,
-  text: Locator,
+  lowestElement: Locator,
 ) {
-  const [headingBox, textBox] = await boxesOf(heading, text);
-  const middle = (headingBox.y + textBox.y + textBox.height) / 2;
+  const [headingBox, lowestBox] = await boxesOf(heading, lowestElement);
+  const middle = (headingBox.y + lowestBox.y + lowestBox.height) / 2;
   return Math.abs(middle - viewportHeight(page) / 2);
 }
 
 async function expectMessageAtBottomBelowSm(
   page: Page,
   heading: Locator,
+  lowestElement = page.getByRole('status'),
 ): Promise<void> {
-  const text = page.getByRole('status');
   for (const width of [375, 639]) {
     await page.setViewportSize({ width, height: 812 });
     await expect
-      .poll(() => messageGapToBottom(page, heading, text), {
+      .poll(() => messageGapToBottom(page, heading, lowestElement), {
         message: `message is not at the bottom at ${String(width)}px`,
       })
       .toBeLessThan(MESSAGE_MAX_GAP_TO_BOTTOM);
@@ -93,12 +97,12 @@ async function expectMessageAtBottomBelowSm(
 async function expectMessageInMiddleFromSm(
   page: Page,
   heading: Locator,
+  lowestElement = page.getByRole('status'),
 ): Promise<void> {
-  const text = page.getByRole('status');
   for (const width of [640, 1920]) {
     await page.setViewportSize({ width, height: 1080 });
     await expect
-      .poll(() => messageOffsetFromMiddle(page, heading, text), {
+      .poll(() => messageOffsetFromMiddle(page, heading, lowestElement), {
         message: `message is not in the middle at ${String(width)}px`,
       })
       .toBeLessThanOrEqual(MESSAGE_MAX_OFFSET_FROM_MIDDLE);
@@ -113,7 +117,7 @@ async function verticalDistance(above: Locator, below: Locator) {
   return belowBox.y - aboveBox.y;
 }
 
-async function joinPhone(
+async function joinByApi(
   playwright: PlaywrightWorkerArgs['playwright'],
   baseURL: string | undefined,
   inviteLink: string,
@@ -132,11 +136,11 @@ async function addDriverWithTwoPhones(
   baseURL: string | undefined,
 ): Promise<string> {
   const driver = await createDriver(request, LONG_NAME);
-  await joinPhone(playwright, baseURL, driver.invite_link, ANDROID_CHROME);
+  await joinByApi(playwright, baseURL, driver.invite_link, ANDROID_CHROME);
   const newLink = (await (
     await request.post(`/api/admin/drivers/${driver.code}/invite-link`)
   ).json()) as { invite_link: string };
-  await joinPhone(playwright, baseURL, newLink.invite_link, IPHONE_SAFARI);
+  await joinByApi(playwright, baseURL, newLink.invite_link, IPHONE_SAFARI);
   return driver.code;
 }
 
@@ -167,6 +171,21 @@ test('join screen fits every width, sits at the bottom on a phone and in the mid
   page,
 }) => {
   await page.goto('/join#not-a-real-code');
+  const heading = page.getByRole('heading', { name: 'You are invited' });
+  const joinButton = page.getByRole('button', {
+    name: 'Join on this browser',
+  });
+  await expect(heading).toBeVisible();
+
+  await expectNoSidewaysScrollAtEveryWidth(page);
+  await expectMessageAtBottomBelowSm(page, heading, joinButton);
+  await expectMessageInMiddleFromSm(page, heading, joinButton);
+});
+
+test('join error screen fits every width, sits at the bottom on a phone and in the middle from 640px', async ({
+  page,
+}) => {
+  await page.goto('/join');
   const heading = page.getByRole('heading', { name: 'Link not valid' });
   await expect(heading).toBeVisible();
 

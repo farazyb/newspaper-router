@@ -1,16 +1,6 @@
-import { type Browser, type Page, expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { logInOnAdminPage } from '../fixtures/admin';
-import { createDriver, openPhone } from '../fixtures/driver';
-
-async function joinOnPhone(
-  browser: Browser,
-  inviteLink: string,
-): Promise<Page> {
-  const phone = await openPhone(browser);
-  await phone.goto(inviteLink);
-  await expect(phone.getByRole('heading', { name: 'Welcome' })).toBeVisible();
-  return phone;
-}
+import { createDriver, joinOnNewPhone } from '../fixtures/driver';
 
 async function expectAskForInviteLink(phone: Page): Promise<void> {
   await phone.reload();
@@ -25,7 +15,7 @@ test('admin revokes a device and it is asked for a new invite link', async ({
   browser,
 }) => {
   const driver = await createDriver(request, 'Lost phone');
-  const phone = await joinOnPhone(browser, driver.invite_link);
+  const phone = await joinOnNewPhone(browser, driver.invite_link);
   await logInOnAdminPage(page);
 
   const revoke = page.getByRole('button', {
@@ -43,7 +33,7 @@ test('admin deletes a driver after confirming and their phone is shut out', asyn
   browser,
 }) => {
   const driver = await createDriver(request, 'Leaving driver');
-  const phone = await joinOnPhone(browser, driver.invite_link);
+  const phone = await joinOnNewPhone(browser, driver.invite_link);
   await logInOnAdminPage(page);
 
   const deleteDriver = page.getByRole('button', {
