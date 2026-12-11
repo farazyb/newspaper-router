@@ -30,14 +30,25 @@ class DeviceSessionAuthenticatorTest {
         server.enqueue(MockResponse.Builder().code(401).build())
         val deviceSessionRepository = FakeDeviceSessionRepository(DeviceSession("session-1"))
 
-        val code = call(DeviceSessionAuthenticator(deviceSessionRepository))
+        val code = call(DeviceSessionAuthenticator(deviceSessionRepository), bearer = "session-1")
 
         assertEquals(401, code)
         assertNull(deviceSessionRepository.deviceSession.value)
     }
 
-    private fun call(authenticator: DeviceSessionAuthenticator): Int {
+    @Test
+    fun `a 401 for an older device session keeps the newer one`() {
+        server.enqueue(MockResponse.Builder().code(401).build())
+        val deviceSessionRepository = FakeDeviceSessionRepository(DeviceSession("session-2"))
+
+        call(DeviceSessionAuthenticator(deviceSessionRepository), bearer = "session-1")
+
+        assertEquals(DeviceSession("session-2"), deviceSessionRepository.deviceSession.value)
+    }
+
+    private fun call(authenticator: DeviceSessionAuthenticator, bearer: String): Int {
         val client = OkHttpClient.Builder().authenticator(authenticator).build()
-        return client.newCall(Request.Builder().url(server.url("/api/me")).build()).execute().use { it.code }
+        val request = Request.Builder().url(server.url("/api/me")).header("Authorization", "Bearer $bearer").build()
+        return client.newCall(request).execute().use { it.code }
     }
 }
