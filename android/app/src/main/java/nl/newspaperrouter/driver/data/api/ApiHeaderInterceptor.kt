@@ -2,6 +2,7 @@ package nl.newspaperrouter.driver.data.api
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -15,6 +16,9 @@ fun buildUserAgent(versionName: String, androidRelease: String, model: String): 
     return userAgent.map { if (it in ' '..'~') it else '?' }.joinToString("")
 }
 
+/** `Authorization` header value that carries [deviceSession]. */
+fun formatBearer(deviceSession: DeviceSession): String = "Bearer ${deviceSession.value}"
+
 /**
  * Adds [userAgent] to every call and, once this phone joined, its device session as a bearer token.
  * Reads the stored device session on the calling thread, so calls must run off the main thread.
@@ -26,7 +30,7 @@ class ApiHeaderInterceptor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request().newBuilder().header("User-Agent", userAgent)
         runBlocking { deviceSessionRepository.deviceSession.first() }?.let {
-            request.header("Authorization", "Bearer ${it.value}")
+            request.header("Authorization", formatBearer(it))
         }
         return chain.proceed(request.build())
     }
