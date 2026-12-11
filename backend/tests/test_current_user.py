@@ -90,6 +90,31 @@ def test_a_bearer_that_is_no_device_session_is_refused_even_with_a_valid_admin_s
     assert response.json()["code"] == "not_signed_in"
 
 
+def test_the_bearer_of_a_revoked_device_is_refused(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    device_session = join_from_app(open_on_phone(app), create_invite_code(logged_in_client, "Anna"))
+    device_id = logged_in_client.get("/api/admin/drivers").json()[0]["devices"][0]["id"]
+    logged_in_client.delete(f"/api/admin/drivers/D001/devices/{device_id}")
+
+    response = open_on_phone(app).get("/api/me", headers=make_bearer_header(device_session))
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_signed_in"
+
+
+def test_the_bearer_of_a_deleted_driver_is_refused(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    device_session = join_from_app(open_on_phone(app), create_invite_code(logged_in_client, "Anna"))
+    logged_in_client.delete("/api/admin/drivers/D001")
+
+    response = open_on_phone(app).get("/api/me", headers=make_bearer_header(device_session))
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_signed_in"
+
+
 def test_the_openapi_offers_the_device_session_as_a_bearer_token(app: FastAPI) -> None:
     schemes = app.openapi()["components"]["securitySchemes"].values()
 
