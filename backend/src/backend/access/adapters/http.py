@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 from backend.access.domain.admin_session import SESSION_LIFETIME
@@ -81,6 +82,15 @@ WrongPasswordsDependency = Annotated[WrongPasswords, Depends(get_wrong_passwords
 InviteRepositoryDependency = Annotated[InviteRepository, Depends(get_invite_repository)]
 DeviceRepositoryDependency = Annotated[DeviceRepository, Depends(get_device_repository)]
 AdminSessionId = Annotated[str, Depends(get_admin_session_id)]
+BearerDependency = Annotated[
+    HTTPAuthorizationCredentials | None,
+    Depends(
+        HTTPBearer(
+            auto_error=False,
+            description="Device session of the driver app, from `POST /api/app/join`.",
+        )
+    ),
+]
 
 SESSION_COOKIES = {
     "admin": (ADMIN_COOKIE, SESSION_LIFETIME),
@@ -109,21 +119,42 @@ def current_user(
     admin_repository: AdminRepositoryDependency,
     device_repository: DeviceRepositoryDependency,
     clock: ClockDependency,
+    bearer: BearerDependency,
 ) -> CurrentUser:
-    """Return the caller and renew their session cookie, or answer 401 without a valid session."""
-    try:
-        user = find_current_user(
-            request.cookies.get(ADMIN_COOKIE),
-            request.cookies.get(DEVICE_COOKIE),
-            admin_repository,
-            device_repository,
-            clock(),
+    """Return the caller, or answer 401 without a valid session.
+
+    A bearer device session wins over cookies. A cookie session gets its cookie renewed.
+    """
+    if bearer is not None:
+        return find_user_or_refuse(
+            None, bearer.credentials, admin_repository, device_repository, clock()
         )
-    except NoSessionError:
-        raise make_not_signed_in_error() from None
+    user = find_user_or_refuse(
+        request.cookies.get(ADMIN_COOKIE),
+        request.cookies.get(DEVICE_COOKIE),
+        admin_repository,
+        device_repository,
+        clock(),
+    )
     cookie_name, lifetime = SESSION_COOKIES[user.role]
     set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
     return user
+
+
+def find_user_or_refuse(
+    admin_session_id: str | None,
+    device_session_id: str | None,
+    admin_repository: AdminRepository,
+    device_repository: DeviceRepository,
+    now: datetime,
+) -> CurrentUser:
+    """Return the caller of these sessions, or raise the 401 ApiError."""
+    try:
+        return find_current_user(
+            admin_session_id, device_session_id, admin_repository, device_repository, now
+        )
+    except NoSessionError:
+        raise make_not_signed_in_error() from None
 
 
 CurrentUserDependency = Annotated[CurrentUser, Depends(current_user)]
