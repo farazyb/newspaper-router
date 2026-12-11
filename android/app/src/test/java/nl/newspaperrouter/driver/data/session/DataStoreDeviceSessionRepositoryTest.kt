@@ -30,6 +30,16 @@ class DataStoreDeviceSessionRepositoryTest {
         withStore { assertEquals("session-1", it.deviceSession.first()) }
     }
 
+    @Test
+    fun `a dropped device session stays gone after a restart`() = runTest {
+        withStore {
+            it.save("session-1")
+            it.clear()
+        }
+
+        withStore { assertNull(it.deviceSession.first()) }
+    }
+
     private suspend fun withStore(use: suspend (DeviceSessionRepository) -> Unit) {
         val job = Job()
         val dataStore =

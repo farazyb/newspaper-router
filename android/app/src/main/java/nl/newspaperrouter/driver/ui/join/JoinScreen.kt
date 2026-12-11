@@ -29,9 +29,12 @@ import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.Spacing
 
-/** Join screen: the driver pastes an invite link and joins this phone; state held by [viewModel]. */
+/**
+ * Join screen: the driver pastes an invite link and joins this phone; state held by [viewModel].
+ * [hasLostAccess] tells the driver the server no longer accepts this phone.
+ */
 @Composable
-fun JoinScreen(viewModel: JoinViewModel) {
+fun JoinScreen(viewModel: JoinViewModel, hasLostAccess: Boolean = false) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     JoinContent(uiState, viewModel::join)
 }

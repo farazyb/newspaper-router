@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import nl.newspaperrouter.driver.data.join.FakeJoinRepository
 import nl.newspaperrouter.driver.data.join.JoinRepository
 import nl.newspaperrouter.driver.data.join.JoinResult
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
@@ -36,5 +37,15 @@ class JoinScreenTest {
         composeRule.onNodeWithText("Join").performClick()
 
         composeRule.onNodeWithText("Joining…").assertIsDisplayed().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `tells the driver this phone lost access`() {
+        val viewModel = JoinViewModel(FakeJoinRepository(JoinResult.Joined), Dispatchers.Unconfined)
+        composeRule.setContent { DriverTheme { JoinScreen(viewModel, hasLostAccess = true) } }
+
+        composeRule
+            .onNodeWithText("This phone has no access anymore. Ask your admin for a new link.")
+            .assertIsDisplayed()
     }
 }

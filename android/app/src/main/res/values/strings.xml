@@ -21,4 +21,5 @@
     <string name="join_link_expired">Link expired. Ask your admin for a new link.</string>
     <string name="join_no_connection">No connection to the server. Try again.</string>
     <string name="join_failed">Could not join. Try again.</string>
+    <string name="join_no_access">This phone has no access anymore. Ask your admin for a new link.</string>
 </resources>

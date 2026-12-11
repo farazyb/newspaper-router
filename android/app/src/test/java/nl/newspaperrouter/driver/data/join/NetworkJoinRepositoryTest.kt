@@ -80,6 +80,8 @@ class NetworkJoinRepositoryTest {
                 override val deviceSession: Flow<String?> = flowOf(null)
 
                 override suspend fun save(deviceSession: String): Unit = throw IOException("Disk full")
+
+                override suspend fun clear() = Unit
             }
         val apiClient = JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
 

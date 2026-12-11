@@ -7,10 +7,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.lifecycle.Lifecycle
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import nl.newspaperrouter.driver.data.api.lenientJson
 import nl.newspaperrouter.driver.data.session.DEVICE_SESSION_FILE
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -23,8 +25,16 @@ import org.junit.rules.RuleChain
 
 private const val WAIT_MILLIS = 30_000L
 
+private const val NO_ACCESS = "This phone has no access anymore. Ask your admin for a new link."
+
 @Serializable
-private data class CreatedDriver(val code: String, val name: String, @SerialName("invite_link") val inviteLink: String)
+private data class DriverInviteLink(val code: String, @SerialName("invite_link") val inviteLink: String)
+
+@Serializable
+private data class DriverDevices(val code: String, val devices: List<Device>)
+
+@Serializable
+private data class Device(val id: Int)
 
 /**
  * Joins the real app with a fresh invite from the backend on port 8000, reached via `adb reverse tcp:8000 tcp:8000`.
@@ -47,17 +57,31 @@ class JoinTest {
     @get:Rule
     val rules: RuleChain = RuleChain.outerRule(noStoredDeviceSession).around(composeRule)
 
+    private val httpClient = OkHttpClient()
+
+    private val adminCookie by lazy { logInAsAdmin() }
+
     @Test
-    fun joinWithAnInviteLinkShowsTheDriverCodeAndTheServerStatus() {
-        val driver = createDriver()
-        composeRule.waitUntil(WAIT_MILLIS) { isShown("Paste your invite link") }
+    fun joinShowsTheDriverCodeAndARevokedPhoneJoinsAgainWithANewLink() {
+        val driver = adminPost("/api/admin/drivers", """{"name":"Device test"}""")
 
-        composeRule.onNodeWithText("Paste your invite link").performTextInput(driver.inviteLink)
-        composeRule.onNodeWithText("Join").performClick()
-
-        composeRule.waitUntil(WAIT_MILLIS) { isShown("Joined as ${driver.code}") }
+        join(driver)
         composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
         composeRule.waitUntil(WAIT_MILLIS) { serverRowReadsRunning() }
+
+        revokeDevices(driver.code)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED).moveToState(Lifecycle.State.RESUMED)
+        composeRule.waitUntil(WAIT_MILLIS) { isShown(NO_ACCESS) }
+
+        join(adminPost("/api/admin/drivers/${driver.code}/invite-link", ""))
+        composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
+    }
+
+    private fun join(driver: DriverInviteLink) {
+        composeRule.waitUntil(WAIT_MILLIS) { isShown("Paste your invite link") }
+        composeRule.onNodeWithText("Paste your invite link").performTextInput(driver.inviteLink)
+        composeRule.onNodeWithText("Join").performClick()
+        composeRule.waitUntil(WAIT_MILLIS) { isShown("Joined as ${driver.code}") }
     }
 
     private fun isShown(text: String): Boolean = composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
@@ -70,21 +94,32 @@ class JoinTest {
             .any { it.boundsInRoot.top == server.boundsInRoot.top }
     }
 
-    private fun createDriver(): CreatedDriver {
-        val httpClient = OkHttpClient()
+    private fun logInAsAdmin(): String {
         val password = InstrumentationRegistry.getArguments().getString("adminPassword").orEmpty()
-        val login = post("/api/admin/login", Json.encodeToString(mapOf("password" to password)))
-        val adminCookie =
-            httpClient.newCall(login.build()).execute().use { response ->
-                check(response.isSuccessful) { "Admin login failed: set DEVICE_TEST_ADMIN_PASSWORD" }
-                response.header("Set-Cookie").orEmpty().substringBefore(';')
-            }
-        val create = post("/api/admin/drivers", """{"name":"Device test"}""").header("Cookie", adminCookie)
-        return httpClient.newCall(create.build()).execute().use { Json.decodeFromString(it.body.string()) }
+        val login = request("/api/admin/login").post(jsonBody(Json.encodeToString(mapOf("password" to password))))
+        return httpClient.newCall(login.build()).execute().use { response ->
+            check(response.isSuccessful) { "Admin login failed: set DEVICE_TEST_ADMIN_PASSWORD" }
+            response.header("Set-Cookie").orEmpty().substringBefore(';')
+        }
     }
 
-    private fun post(path: String, json: String) = Request
-        .Builder()
-        .url("${BuildConfig.API_BASE_URL}$path")
-        .post(json.toRequestBody("application/json".toMediaType()))
+    private fun adminPost(path: String, json: String): DriverInviteLink =
+        adminCall(request(path).post(jsonBody(json))) { lenientJson.decodeFromString(it) }
+
+    private fun revokeDevices(driverCode: String) {
+        val drivers = adminCall(request("/api/admin/drivers")) { lenientJson.decodeFromString<List<DriverDevices>>(it) }
+        drivers.single { it.code == driverCode }.devices.forEach {
+            adminCall(request("/api/admin/drivers/$driverCode/devices/${it.id}").delete()) {}
+        }
+    }
+
+    private fun <T> adminCall(request: Request.Builder, read: (String) -> T): T =
+        httpClient.newCall(request.header("Cookie", adminCookie).build()).execute().use { response ->
+            check(response.isSuccessful) { "Admin call failed: ${response.code}" }
+            read(response.body.string())
+        }
+
+    private fun request(path: String) = Request.Builder().url("${BuildConfig.API_BASE_URL}$path")
+
+    private fun jsonBody(json: String) = json.toRequestBody("application/json".toMediaType())
 }

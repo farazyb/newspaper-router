@@ -56,4 +56,16 @@ class AppViewModelTest {
 
         assertEquals(AppState.HOME, viewModel.appState.value)
     }
+
+    @Test
+    fun `shows the join screen with no access once the device session is dropped`() = runTest(dispatcher) {
+        val deviceSessionRepository = FakeDeviceSessionRepository("session-1")
+        val viewModel = AppViewModel(deviceSessionRepository)
+        advanceUntilIdle()
+
+        deviceSessionRepository.clear()
+        advanceUntilIdle()
+
+        assertEquals(AppState.NO_ACCESS, viewModel.appState.value)
+    }
 }

@@ -11,4 +11,8 @@ class FakeDeviceSessionRepository(deviceSession: String? = null) : DeviceSession
     override suspend fun save(deviceSession: String) {
         stored.value = deviceSession
     }
+
+    override suspend fun clear() {
+        stored.value = null
+    }
 }

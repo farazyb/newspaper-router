@@ -62,4 +62,14 @@ class JoinViewModelTest {
 
         assertEquals(JoinUiState.Refused(JoinProblem.LINK_USED), viewModel.uiState.value)
     }
+
+    @Test
+    fun `is ready again once the phone joined`() = runTest(dispatcher) {
+        val viewModel = JoinViewModel(FakeJoinRepository(JoinResult.Joined), dispatcher)
+
+        viewModel.join("http://localhost:4200/join#abc")
+        advanceUntilIdle()
+
+        assertEquals(JoinUiState.Ready, viewModel.uiState.value)
+    }
 }

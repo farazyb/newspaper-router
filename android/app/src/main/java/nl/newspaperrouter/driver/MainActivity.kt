@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
                 val appState by viewModel { container.createAppViewModel() }.appState.collectAsStateWithLifecycle()
                 when (appState) {
                     AppState.STARTING -> Unit
-                    AppState.JOIN -> JoinScreen(viewModel { container.createJoinViewModel() })
+                    AppState.JOIN, AppState.NO_ACCESS -> JoinScreen(viewModel { container.createJoinViewModel() })
                     AppState.HOME -> StatusScreen(viewModel { container.createStatusViewModel() })
                 }
             }

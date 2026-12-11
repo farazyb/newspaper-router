@@ -10,4 +10,7 @@ enum class AppState {
 
     /** The phone joined. */
     HOME,
+
+    /** The server no longer accepted the device session, so it was dropped: the phone must join again. */
+    NO_ACCESS,
 }

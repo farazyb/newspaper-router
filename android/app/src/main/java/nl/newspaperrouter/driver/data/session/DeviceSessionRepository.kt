@@ -19,6 +19,9 @@ interface DeviceSessionRepository {
 
     /** Stores [deviceSession], replacing any earlier one. */
     suspend fun save(deviceSession: String)
+
+    /** Forgets the stored device session, e.g. once the server no longer accepts it. */
+    suspend fun clear()
 }
 
 /** [DeviceSessionRepository] in the app-private Preferences [dataStore]. */
@@ -28,4 +31,6 @@ class DataStoreDeviceSessionRepository(private val dataStore: DataStore<Preferen
     override suspend fun save(deviceSession: String) {
         dataStore.edit { it[DEVICE_SESSION_KEY] = deviceSession }
     }
+
+    override suspend fun clear() = Unit
 }
