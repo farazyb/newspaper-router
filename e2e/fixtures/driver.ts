@@ -44,6 +44,17 @@ export async function joinOnThisBrowser(
   await page.getByRole('button', { name: 'Join on this browser' }).click();
 }
 
+/** Opens a new phone, joins it through the invite link and waits for the welcome screen. */
+export async function joinOnNewPhone(
+  browser: Browser,
+  inviteLink: string,
+): Promise<Page> {
+  const phone = await openPhone(browser);
+  await joinOnThisBrowser(phone, inviteLink);
+  await expect(phone.getByRole('heading', { name: 'Welcome' })).toBeVisible();
+  return phone;
+}
+
 /** Test whose `page` is a phone that joined through a fresh invite link. */
 export const test = base.extend({
   page: async ({ page, playwright, baseURL }, use) => {

@@ -117,7 +117,7 @@ async function verticalDistance(above: Locator, below: Locator) {
   return belowBox.y - aboveBox.y;
 }
 
-async function joinPhone(
+async function joinByApi(
   playwright: PlaywrightWorkerArgs['playwright'],
   baseURL: string | undefined,
   inviteLink: string,
@@ -136,11 +136,11 @@ async function addDriverWithTwoPhones(
   baseURL: string | undefined,
 ): Promise<string> {
   const driver = await createDriver(request, LONG_NAME);
-  await joinPhone(playwright, baseURL, driver.invite_link, ANDROID_CHROME);
+  await joinByApi(playwright, baseURL, driver.invite_link, ANDROID_CHROME);
   const newLink = (await (
     await request.post(`/api/admin/drivers/${driver.code}/invite-link`)
   ).json()) as { invite_link: string };
-  await joinPhone(playwright, baseURL, newLink.invite_link, IPHONE_SAFARI);
+  await joinByApi(playwright, baseURL, newLink.invite_link, IPHONE_SAFARI);
   return driver.code;
 }
 
@@ -180,6 +180,18 @@ test('join screen fits every width, sits at the bottom on a phone and in the mid
   await expectNoSidewaysScrollAtEveryWidth(page);
   await expectMessageAtBottomBelowSm(page, heading, joinButton);
   await expectMessageInMiddleFromSm(page, heading, joinButton);
+});
+
+test('join error screen fits every width, sits at the bottom on a phone and in the middle from 640px', async ({
+  page,
+}) => {
+  await page.goto('/join');
+  const heading = page.getByRole('heading', { name: 'Link not valid' });
+  await expect(heading).toBeVisible();
+
+  await expectNoSidewaysScrollAtEveryWidth(page);
+  await expectMessageAtBottomBelowSm(page, heading);
+  await expectMessageInMiddleFromSm(page, heading);
 });
 
 joinedPhoneTest(
