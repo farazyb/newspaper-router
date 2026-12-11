@@ -4,15 +4,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 
-/** Picks the app's screen from the device session in [deviceSessionRepository]: join without one, home with one. */
+/**
+ * Picks the app's screen from the device session in [deviceSessionRepository]: join without one, home with one,
+ * no access once it is dropped.
+ */
 class AppViewModel(deviceSessionRepository: DeviceSessionRepository) : ViewModel() {
     /** Current screen of the app. */
     val appState: StateFlow<AppState> =
         deviceSessionRepository.deviceSession
-            .map { if (it == null) AppState.JOIN else AppState.HOME }
+            .runningFold(AppState.STARTING, ::nextAppState)
             .stateIn(viewModelScope, SharingStarted.Eagerly, AppState.STARTING)
+}
+
+private fun nextAppState(current: AppState, deviceSession: String?): AppState = when {
+    deviceSession != null -> AppState.HOME
+    current == AppState.HOME || current == AppState.NO_ACCESS -> AppState.NO_ACCESS
+    else -> AppState.JOIN
 }

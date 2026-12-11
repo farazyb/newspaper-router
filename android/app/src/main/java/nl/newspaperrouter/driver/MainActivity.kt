@@ -12,7 +12,10 @@ import nl.newspaperrouter.driver.ui.join.JoinScreen
 import nl.newspaperrouter.driver.ui.status.StatusScreen
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 
-/** Only activity of the driver app; shows the Join screen until this phone joined, then the Server status screen. */
+/**
+ * Only activity of the driver app; shows the Join screen until this phone joined, then the Server status screen,
+ * and the Join screen again once the server no longer accepts this phone.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -23,7 +26,12 @@ class MainActivity : ComponentActivity() {
                 val appState by viewModel { container.createAppViewModel() }.appState.collectAsStateWithLifecycle()
                 when (appState) {
                     AppState.STARTING -> Unit
-                    AppState.JOIN, AppState.NO_ACCESS -> JoinScreen(viewModel { container.createJoinViewModel() })
+
+                    AppState.JOIN, AppState.NO_ACCESS -> JoinScreen(
+                        viewModel { container.createJoinViewModel() },
+                        hasLostAccess = appState == AppState.NO_ACCESS,
+                    )
+
                     AppState.HOME -> StatusScreen(viewModel { container.createStatusViewModel() })
                 }
             }

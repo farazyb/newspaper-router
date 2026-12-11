@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.Dispatchers
 import nl.newspaperrouter.driver.data.api.ApiHeaderInterceptor
+import nl.newspaperrouter.driver.data.api.DeviceSessionAuthenticator
 import nl.newspaperrouter.driver.data.api.buildUserAgent
 import nl.newspaperrouter.driver.data.driver.DriverApiClient
 import nl.newspaperrouter.driver.data.driver.NetworkDriverRepository
@@ -32,6 +33,7 @@ class AppContainer(context: Context) {
 
     private val httpClient = OkHttpClient.Builder()
         .addInterceptor(ApiHeaderInterceptor(userAgent, deviceSessionRepository))
+        .authenticator(DeviceSessionAuthenticator(deviceSessionRepository))
         .build()
 
     private val healthRepository = NetworkHealthRepository(HealthApiClient(httpClient, BuildConfig.API_BASE_URL))

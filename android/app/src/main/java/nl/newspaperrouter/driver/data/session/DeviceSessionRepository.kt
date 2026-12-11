@@ -32,5 +32,7 @@ class DataStoreDeviceSessionRepository(private val dataStore: DataStore<Preferen
         dataStore.edit { it[DEVICE_SESSION_KEY] = deviceSession }
     }
 
-    override suspend fun clear() = Unit
+    override suspend fun clear() {
+        dataStore.edit { it.remove(DEVICE_SESSION_KEY) }
+    }
 }

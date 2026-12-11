@@ -36,11 +36,11 @@ import nl.newspaperrouter.driver.ui.theme.Spacing
 @Composable
 fun JoinScreen(viewModel: JoinViewModel, hasLostAccess: Boolean = false) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    JoinContent(uiState, viewModel::join)
+    JoinContent(uiState, hasLostAccess, viewModel::join)
 }
 
 @Composable
-private fun JoinContent(uiState: JoinUiState, onJoin: (String) -> Unit) {
+private fun JoinContent(uiState: JoinUiState, hasLostAccess: Boolean, onJoin: (String) -> Unit) {
     val colors = DriverTheme.colors
     var pastedText by rememberSaveable { mutableStateOf("") }
     val isJoining = uiState == JoinUiState.Joining
@@ -55,9 +55,12 @@ private fun JoinContent(uiState: JoinUiState, onJoin: (String) -> Unit) {
         Text(stringResource(R.string.join_title), style = DriverTheme.typography.pageTitle)
         InviteLinkField(pastedText) { pastedText = it }
         Spacer(Modifier.weight(1f))
-        if (uiState is JoinUiState.Refused) {
-            Text(stringResource(describeProblem(uiState.problem)), color = colors.warn)
+        val message = when {
+            uiState is JoinUiState.Refused -> describeProblem(uiState.problem)
+            hasLostAccess && uiState == JoinUiState.Ready -> R.string.join_no_access
+            else -> null
         }
+        if (message != null) Text(stringResource(message), color = colors.warn)
         PrimaryButton(
             text = stringResource(if (isJoining) R.string.join_joining else R.string.join_button),
             onClick = { onJoin(pastedText) },
