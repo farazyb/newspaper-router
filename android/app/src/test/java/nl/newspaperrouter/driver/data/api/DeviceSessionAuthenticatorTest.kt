@@ -2,6 +2,7 @@ package nl.newspaperrouter.driver.data.api
 
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.FakeDeviceSessionRepository
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -27,7 +28,7 @@ class DeviceSessionAuthenticatorTest {
     @Test
     fun `a call the server refuses with 401 drops the device session`() {
         server.enqueue(MockResponse.Builder().code(401).build())
-        val deviceSessionRepository = FakeDeviceSessionRepository("session-1")
+        val deviceSessionRepository = FakeDeviceSessionRepository(DeviceSession("session-1"))
 
         val code = call(DeviceSessionAuthenticator(deviceSessionRepository))
 

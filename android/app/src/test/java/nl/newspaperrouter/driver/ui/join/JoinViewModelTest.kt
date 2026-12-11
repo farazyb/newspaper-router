@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.newspaperrouter.driver.data.join.FakeJoinRepository
+import nl.newspaperrouter.driver.data.join.InviteCode
 import nl.newspaperrouter.driver.data.join.JoinProblem
 import nl.newspaperrouter.driver.data.join.JoinResult
 import org.junit.After
@@ -38,7 +39,7 @@ class JoinViewModelTest {
         advanceUntilIdle()
 
         assertEquals(JoinUiState.Refused(JoinProblem.NOT_AN_INVITE), viewModel.uiState.value)
-        assertEquals(emptyList<String>(), repository.inviteCodes)
+        assertEquals(emptyList<InviteCode>(), repository.inviteCodes)
     }
 
     @Test
@@ -50,7 +51,7 @@ class JoinViewModelTest {
 
         assertEquals(JoinUiState.Joining, viewModel.uiState.value)
         advanceUntilIdle()
-        assertEquals(listOf("abc"), repository.inviteCodes)
+        assertEquals(listOf(InviteCode("abc")), repository.inviteCodes)
     }
 
     @Test

@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.FakeDeviceSessionRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,7 +39,7 @@ class AppViewModelTest {
 
     @Test
     fun `opens home at start when a device session is stored`() = runTest(dispatcher) {
-        val viewModel = AppViewModel(FakeDeviceSessionRepository("session-1"))
+        val viewModel = AppViewModel(FakeDeviceSessionRepository(DeviceSession("session-1")))
 
         advanceUntilIdle()
 
@@ -51,7 +52,7 @@ class AppViewModelTest {
         val viewModel = AppViewModel(deviceSessionRepository)
         advanceUntilIdle()
 
-        deviceSessionRepository.save("session-1")
+        deviceSessionRepository.save(DeviceSession("session-1"))
         advanceUntilIdle()
 
         assertEquals(AppState.HOME, viewModel.appState.value)
@@ -59,7 +60,7 @@ class AppViewModelTest {
 
     @Test
     fun `shows the join screen with no access once the device session is dropped`() = runTest(dispatcher) {
-        val deviceSessionRepository = FakeDeviceSessionRepository("session-1")
+        val deviceSessionRepository = FakeDeviceSessionRepository(DeviceSession("session-1"))
         val viewModel = AppViewModel(deviceSessionRepository)
         advanceUntilIdle()
 

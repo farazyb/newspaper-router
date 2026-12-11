@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import nl.newspaperrouter.driver.data.driver.DriverCode
 import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
@@ -95,7 +96,7 @@ class StatusScreenTest {
             }
         lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
         val repository = FakeHealthRepository(Health(backend = "ok", agent = "ok"), null)
-        val viewModel = StatusViewModel(repository, FakeDriverRepository("D001"), Dispatchers.Unconfined)
+        val viewModel = StatusViewModel(repository, FakeDriverRepository(DriverCode("D001")), Dispatchers.Unconfined)
         composeRule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { StatusScreen(viewModel) }
         }
@@ -129,7 +130,7 @@ class StatusScreenTest {
         .toPixelMap()[1, 1]
 
     private fun showScreen(repository: HealthRepository) {
-        val viewModel = StatusViewModel(repository, FakeDriverRepository("D001"), Dispatchers.Unconfined)
+        val viewModel = StatusViewModel(repository, FakeDriverRepository(DriverCode("D001")), Dispatchers.Unconfined)
         composeRule.setContent { DriverTheme { StatusScreen(viewModel) } }
     }
 }

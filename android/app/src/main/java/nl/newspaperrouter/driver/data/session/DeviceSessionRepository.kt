@@ -15,10 +15,10 @@ private val DEVICE_SESSION_KEY = stringPreferencesKey("device_session")
 /** Keeps the device session this phone got when it joined. */
 interface DeviceSessionRepository {
     /** The stored device session, or `null` before this phone joined. */
-    val deviceSession: Flow<String?>
+    val deviceSession: Flow<DeviceSession?>
 
     /** Stores [deviceSession], replacing any earlier one. */
-    suspend fun save(deviceSession: String)
+    suspend fun save(deviceSession: DeviceSession)
 
     /** Forgets the stored device session, e.g. once the server no longer accepts it. */
     suspend fun clear()
@@ -26,10 +26,11 @@ interface DeviceSessionRepository {
 
 /** [DeviceSessionRepository] in the app-private Preferences [dataStore]. */
 class DataStoreDeviceSessionRepository(private val dataStore: DataStore<Preferences>) : DeviceSessionRepository {
-    override val deviceSession: Flow<String?> = dataStore.data.map { it[DEVICE_SESSION_KEY] }
+    override val deviceSession: Flow<DeviceSession?> =
+        dataStore.data.map { preferences -> preferences[DEVICE_SESSION_KEY]?.let(::DeviceSession) }
 
-    override suspend fun save(deviceSession: String) {
-        dataStore.edit { it[DEVICE_SESSION_KEY] = deviceSession }
+    override suspend fun save(deviceSession: DeviceSession) {
+        dataStore.edit { it[DEVICE_SESSION_KEY] = deviceSession.value }
     }
 
     override suspend fun clear() {

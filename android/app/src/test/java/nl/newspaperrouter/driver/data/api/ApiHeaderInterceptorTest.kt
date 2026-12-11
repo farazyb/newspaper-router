@@ -2,6 +2,7 @@ package nl.newspaperrouter.driver.data.api
 
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.FakeDeviceSessionRepository
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -27,7 +28,7 @@ class ApiHeaderInterceptorTest {
 
     @Test
     fun `sends the device session as a bearer token once the phone joined`() {
-        call(ApiHeaderInterceptor("NewspaperRouter/0.1.0", FakeDeviceSessionRepository("session-1")))
+        call(ApiHeaderInterceptor("NewspaperRouter/0.1.0", FakeDeviceSessionRepository(DeviceSession("session-1"))))
 
         assertEquals("Bearer session-1", server.takeRequest().headers["Authorization"])
     }

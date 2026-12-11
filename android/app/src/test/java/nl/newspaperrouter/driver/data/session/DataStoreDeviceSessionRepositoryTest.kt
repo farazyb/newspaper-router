@@ -28,15 +28,15 @@ class DataStoreDeviceSessionRepositoryTest {
 
     @Test
     fun `a device session stored before a restart is read back after it`() = runTest {
-        withStore { it.save("session-1") }
+        withStore { it.save(DeviceSession("session-1")) }
 
-        withStore { assertEquals("session-1", it.deviceSession.first()) }
+        withStore { assertEquals(DeviceSession("session-1"), it.deviceSession.first()) }
     }
 
     @Test
     fun `a dropped device session stays gone after a restart`() = runTest {
         withStore {
-            it.save("session-1")
+            it.save(DeviceSession("session-1"))
             it.clear()
         }
 

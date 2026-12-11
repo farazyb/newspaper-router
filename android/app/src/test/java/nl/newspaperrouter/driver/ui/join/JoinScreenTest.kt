@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.join.FakeJoinRepository
+import nl.newspaperrouter.driver.data.join.InviteCode
 import nl.newspaperrouter.driver.data.join.JoinRepository
 import nl.newspaperrouter.driver.data.join.JoinResult
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
@@ -28,7 +29,7 @@ class JoinScreenTest {
     fun `shows joining while the server answers`() {
         val waitingRepository =
             object : JoinRepository {
-                override suspend fun join(inviteCode: String): JoinResult = awaitCancellation()
+                override suspend fun join(inviteCode: InviteCode): JoinResult = awaitCancellation()
             }
         val viewModel = JoinViewModel(waitingRepository, Dispatchers.Unconfined)
         composeRule.setContent { DriverTheme { JoinScreen(viewModel) } }

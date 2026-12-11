@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
+import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 
 /**
@@ -20,7 +21,7 @@ class AppViewModel(deviceSessionRepository: DeviceSessionRepository) : ViewModel
             .stateIn(viewModelScope, SharingStarted.Eagerly, AppState.STARTING)
 }
 
-private fun nextAppState(current: AppState, deviceSession: String?): AppState = when {
+private fun nextAppState(current: AppState, deviceSession: DeviceSession?): AppState = when {
     deviceSession != null -> AppState.HOME
     current == AppState.HOME || current == AppState.NO_ACCESS -> AppState.NO_ACCESS
     else -> AppState.JOIN

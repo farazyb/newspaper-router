@@ -1,5 +1,5 @@
 package nl.newspaperrouter.driver.data.driver
 
-class FakeDriverRepository(private val driverCode: String?) : DriverRepository {
-    override suspend fun fetchDriverCode(): String? = driverCode
+class FakeDriverRepository(private val driverCode: DriverCode?) : DriverRepository {
+    override suspend fun fetchDriverCode(): DriverCode? = driverCode
 }

@@ -55,7 +55,9 @@ private fun StatusContent(uiState: StatusUiState, onRetry: () -> Unit) {
             StatusUiState.Loading -> Text(stringResource(R.string.status_checking), color = colors.mute)
 
             is StatusUiState.Loaded -> {
-                uiState.driverCode?.let { Text(stringResource(R.string.status_joined_as, it), color = colors.mute) }
+                uiState.driverCode?.let {
+                    Text(stringResource(R.string.status_joined_as, it.value), color = colors.mute)
+                }
                 val agent =
                     if (uiState.health.agent == "ok") {
                         RowState(R.string.status_running, colors.ok)

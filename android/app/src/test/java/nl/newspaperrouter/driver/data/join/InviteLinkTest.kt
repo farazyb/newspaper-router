@@ -7,12 +7,12 @@ import org.junit.Test
 class InviteLinkTest {
     @Test
     fun `takes the invite code after the hash`() {
-        assertEquals("abc_DEF-123", parseInviteCode("http://localhost:4200/join#abc_DEF-123"))
+        assertEquals(InviteCode("abc_DEF-123"), parseInviteCode("http://localhost:4200/join#abc_DEF-123"))
     }
 
     @Test
     fun `ignores spaces and line breaks around the pasted link`() {
-        assertEquals("abc", parseInviteCode("  https://example.com/join#abc\n"))
+        assertEquals(InviteCode("abc"), parseInviteCode("  https://example.com/join#abc\n"))
     }
 
     @Test

@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import nl.newspaperrouter.driver.data.driver.DriverCode
 import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
@@ -18,6 +19,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatusViewModelTest {
     private val dispatcher = StandardTestDispatcher()
+
+    private val joinedAsD001 = FakeDriverRepository(DriverCode("D001"))
 
     @Before
     fun useTestMainDispatcher() {
@@ -32,17 +35,17 @@ class StatusViewModelTest {
     @Test
     fun `shows the health from the repository`() = runTest(dispatcher) {
         val health = Health(backend = "ok", agent = "down")
-        val viewModel = StatusViewModel(FakeHealthRepository(health), FakeDriverRepository("D001"), dispatcher)
+        val viewModel = StatusViewModel(FakeHealthRepository(health), joinedAsD001, dispatcher)
         viewModel.refresh()
 
         advanceUntilIdle()
 
-        assertEquals(StatusUiState.Loaded(health, "D001"), viewModel.uiState.value)
+        assertEquals(StatusUiState.Loaded(health, DriverCode("D001")), viewModel.uiState.value)
     }
 
     @Test
     fun `shows the server unreachable when there is no health`() = runTest(dispatcher) {
-        val viewModel = StatusViewModel(FakeHealthRepository(null), FakeDriverRepository("D001"), dispatcher)
+        val viewModel = StatusViewModel(FakeHealthRepository(null), joinedAsD001, dispatcher)
         viewModel.refresh()
 
         advanceUntilIdle()
@@ -53,7 +56,7 @@ class StatusViewModelTest {
     @Test
     fun `refresh shows checking and then the health`() = runTest(dispatcher) {
         val health = Health(backend = "ok", agent = "ok")
-        val viewModel = StatusViewModel(FakeHealthRepository(null, health), FakeDriverRepository("D001"), dispatcher)
+        val viewModel = StatusViewModel(FakeHealthRepository(null, health), joinedAsD001, dispatcher)
         viewModel.refresh()
         advanceUntilIdle()
 
@@ -61,6 +64,6 @@ class StatusViewModelTest {
 
         assertEquals(StatusUiState.Loading, viewModel.uiState.value)
         advanceUntilIdle()
-        assertEquals(StatusUiState.Loaded(health, "D001"), viewModel.uiState.value)
+        assertEquals(StatusUiState.Loaded(health, DriverCode("D001")), viewModel.uiState.value)
     }
 }

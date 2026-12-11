@@ -29,7 +29,7 @@ class NetworkDriverRepositoryTest {
 
         val driverCode = repository().fetchDriverCode()
 
-        assertEquals("D001", driverCode)
+        assertEquals(DriverCode("D001"), driverCode)
         assertEquals("/api/me", server.takeRequest().url.encodedPath)
     }
 
