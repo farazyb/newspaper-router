@@ -4,11 +4,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import nl.newspaperrouter.driver.ui.app.AppState
+import nl.newspaperrouter.driver.ui.join.JoinScreen
 import nl.newspaperrouter.driver.ui.status.StatusScreen
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 
-/** Only activity of the driver app; shows the Server status screen. */
+/** Only activity of the driver app; shows the Join screen until this phone joined, then the Server status screen. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -16,7 +20,12 @@ class MainActivity : ComponentActivity() {
         val container = (application as DriverApplication).container
         setContent {
             DriverTheme {
-                StatusScreen(viewModel { container.createStatusViewModel() })
+                val appState by viewModel { container.createAppViewModel() }.appState.collectAsStateWithLifecycle()
+                when (appState) {
+                    AppState.STARTING -> Unit
+                    AppState.JOIN -> JoinScreen(viewModel { container.createJoinViewModel() })
+                    AppState.HOME -> StatusScreen(viewModel { container.createStatusViewModel() })
+                }
             }
         }
     }

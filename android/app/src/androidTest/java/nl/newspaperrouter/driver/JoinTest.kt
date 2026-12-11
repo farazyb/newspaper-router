@@ -76,7 +76,7 @@ class JoinTest {
         val login = post("/api/admin/login", Json.encodeToString(mapOf("password" to password)))
         val adminCookie =
             httpClient.newCall(login.build()).execute().use { response ->
-                check(response.isSuccessful) { "Admin login failed (HTTP ${response.code}): set DEVICE_TEST_ADMIN_PASSWORD" }
+                check(response.isSuccessful) { "Admin login failed: set DEVICE_TEST_ADMIN_PASSWORD" }
                 response.header("Set-Cookie").orEmpty().substringBefore(';')
             }
         val create = post("/api/admin/drivers", """{"name":"Device test"}""").header("Cookie", adminCookie)
