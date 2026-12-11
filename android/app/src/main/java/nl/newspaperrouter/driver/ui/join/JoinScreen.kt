@@ -34,7 +34,7 @@ import nl.newspaperrouter.driver.ui.theme.Spacing
  * [hasLostAccess] tells the driver the server no longer accepts this phone.
  */
 @Composable
-fun JoinScreen(viewModel: JoinViewModel, hasLostAccess: Boolean = false) {
+fun JoinScreen(viewModel: JoinViewModel, hasLostAccess: Boolean) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     JoinContent(uiState, hasLostAccess, viewModel::join)
 }

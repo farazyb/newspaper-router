@@ -100,7 +100,6 @@ BearerDependency = Annotated[
     HTTPAuthorizationCredentials | None,
     Depends(
         DeviceSessionBearer(
-            auto_error=False,
             description="Device session of the driver app, from `POST /api/app/join`.",
         )
     ),

@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from conftest import FakeClock, create_invite_code, join_from_app, open_on_phone
+from conftest import FakeClock, create_invite_code, device_ids, join_from_app, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -94,8 +94,7 @@ def test_the_bearer_of_a_revoked_device_is_refused(
     app: FastAPI, logged_in_client: TestClient
 ) -> None:
     device_session = join_from_app(open_on_phone(app), create_invite_code(logged_in_client, "Anna"))
-    device_id = logged_in_client.get("/api/admin/drivers").json()[0]["devices"][0]["id"]
-    logged_in_client.delete(f"/api/admin/drivers/D001/devices/{device_id}")
+    logged_in_client.delete(f"/api/admin/drivers/D001/devices/{device_ids(logged_in_client)[0]}")
 
     response = open_on_phone(app).get("/api/me", headers=make_bearer_header(device_session))
 

@@ -27,7 +27,7 @@ class JoinScreenMessageTest(
     @Test
     fun `shows why the phone did not join`() {
         val viewModel = JoinViewModel(FakeJoinRepository(result), Dispatchers.Unconfined)
-        composeRule.setContent { DriverTheme { JoinScreen(viewModel) } }
+        composeRule.setContent { DriverTheme { JoinScreen(viewModel, hasLostAccess = false) } }
 
         composeRule.onNodeWithText("Paste your invite link").performTextInput(pastedText)
         composeRule.onNodeWithText("Join").performClick()

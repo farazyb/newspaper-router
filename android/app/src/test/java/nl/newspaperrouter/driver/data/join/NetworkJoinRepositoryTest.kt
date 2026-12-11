@@ -76,7 +76,7 @@ class NetworkJoinRepositoryTest {
     @Test
     fun `a device session that cannot be stored is a failed join`() = runTest {
         server.enqueue(MockResponse.Builder().body("""{"device_session":"session-1"}""").build())
-        val brokenStore =
+        val brokenRepository =
             object : DeviceSessionRepository {
                 override val deviceSession: Flow<DeviceSession?> = flowOf(null)
 
@@ -84,18 +84,16 @@ class NetworkJoinRepositoryTest {
 
                 override suspend fun clear() = Unit
             }
-        val apiClient = JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
 
-        val result = NetworkJoinRepository(apiClient, brokenStore).join(InviteCode("abc"))
+        val result = NetworkJoinRepository(createApiClient(), brokenRepository).join(InviteCode("abc"))
 
         assertEquals(JoinResult.Refused(JoinProblem.FAILED), result)
     }
 
     @Test
     fun `a server that cannot be reached is no connection`() = runTest {
-        val baseUrl = server.url("/").toString().removeSuffix("/")
+        val repository = repository()
         server.close()
-        val repository = NetworkJoinRepository(JoinApiClient(OkHttpClient(), baseUrl), deviceSessionRepository)
 
         val result = repository.join(InviteCode("abc"))
 
@@ -108,8 +106,7 @@ class NetworkJoinRepositoryTest {
         .body("""{"status":$status,"code":"$code","detail":"Refused."}""")
         .build()
 
-    private fun repository(): NetworkJoinRepository {
-        val apiClient = JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
-        return NetworkJoinRepository(apiClient, deviceSessionRepository)
-    }
+    private fun repository() = NetworkJoinRepository(createApiClient(), deviceSessionRepository)
+
+    private fun createApiClient() = JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
 }

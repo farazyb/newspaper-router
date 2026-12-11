@@ -54,8 +54,8 @@ class ApiHeaderInterceptorTest {
         assertEquals("NewspaperRouter/0.1.0 (Android 16; T?l?phone 9)", server.takeRequest().headers["User-Agent"])
     }
 
-    private fun call(headers: ApiHeaderInterceptor) {
-        val client = OkHttpClient.Builder().addInterceptor(headers).build()
+    private fun call(interceptor: ApiHeaderInterceptor) {
+        val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
         client.newCall(Request.Builder().url(server.url("/api/me")).build()).execute().close()
     }
 }

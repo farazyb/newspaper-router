@@ -17,11 +17,11 @@ class AppViewModel(deviceSessionRepository: DeviceSessionRepository) : ViewModel
     /** Current screen of the app. */
     val appState: StateFlow<AppState> =
         deviceSessionRepository.deviceSession
-            .runningFold(AppState.STARTING, ::nextAppState)
+            .runningFold(AppState.STARTING, ::advanceAppState)
             .stateIn(viewModelScope, SharingStarted.Eagerly, AppState.STARTING)
 }
 
-private fun nextAppState(current: AppState, deviceSession: DeviceSession?): AppState = when {
+private fun advanceAppState(current: AppState, deviceSession: DeviceSession?): AppState = when {
     deviceSession != null -> AppState.HOME
     current == AppState.HOME || current == AppState.NO_ACCESS -> AppState.NO_ACCESS
     else -> AppState.JOIN

@@ -63,7 +63,7 @@ class JoinTest {
 
     @Test
     fun joinShowsTheDriverCodeAndARevokedPhoneJoinsAgainWithANewLink() {
-        val driver = adminPost("/api/admin/drivers", """{"name":"Device test"}""")
+        val driver = postForInviteLink("/api/admin/drivers", """{"name":"Device test"}""")
 
         join(driver)
         composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
@@ -73,7 +73,7 @@ class JoinTest {
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED).moveToState(Lifecycle.State.RESUMED)
         composeRule.waitUntil(WAIT_MILLIS) { isShown(NO_ACCESS) }
 
-        join(adminPost("/api/admin/drivers/${driver.code}/invite-link", ""))
+        join(postForInviteLink("/api/admin/drivers/${driver.code}/invite-link", ""))
         composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
     }
 
@@ -96,20 +96,22 @@ class JoinTest {
 
     private fun logInAsAdmin(): String {
         val password = InstrumentationRegistry.getArguments().getString("adminPassword").orEmpty()
-        val login = request("/api/admin/login").post(jsonBody(Json.encodeToString(mapOf("password" to password))))
+        val body = buildJsonBody(Json.encodeToString(mapOf("password" to password)))
+        val login = buildRequest("/api/admin/login").post(body)
         return httpClient.newCall(login.build()).execute().use { response ->
             check(response.isSuccessful) { "Admin login failed: set DEVICE_TEST_ADMIN_PASSWORD" }
             response.header("Set-Cookie").orEmpty().substringBefore(';')
         }
     }
 
-    private fun adminPost(path: String, json: String): DriverInviteLink =
-        adminCall(request(path).post(jsonBody(json))) { lenientJson.decodeFromString(it) }
+    private fun postForInviteLink(path: String, json: String): DriverInviteLink =
+        adminCall(buildRequest(path).post(buildJsonBody(json))) { lenientJson.decodeFromString(it) }
 
     private fun revokeDevices(driverCode: String) {
-        val drivers = adminCall(request("/api/admin/drivers")) { lenientJson.decodeFromString<List<DriverDevices>>(it) }
+        val listRequest = buildRequest("/api/admin/drivers")
+        val drivers = adminCall(listRequest) { lenientJson.decodeFromString<List<DriverDevices>>(it) }
         drivers.single { it.code == driverCode }.devices.forEach {
-            adminCall(request("/api/admin/drivers/$driverCode/devices/${it.id}").delete()) {}
+            adminCall(buildRequest("/api/admin/drivers/$driverCode/devices/${it.id}").delete()) {}
         }
     }
 
@@ -119,7 +121,7 @@ class JoinTest {
             read(response.body.string())
         }
 
-    private fun request(path: String) = Request.Builder().url("${BuildConfig.API_BASE_URL}$path")
+    private fun buildRequest(path: String) = Request.Builder().url("${BuildConfig.API_BASE_URL}$path")
 
-    private fun jsonBody(json: String) = json.toRequestBody("application/json".toMediaType())
+    private fun buildJsonBody(json: String) = json.toRequestBody("application/json".toMediaType())
 }

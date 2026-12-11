@@ -21,8 +21,8 @@ class JoinViewModel(private val repository: JoinRepository, private val dispatch
     val uiState: StateFlow<JoinUiState> = mutableUiState.asStateFlow()
 
     /**
-     * Joins with the invite link in [pastedText], showing [JoinUiState.Joining] while the server answers;
-     * ready again once joined, for when the phone loses access later.
+     * Joins with the invite link in [pastedText], showing [JoinUiState.Joining] while the server answers and
+     * [JoinUiState.Ready] once joined.
      * Text without an invite code is refused without asking the server.
      */
     fun join(pastedText: String) {

@@ -23,27 +23,27 @@ class DataStoreDeviceSessionRepositoryTest {
 
     @Test
     fun `has no device session before the phone joined`() = runTest {
-        withStore { assertNull(it.deviceSession.first()) }
+        withRepository { assertNull(it.deviceSession.first()) }
     }
 
     @Test
     fun `a device session stored before a restart is read back after it`() = runTest {
-        withStore { it.save(DeviceSession("session-1")) }
+        withRepository { it.save(DeviceSession("session-1")) }
 
-        withStore { assertEquals(DeviceSession("session-1"), it.deviceSession.first()) }
+        withRepository { assertEquals(DeviceSession("session-1"), it.deviceSession.first()) }
     }
 
     @Test
     fun `a dropped device session stays gone after a restart`() = runTest {
-        withStore {
+        withRepository {
             it.save(DeviceSession("session-1"))
             it.clear()
         }
 
-        withStore { assertNull(it.deviceSession.first()) }
+        withRepository { assertNull(it.deviceSession.first()) }
     }
 
-    private suspend fun withStore(use: suspend (DeviceSessionRepository) -> Unit) {
+    private suspend fun withRepository(use: suspend (DeviceSessionRepository) -> Unit) {
         val job = Job()
         val dataStore =
             PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) {
