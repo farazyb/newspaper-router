@@ -56,7 +56,7 @@ def create_app(
         migrate(database_path)
         yield
 
-    app = FastAPI(lifespan=migrate_on_start)
+    app = FastAPI(lifespan=migrate_on_start, responses=ERROR_RESPONSES)
     app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.driver_repository = SqliteDriverRepository(database_path)
     app.state.invite_repository = SqliteInviteRepository(database_path)
@@ -65,7 +65,7 @@ def create_app(
     app.state.wrong_passwords = WrongPasswords()
     add_error_handlers(app)
 
-    @app.get("/api/health", responses=ERROR_RESPONSES)
+    @app.get("/api/health")
     async def read_health() -> Health:
         """Report that the backend is up and whether the agent answers within the timeout."""
         try:
@@ -74,8 +74,8 @@ def create_app(
             agent = "down"
         return Health(backend="ok", agent=agent)
 
-    app.include_router(access_router, responses=ERROR_RESPONSES)
-    app.include_router(drivers_router, responses=ERROR_RESPONSES)
+    app.include_router(access_router)
+    app.include_router(drivers_router)
 
     @app.api_route(
         "/api/{path:path}",
@@ -83,6 +83,7 @@ def create_app(
         include_in_schema=False,
     )
     def reject_unknown_api_path(path: str) -> None:
+        """Answer 404 for an `/api` path no route serves, instead of the frontend page."""
         raise ApiError(404, "not_found", "Not Found")
 
     if frontend_dist is not None:

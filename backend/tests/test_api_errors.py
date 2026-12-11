@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 from backend.access.adapters.http import get_invite_repository
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -10,7 +12,7 @@ class BrokenInviteRepository:
         raise RuntimeError("database file /workspace/app.db is locked")
 
 
-def test_an_error_answers_with_status_code_and_detail(
+def test_an_error_answers_with_its_status_error_code_and_detail(
     client: TestClient,
 ) -> None:
     response = client.post("/api/join", json={"code": "not-a-real-code"})
@@ -49,22 +51,43 @@ def test_an_unexpected_error_answers_internal_error_without_its_internals(app: F
     }
 
 
-def test_every_api_route_has_a_description_and_documents_the_error_shape(app: FastAPI) -> None:
-    operations = [
-        (path, method, operation)
+class Operation(NamedTuple):
+    name: str
+    description: str | None
+    error_schema: object
+
+
+def read_operations(app: FastAPI) -> list[Operation]:
+    return [
+        Operation(
+            name=f"{method.upper()} {path}",
+            description=operation.get("description"),
+            error_schema=operation["responses"]
+            .get("default", {})
+            .get("content", {})
+            .get("application/json", {})
+            .get("schema"),
+        )
         for path, methods in app.openapi()["paths"].items()
         for method, operation in methods.items()
     ]
 
-    undocumented = [
-        f"{method.upper()} {path}"
-        for path, method, operation in operations
-        if not operation.get("description")
-        or operation["responses"]
-        .get("default", {})
-        .get("content", {})
-        .get("application/json", {})
-        .get("schema")
-        != {"$ref": "#/components/schemas/ApiErrorBody"}
+
+def test_every_api_route_has_a_description(app: FastAPI) -> None:
+    undescribed = [
+        operation.name for operation in read_operations(app) if not operation.description
     ]
+
+    assert undescribed == []
+
+
+def test_every_api_route_documents_the_error_shape(app: FastAPI) -> None:
+    error_schema = {"$ref": "#/components/schemas/ApiErrorBody"}
+
+    undocumented = [
+        operation.name
+        for operation in read_operations(app)
+        if operation.error_schema != error_schema
+    ]
+
     assert undocumented == []

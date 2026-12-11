@@ -34,7 +34,7 @@ def get_driver_repository(request: Request) -> DriverRepository:
 DriverRepositoryDependency = Annotated[DriverRepository, Depends(get_driver_repository)]
 
 
-def unknown_driver_code() -> ApiError:
+def make_unknown_driver_error() -> ApiError:
     return ApiError(404, "unknown_driver", "No driver has this driver code.")
 
 
@@ -65,7 +65,7 @@ def make_new_invite_link(
     try:
         invited = make_new_link(driver_code, driver_repository, clock())
     except UnknownDriverError:
-        raise unknown_driver_code() from None
+        raise make_unknown_driver_error() from None
     return to_invite_link(invited, request)
 
 
@@ -77,7 +77,7 @@ def rename_driver_keeping_code(
     try:
         return rename_driver(driver_code, driver_name.name, driver_repository)
     except UnknownDriverError:
-        raise unknown_driver_code() from None
+        raise make_unknown_driver_error() from None
 
 
 @router.delete("/{driver_code}", status_code=204)
@@ -88,7 +88,7 @@ def delete_driver_and_shut_out_devices(
     try:
         delete_driver(driver_code, driver_repository)
     except UnknownDriverError:
-        raise unknown_driver_code() from None
+        raise make_unknown_driver_error() from None
 
 
 @router.delete("/{driver_code}/devices/{device_id}", status_code=204)

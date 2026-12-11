@@ -14,7 +14,7 @@ class FieldError(BaseModel):
 
 
 class ApiErrorBody(BaseModel):
-    """Body of every error answer. `code` is stable; clients map it to their own text."""
+    """Body of every error answer: HTTP status, stable snake_case code, English detail."""
 
     status: int
     code: str
@@ -33,14 +33,14 @@ ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
 class ApiError(HTTPException):
     """Error answer with a stable `code` and an English `detail` for developers."""
 
-    def __init__(
-        self, status_code: int, code: str, detail: str, headers: dict[str, str] | None = None
-    ) -> None:
-        super().__init__(status_code=status_code, detail=detail, headers=headers)
+    def __init__(self, status_code: int, code: str, detail: str) -> None:
+        super().__init__(status_code=status_code, detail=detail)
         self.code = code
 
 
-def problem(body: ApiErrorBody, headers: Mapping[str, str] | None = None) -> JSONResponse:
+def respond_with_error(
+    body: ApiErrorBody, headers: Mapping[str, str] | None = None
+) -> JSONResponse:
     """Return `body` as a JSON error answer."""
     return JSONResponse(
         body.model_dump(exclude_none=True), status_code=body.status, headers=headers
@@ -52,9 +52,13 @@ def add_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(HTTPException)
     async def answer_http_error(request: Request, error: HTTPException) -> JSONResponse:
-        code = error.code if isinstance(error, ApiError) else HTTPStatus(error.status_code).name
-        body = ApiErrorBody(status=error.status_code, code=code.lower(), detail=error.detail)
-        return problem(body, error.headers)
+        code = (
+            error.code
+            if isinstance(error, ApiError)
+            else HTTPStatus(error.status_code).name.lower()
+        )
+        body = ApiErrorBody(status=error.status_code, code=code, detail=error.detail)
+        return respond_with_error(body, error.headers)
 
     @app.exception_handler(RequestValidationError)
     async def answer_invalid_request(
@@ -67,9 +71,9 @@ def add_error_handlers(app: FastAPI) -> None:
         body = ApiErrorBody(
             status=422, code="invalid_request", detail="The request is not valid.", errors=errors
         )
-        return problem(body)
+        return respond_with_error(body)
 
     @app.exception_handler(Exception)
     async def answer_unexpected_error(request: Request, error: Exception) -> JSONResponse:
         body = ApiErrorBody(status=500, code="internal_error", detail="Internal server error.")
-        return problem(body)
+        return respond_with_error(body)

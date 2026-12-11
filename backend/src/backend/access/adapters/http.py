@@ -62,11 +62,11 @@ def get_admin_session_id(
     admin_session: Annotated[str | None, Cookie(alias=ADMIN_COOKIE)] = None,
 ) -> str:
     if admin_session is None:
-        raise not_signed_in()
+        raise make_not_signed_in_error()
     return admin_session
 
 
-def not_signed_in() -> ApiError:
+def make_not_signed_in_error() -> ApiError:
     return ApiError(401, "not_signed_in", "No valid session. Sign in or join first.")
 
 
@@ -114,7 +114,7 @@ def current_user(
             clock(),
         )
     except NoSessionError:
-        raise not_signed_in() from None
+        raise make_not_signed_in_error() from None
     cookie_name, lifetime = SESSION_COOKIES[user.role]
     set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
     return user
