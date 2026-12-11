@@ -18,19 +18,23 @@ class StatusViewModel(
     private val repository: HealthRepository,
     private val driverRepository: DriverRepository,
     private val dispatcher: CoroutineDispatcher,
-) :
-    ViewModel() {
+) : ViewModel() {
     private val mutableUiState = MutableStateFlow<StatusUiState>(StatusUiState.Loading)
 
     /** Current screen state. */
     val uiState: StateFlow<StatusUiState> = mutableUiState.asStateFlow()
 
-    /** Fetches the health, showing [StatusUiState.Loading] while it waits. */
+    /** Fetches the health and then the driver code, showing [StatusUiState.Loading] while it waits. */
     fun refresh() {
         mutableUiState.value = StatusUiState.Loading
         viewModelScope.launch(dispatcher) {
             val health = repository.fetchHealth()
-            mutableUiState.value = if (health == null) StatusUiState.Unreachable else StatusUiState.Loaded(health, null)
+            mutableUiState.value =
+                if (health == null) {
+                    StatusUiState.Unreachable
+                } else {
+                    StatusUiState.Loaded(health, driverRepository.fetchDriverCode())
+                }
         }
     }
 }

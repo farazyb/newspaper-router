@@ -16,7 +16,11 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
-class JoinScreenMessageTest(private val pastedText: String, private val result: JoinResult, private val message: String) {
+class JoinScreenMessageTest(
+    private val pastedText: String,
+    private val result: JoinResult,
+    private val message: String,
+) {
     @get:Rule
     val composeRule = createComposeRule()
 

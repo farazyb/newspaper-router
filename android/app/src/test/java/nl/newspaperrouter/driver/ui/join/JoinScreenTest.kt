@@ -29,7 +29,8 @@ class JoinScreenTest {
             object : JoinRepository {
                 override suspend fun join(inviteCode: String): JoinResult = awaitCancellation()
             }
-        composeRule.setContent { DriverTheme { JoinScreen(JoinViewModel(waitingRepository, Dispatchers.Unconfined)) } }
+        val viewModel = JoinViewModel(waitingRepository, Dispatchers.Unconfined)
+        composeRule.setContent { DriverTheme { JoinScreen(viewModel) } }
 
         composeRule.onNodeWithText("Paste your invite link").performTextInput(INVITE_LINK)
         composeRule.onNodeWithText("Join").performClick()

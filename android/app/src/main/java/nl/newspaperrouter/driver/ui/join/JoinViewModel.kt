@@ -1,11 +1,16 @@
 package nl.newspaperrouter.driver.ui.join
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import nl.newspaperrouter.driver.data.join.JoinProblem
 import nl.newspaperrouter.driver.data.join.JoinRepository
+import nl.newspaperrouter.driver.data.join.JoinResult
+import nl.newspaperrouter.driver.data.join.inviteCodeOf
 
 /** Holds the Join screen state; joins through [repository] on [dispatcher]. */
 class JoinViewModel(private val repository: JoinRepository, private val dispatcher: CoroutineDispatcher) :
@@ -15,8 +20,20 @@ class JoinViewModel(private val repository: JoinRepository, private val dispatch
     /** Current screen state. */
     val uiState: StateFlow<JoinUiState> = mutableUiState.asStateFlow()
 
-    /** Joins with the invite link in [pastedText]. */
+    /**
+     * Joins with the invite link in [pastedText], showing [JoinUiState.Joining] while the server answers.
+     * Text without an invite code is refused without asking the server.
+     */
     fun join(pastedText: String) {
-        mutableUiState.value = JoinUiState.Ready
+        val inviteCode = inviteCodeOf(pastedText)
+        if (inviteCode == null) {
+            mutableUiState.value = JoinUiState.Refused(JoinProblem.NOT_AN_INVITE)
+            return
+        }
+        mutableUiState.value = JoinUiState.Joining
+        viewModelScope.launch(dispatcher) {
+            val result = repository.join(inviteCode)
+            if (result is JoinResult.Refused) mutableUiState.value = JoinUiState.Refused(result.problem)
+        }
     }
 }
