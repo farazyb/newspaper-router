@@ -53,7 +53,7 @@ private fun JoinContent(uiState: JoinUiState, onJoin: (String) -> Unit) {
         InviteLinkField(pastedText) { pastedText = it }
         Spacer(Modifier.weight(1f))
         if (uiState is JoinUiState.Refused) {
-            Text(stringResource(messageOf(uiState.problem)), color = colors.warn)
+            Text(stringResource(describeProblem(uiState.problem)), color = colors.warn)
         }
         PrimaryButton(
             text = stringResource(if (isJoining) R.string.join_joining else R.string.join_button),
@@ -89,7 +89,7 @@ private fun InviteLinkField(text: String, onTextChange: (String) -> Unit) {
 }
 
 @StringRes
-private fun messageOf(problem: JoinProblem): Int = when (problem) {
+private fun describeProblem(problem: JoinProblem): Int = when (problem) {
     JoinProblem.NOT_AN_INVITE -> R.string.join_not_an_invite
     JoinProblem.LINK_INVALID -> R.string.join_link_invalid
     JoinProblem.LINK_USED -> R.string.join_link_used

@@ -5,8 +5,8 @@ import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.Dispatchers
-import nl.newspaperrouter.driver.data.api.ApiHeaders
-import nl.newspaperrouter.driver.data.api.userAgentOf
+import nl.newspaperrouter.driver.data.api.ApiHeaderInterceptor
+import nl.newspaperrouter.driver.data.api.buildUserAgent
 import nl.newspaperrouter.driver.data.driver.DriverApiClient
 import nl.newspaperrouter.driver.data.driver.NetworkDriverRepository
 import nl.newspaperrouter.driver.data.health.HealthApiClient
@@ -14,8 +14,8 @@ import nl.newspaperrouter.driver.data.health.NetworkHealthRepository
 import nl.newspaperrouter.driver.data.join.JoinApiClient
 import nl.newspaperrouter.driver.data.join.NetworkJoinRepository
 import nl.newspaperrouter.driver.data.session.DEVICE_SESSION_FILE
-import nl.newspaperrouter.driver.data.session.DataStoreDeviceSessionStore
-import nl.newspaperrouter.driver.data.session.DeviceSessionStore
+import nl.newspaperrouter.driver.data.session.DataStoreDeviceSessionRepository
+import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 import nl.newspaperrouter.driver.ui.app.AppViewModel
 import nl.newspaperrouter.driver.ui.join.JoinViewModel
 import nl.newspaperrouter.driver.ui.status.StatusViewModel
@@ -23,24 +23,26 @@ import okhttp3.OkHttpClient
 
 /** Builds the app's objects by hand: one instance per app process, files in [context]. */
 class AppContainer(context: Context) {
-    private val deviceSessionStore: DeviceSessionStore =
-        DataStoreDeviceSessionStore(
+    private val deviceSessionRepository: DeviceSessionRepository =
+        DataStoreDeviceSessionRepository(
             PreferenceDataStoreFactory.create { context.preferencesDataStoreFile(DEVICE_SESSION_FILE) },
         )
 
-    private val userAgent = userAgentOf(BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, Build.MODEL)
+    private val userAgent = buildUserAgent(BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, Build.MODEL)
 
-    private val httpClient = OkHttpClient.Builder().addInterceptor(ApiHeaders(userAgent, deviceSessionStore)).build()
+    private val httpClient = OkHttpClient.Builder()
+        .addInterceptor(ApiHeaderInterceptor(userAgent, deviceSessionRepository))
+        .build()
 
     private val healthRepository = NetworkHealthRepository(HealthApiClient(httpClient, BuildConfig.API_BASE_URL))
 
     private val driverRepository = NetworkDriverRepository(DriverApiClient(httpClient, BuildConfig.API_BASE_URL))
 
     private val joinRepository =
-        NetworkJoinRepository(JoinApiClient(httpClient, BuildConfig.API_BASE_URL), deviceSessionStore)
+        NetworkJoinRepository(JoinApiClient(httpClient, BuildConfig.API_BASE_URL), deviceSessionRepository)
 
     /** Creates the view model that picks the app's screen. */
-    fun createAppViewModel(): AppViewModel = AppViewModel(deviceSessionStore)
+    fun createAppViewModel(): AppViewModel = AppViewModel(deviceSessionRepository)
 
     /** Creates the view model of the Join screen. */
     fun createJoinViewModel(): JoinViewModel = JoinViewModel(joinRepository, Dispatchers.IO)

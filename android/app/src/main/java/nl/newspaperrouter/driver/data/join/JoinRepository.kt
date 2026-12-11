@@ -1,6 +1,6 @@
 package nl.newspaperrouter.driver.data.join
 
-import nl.newspaperrouter.driver.data.session.DeviceSessionStore
+import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 import java.io.IOException
 
 private val REFUSALS =
@@ -16,9 +16,11 @@ interface JoinRepository {
     suspend fun join(inviteCode: String): JoinResult
 }
 
-/** [JoinRepository] that asks the backend through [apiClient] and keeps the device session in [deviceSessionStore]. */
-class NetworkJoinRepository(private val apiClient: JoinApiClient, private val deviceSessionStore: DeviceSessionStore) :
-    JoinRepository {
+/** [JoinRepository] that asks the backend through [apiClient] and keeps the device session it gets. */
+class NetworkJoinRepository(
+    private val apiClient: JoinApiClient,
+    private val deviceSessionRepository: DeviceSessionRepository,
+) : JoinRepository {
     override suspend fun join(inviteCode: String): JoinResult = try {
         keep(apiClient.join(inviteCode))
     } catch (e: JoinRefusedException) {
@@ -28,7 +30,7 @@ class NetworkJoinRepository(private val apiClient: JoinApiClient, private val de
     }
 
     private suspend fun keep(deviceSession: String): JoinResult = try {
-        deviceSessionStore.save(deviceSession)
+        deviceSessionRepository.save(deviceSession)
         JoinResult.Joined
     } catch (_: IOException) {
         JoinResult.Refused(JoinProblem.FAILED)

@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import nl.newspaperrouter.driver.data.session.DeviceSessionStore
-import nl.newspaperrouter.driver.data.session.FakeDeviceSessionStore
+import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
+import nl.newspaperrouter.driver.data.session.FakeDeviceSessionRepository
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,7 +17,7 @@ import java.io.IOException
 
 class NetworkJoinRepositoryTest {
     private val server = MockWebServer()
-    private val store = FakeDeviceSessionStore()
+    private val deviceSessionRepository = FakeDeviceSessionRepository()
 
     @Before
     fun startServer() {
@@ -36,7 +36,7 @@ class NetworkJoinRepositoryTest {
         val result = repository().join("abc")
 
         assertEquals(JoinResult.Joined, result)
-        assertEquals("session-1", store.deviceSession.value)
+        assertEquals("session-1", deviceSessionRepository.deviceSession.value)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/app/join", request.url.encodedPath)
@@ -48,7 +48,7 @@ class NetworkJoinRepositoryTest {
         server.enqueue(refusal(409, "link_used"))
 
         assertEquals(JoinResult.Refused(JoinProblem.LINK_USED), repository().join("abc"))
-        assertNull(store.deviceSession.value)
+        assertNull(deviceSessionRepository.deviceSession.value)
     }
 
     @Test
@@ -76,7 +76,7 @@ class NetworkJoinRepositoryTest {
     fun `a device session that cannot be stored is a failed join`() = runTest {
         server.enqueue(MockResponse.Builder().body("""{"device_session":"session-1"}""").build())
         val brokenStore =
-            object : DeviceSessionStore {
+            object : DeviceSessionRepository {
                 override val deviceSession: Flow<String?> = flowOf(null)
 
                 override suspend fun save(deviceSession: String): Unit = throw IOException("Disk full")
@@ -91,7 +91,7 @@ class NetworkJoinRepositoryTest {
         val baseUrl = server.url("/").toString().removeSuffix("/")
         server.close()
 
-        val result = NetworkJoinRepository(JoinApiClient(OkHttpClient(), baseUrl), store).join("abc")
+        val result = NetworkJoinRepository(JoinApiClient(OkHttpClient(), baseUrl), deviceSessionRepository).join("abc")
 
         assertEquals(JoinResult.Refused(JoinProblem.NO_CONNECTION), result)
     }
@@ -102,6 +102,8 @@ class NetworkJoinRepositoryTest {
         .body("""{"status":$status,"code":"$code","detail":"Refused."}""")
         .build()
 
-    private fun repository() =
-        NetworkJoinRepository(JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/")), store)
+    private fun repository(): NetworkJoinRepository {
+        val apiClient = JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
+        return NetworkJoinRepository(apiClient, deviceSessionRepository)
+    }
 }

@@ -4,13 +4,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import nl.newspaperrouter.driver.data.api.lenientJson
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
-
-private val lenientJson = Json { ignoreUnknownKeys = true }
 
 @Serializable
 private data class JoinCode(val code: String)
@@ -35,7 +34,7 @@ class JoinApiClient(private val httpClient: OkHttpClient, private val baseUrl: S
         val request = Request.Builder().url("$baseUrl/api/app/join").post(body).build()
         return httpClient.newCall(request).execute().use { response ->
             val text = response.body.string()
-            if (!response.isSuccessful) throw JoinRefusedException(errorCodeOf(text))
+            if (!response.isSuccessful) throw JoinRefusedException(parseErrorCode(text))
             try {
                 lenientJson.decodeFromString<AppDeviceSession>(text).deviceSession
             } catch (e: SerializationException) {
@@ -44,7 +43,7 @@ class JoinApiClient(private val httpClient: OkHttpClient, private val baseUrl: S
         }
     }
 
-    private fun errorCodeOf(text: String): String? = try {
+    private fun parseErrorCode(text: String): String? = try {
         lenientJson.decodeFromString<ErrorAnswer>(text).code
     } catch (_: SerializationException) {
         null

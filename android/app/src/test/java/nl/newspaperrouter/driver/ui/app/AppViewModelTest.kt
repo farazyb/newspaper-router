@@ -7,7 +7,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import nl.newspaperrouter.driver.data.session.FakeDeviceSessionStore
+import nl.newspaperrouter.driver.data.session.FakeDeviceSessionRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -29,7 +29,7 @@ class AppViewModelTest {
 
     @Test
     fun `shows the join screen before the phone joined`() = runTest(dispatcher) {
-        val viewModel = AppViewModel(FakeDeviceSessionStore())
+        val viewModel = AppViewModel(FakeDeviceSessionRepository())
 
         advanceUntilIdle()
 
@@ -38,7 +38,7 @@ class AppViewModelTest {
 
     @Test
     fun `opens home at start when a device session is stored`() = runTest(dispatcher) {
-        val viewModel = AppViewModel(FakeDeviceSessionStore("session-1"))
+        val viewModel = AppViewModel(FakeDeviceSessionRepository("session-1"))
 
         advanceUntilIdle()
 
@@ -47,11 +47,11 @@ class AppViewModelTest {
 
     @Test
     fun `opens home once the phone joined`() = runTest(dispatcher) {
-        val store = FakeDeviceSessionStore()
-        val viewModel = AppViewModel(store)
+        val deviceSessionRepository = FakeDeviceSessionRepository()
+        val viewModel = AppViewModel(deviceSessionRepository)
         advanceUntilIdle()
 
-        store.save("session-1")
+        deviceSessionRepository.save("session-1")
         advanceUntilIdle()
 
         assertEquals(AppState.HOME, viewModel.appState.value)

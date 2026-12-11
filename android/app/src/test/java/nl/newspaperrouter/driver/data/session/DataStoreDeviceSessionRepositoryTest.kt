@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-class DataStoreDeviceSessionStoreTest {
+class DataStoreDeviceSessionRepositoryTest {
     @get:Rule
     val folder = TemporaryFolder()
 
@@ -30,14 +30,14 @@ class DataStoreDeviceSessionStoreTest {
         withStore { assertEquals("session-1", it.deviceSession.first()) }
     }
 
-    private suspend fun withStore(use: suspend (DeviceSessionStore) -> Unit) {
+    private suspend fun withStore(use: suspend (DeviceSessionRepository) -> Unit) {
         val job = Job()
         val dataStore =
             PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) {
                 File(folder.root, "$DEVICE_SESSION_FILE.preferences_pb")
             }
         try {
-            use(DataStoreDeviceSessionStore(dataStore))
+            use(DataStoreDeviceSessionRepository(dataStore))
         } finally {
             job.cancelAndJoin()
         }

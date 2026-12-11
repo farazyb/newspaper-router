@@ -10,7 +10,7 @@ import kotlinx.coroutines.launch
 import nl.newspaperrouter.driver.data.join.JoinProblem
 import nl.newspaperrouter.driver.data.join.JoinRepository
 import nl.newspaperrouter.driver.data.join.JoinResult
-import nl.newspaperrouter.driver.data.join.inviteCodeOf
+import nl.newspaperrouter.driver.data.join.parseInviteCode
 
 /** Holds the Join screen state; joins through [repository] on [dispatcher]. */
 class JoinViewModel(private val repository: JoinRepository, private val dispatcher: CoroutineDispatcher) :
@@ -25,7 +25,7 @@ class JoinViewModel(private val repository: JoinRepository, private val dispatch
      * Text without an invite code is refused without asking the server.
      */
     fun join(pastedText: String) {
-        val inviteCode = inviteCodeOf(pastedText)
+        val inviteCode = parseInviteCode(pastedText)
         if (inviteCode == null) {
             mutableUiState.value = JoinUiState.Refused(JoinProblem.NOT_AN_INVITE)
             return
