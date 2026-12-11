@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from conftest import FakeClock, invite_code, join_from_app, open_on_phone
+from conftest import FakeClock, create_invite_code, join_from_app, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -10,8 +10,7 @@ DRIVER_APP = "NewspaperRouter/0.1.0 (Android 16; Pixel 9)"
 
 @pytest.fixture
 def code(logged_in_client: TestClient) -> str:
-    response = logged_in_client.post("/api/admin/drivers", json={"name": "Anna"})
-    return invite_code(response.json()["invite_link"])
+    return create_invite_code(logged_in_client, "Anna")
 
 
 def test_joining_from_the_app_returns_the_device_session_and_sets_no_cookie(
