@@ -2,7 +2,9 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, Request, Response
+from fastapi.requests import HTTPConnection
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security.utils import get_authorization_scheme_param
 from pydantic import BaseModel
 
 from backend.access.domain.admin_session import SESSION_LIFETIME
@@ -82,10 +84,22 @@ WrongPasswordsDependency = Annotated[WrongPasswords, Depends(get_wrong_passwords
 InviteRepositoryDependency = Annotated[InviteRepository, Depends(get_invite_repository)]
 DeviceRepositoryDependency = Annotated[DeviceRepository, Depends(get_device_repository)]
 AdminSessionId = Annotated[str, Depends(get_admin_session_id)]
+
+
+class DeviceSessionBearer(HTTPBearer):
+    """`Authorization: Bearer <device session>` of the driver app; an empty token still counts."""
+
+    async def __call__(self, request: HTTPConnection) -> HTTPAuthorizationCredentials | None:
+        scheme, credentials = get_authorization_scheme_param(request.headers.get("Authorization"))
+        if scheme.lower() != "bearer":
+            return None
+        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)
+
+
 BearerDependency = Annotated[
     HTTPAuthorizationCredentials | None,
     Depends(
-        HTTPBearer(
+        DeviceSessionBearer(
             auto_error=False,
             description="Device session of the driver app, from `POST /api/app/join`.",
         )
@@ -123,38 +137,24 @@ def current_user(
 ) -> CurrentUser:
     """Return the caller, or answer 401 without a valid session.
 
-    A bearer device session wins over cookies. A cookie session gets its cookie renewed.
+    A bearer device session wins over cookies, even when it is not valid.
+    A cookie session gets its cookie renewed.
     """
-    if bearer is not None:
-        return find_user_or_refuse(
-            None, bearer.credentials, admin_repository, device_repository, clock()
-        )
-    user = find_user_or_refuse(
-        request.cookies.get(ADMIN_COOKIE),
-        request.cookies.get(DEVICE_COOKIE),
-        admin_repository,
-        device_repository,
-        clock(),
-    )
-    cookie_name, lifetime = SESSION_COOKIES[user.role]
-    set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
-    return user
-
-
-def find_user_or_refuse(
-    admin_session_id: str | None,
-    device_session_id: str | None,
-    admin_repository: AdminRepository,
-    device_repository: DeviceRepository,
-    now: datetime,
-) -> CurrentUser:
-    """Return the caller of these sessions, or raise the 401 ApiError."""
+    if bearer is None:
+        admin_session_id = request.cookies.get(ADMIN_COOKIE)
+        device_session_id = request.cookies.get(DEVICE_COOKIE)
+    else:
+        admin_session_id, device_session_id = None, bearer.credentials
     try:
-        return find_current_user(
-            admin_session_id, device_session_id, admin_repository, device_repository, now
+        user = find_current_user(
+            admin_session_id, device_session_id, admin_repository, device_repository, clock()
         )
     except NoSessionError:
         raise make_not_signed_in_error() from None
+    if bearer is None:
+        cookie_name, lifetime = SESSION_COOKIES[user.role]
+        set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
+    return user
 
 
 CurrentUserDependency = Annotated[CurrentUser, Depends(current_user)]
