@@ -6,9 +6,14 @@ import nl.newspaperrouter.driver.data.session.DeviceSessionStore
 import okhttp3.Interceptor
 import okhttp3.Response
 
-/** User agent of the driver app, e.g. `NewspaperRouter/0.1.0 (Android 16; Pixel 9)`. */
-fun userAgentOf(versionName: String, androidRelease: String, model: String): String =
-    "NewspaperRouter/$versionName (Android $androidRelease; $model)"
+/**
+ * User agent of the driver app, e.g. `NewspaperRouter/0.1.0 (Android 16; Pixel 9)`.
+ * Characters a header can't carry become `?`.
+ */
+fun userAgentOf(versionName: String, androidRelease: String, model: String): String {
+    val userAgent = "NewspaperRouter/$versionName (Android $androidRelease; $model)"
+    return userAgent.map { if (it in ' '..'~') it else '?' }.joinToString("")
+}
 
 /**
  * Adds [userAgent] to every call and, once this phone joined, its device session as a bearer token.

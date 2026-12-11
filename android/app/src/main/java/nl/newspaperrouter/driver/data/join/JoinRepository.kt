@@ -20,11 +20,17 @@ interface JoinRepository {
 class NetworkJoinRepository(private val apiClient: JoinApiClient, private val deviceSessionStore: DeviceSessionStore) :
     JoinRepository {
     override suspend fun join(inviteCode: String): JoinResult = try {
-        deviceSessionStore.save(apiClient.join(inviteCode))
-        JoinResult.Joined
+        keep(apiClient.join(inviteCode))
     } catch (e: JoinRefusedException) {
         JoinResult.Refused(REFUSALS[e.code] ?: JoinProblem.FAILED)
     } catch (_: IOException) {
         JoinResult.Refused(JoinProblem.NO_CONNECTION)
+    }
+
+    private suspend fun keep(deviceSession: String): JoinResult = try {
+        deviceSessionStore.save(deviceSession)
+        JoinResult.Joined
+    } catch (_: IOException) {
+        JoinResult.Refused(JoinProblem.FAILED)
     }
 }
