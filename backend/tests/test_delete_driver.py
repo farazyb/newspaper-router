@@ -59,4 +59,4 @@ def test_deleting_an_unknown_driver_is_refused(logged_in_client: TestClient) -> 
     response = logged_in_client.delete("/api/admin/drivers/D404")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "No driver has this driver code."
+    assert response.json()["code"] == "unknown_driver"

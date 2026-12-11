@@ -13,7 +13,6 @@ Come first. Conflict with a rule below: principles win.
 - New dependency, service, layer or abstraction only when current spec needs it; reason in PR. Backend layers and ports in `specs/standards/backend.md` count as spec: required, not speculative.
 - No speculative config, plugin systems or generic frameworks.
 - Boring and obvious beats clever.
-- **No defensive code.** Catch exception only where spec needs other outcome (retry, flag, fallback, user message). Otherwise let it raise. No checks for states that cannot happen.
 
 ### 2. SOLID, applied with KISS
 
@@ -54,6 +53,17 @@ Python tools always via `uv run` (`uv run pytest`), never `python3` / `python` /
 
 - README short: what it is, how to run, how to check. Details in `specs/`.
 - No emojis: code, docs, commits, PRs, UI.
+
+### Language and time
+
+Owner decision 2026-12-10: MVP **English only**. Later maybe Dutch, Persian, Arabic (Persian + Arabic right-to-left). Stay ready at no extra cost, nothing more:
+
+- **Android:** all user-facing text in `res/values/strings.xml`, never in Kotlin.
+- **Layout (Android + web):** start/end, never left/right (Compose `start`/`end`, Tailwind `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`, `text-start`/`text-end`). Right-to-left then flips on its own.
+- **Backend:** errors carry a machine `code`; clients pick their own text for it. `detail` = English for developers and logs, never shown to user as is.
+- Sheet data (streets, paper codes, notes) never translated.
+- No i18n library, translation files or language picker until a plan adds a second language.
+- **Time:** store timestamps in UTC; delivery date = plain date; show times in `Europe/Amsterdam`, the only time zone for now. Time zone name in one place in code, not repeated.
 
 ### Type safety
 

@@ -18,6 +18,7 @@ from backend.access.adapters.sqlite_admin_repository import SqliteAdminRepositor
 from backend.access.adapters.sqlite_device_repository import SqliteDeviceRepository
 from backend.access.adapters.sqlite_invite_repository import SqliteInviteRepository
 from backend.access.domain.wrong_passwords import WrongPasswords
+from backend.api_error import ERROR_RESPONSES, ApiError, add_error_handlers
 from backend.clock import Clock, utc_now
 from backend.database import database_path_from_env, migrate
 from backend.drivers.adapters.http import router as drivers_router
@@ -55,16 +56,18 @@ def create_app(
         migrate(database_path)
         yield
 
-    app = FastAPI(lifespan=migrate_on_start)
+    app = FastAPI(lifespan=migrate_on_start, responses=ERROR_RESPONSES)
     app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.driver_repository = SqliteDriverRepository(database_path)
     app.state.invite_repository = SqliteInviteRepository(database_path)
     app.state.device_repository = SqliteDeviceRepository(database_path)
     app.state.clock = clock
     app.state.wrong_passwords = WrongPasswords()
+    add_error_handlers(app)
 
     @app.get("/api/health")
     async def read_health() -> Health:
+        """Report that the backend is up and whether the agent answers within the timeout."""
         try:
             agent = await asyncio.wait_for(asyncio.to_thread(check_agent), agent_timeout_seconds)
         except Exception:
@@ -74,9 +77,14 @@ def create_app(
     app.include_router(access_router)
     app.include_router(drivers_router)
 
-    @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    @app.api_route(
+        "/api/{path:path}",
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        include_in_schema=False,
+    )
     def reject_unknown_api_path(path: str) -> None:
-        raise HTTPException(status_code=404)
+        """Answer 404 for an `/api` path no route serves, instead of the frontend page."""
+        raise ApiError(404, "not_found", "Not Found")
 
     if frontend_dist is not None:
         app.mount("/", SinglePageApp(directory=frontend_dist, html=True))

@@ -33,4 +33,4 @@ def test_unknown_api_path_returns_json_not_found(client: TestClient) -> None:
     response = client.get("/api/unknown")
 
     assert response.status_code == 404
-    assert response.json() == {"detail": "Not Found"}
+    assert response.json() == {"status": 404, "code": "not_found", "detail": "Not Found"}

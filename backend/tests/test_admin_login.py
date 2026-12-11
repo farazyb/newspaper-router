@@ -15,7 +15,7 @@ def test_login_tells_the_admin_to_run_admin_password_when_none_is_set(client: Te
     response = client.post("/api/admin/login", json={"password": "secret"})
 
     assert response.status_code == 409
-    assert "admin-password" in response.json()["detail"]
+    assert response.json()["code"] == "no_admin_password"
 
 
 def test_login_with_the_password_set_by_admin_password_succeeds(
@@ -36,6 +36,7 @@ def test_login_with_a_wrong_password_is_refused(
     response = client.post("/api/admin/login", json={"password": "wrong"})
 
     assert response.status_code == 401
+    assert response.json()["code"] == "wrong_password"
 
 
 def test_login_sets_a_host_only_admin_session_cookie_for_thirty_days(
@@ -84,6 +85,7 @@ def test_login_after_five_wrong_passwords_is_refused_even_with_the_right_one(
     response = client.post("/api/admin/login", json={"password": "secret"})
 
     assert response.status_code == 429
+    assert response.json()["code"] == "too_many_attempts"
 
 
 def test_login_after_four_wrong_passwords_still_works(

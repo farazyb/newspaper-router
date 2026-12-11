@@ -33,4 +33,4 @@ def test_renaming_a_deleted_driver_is_refused(logged_in_client: TestClient) -> N
     response = logged_in_client.patch("/api/admin/drivers/D001", json={"name": "Anne"})
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "No driver has this driver code."
+    assert response.json()["code"] == "unknown_driver"

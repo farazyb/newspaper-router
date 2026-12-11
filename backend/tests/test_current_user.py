@@ -15,6 +15,7 @@ def test_who_am_i_refuses_a_caller_without_a_session(client: TestClient) -> None
     response = client.get("/api/me")
 
     assert response.status_code == 401
+    assert response.json()["code"] == "not_signed_in"
 
 
 def test_admin_session_ends_after_thirty_days_without_use(
