@@ -47,6 +47,11 @@ def invite_code(invite_link: str) -> str:
     return invite_link.split("#")[1]
 
 
+def join_from_app(phone: TestClient, invite_code: str) -> str:
+    """Join `phone` through the driver app route and return the device session the app keeps."""
+    return phone.post("/api/app/join", json={"code": invite_code}).json()["device_session"]
+
+
 class FakeClock:
     def __init__(self) -> None:
         self.now = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
