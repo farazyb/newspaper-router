@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, Request, Response
@@ -40,6 +40,12 @@ class Login(BaseModel):
 
 class JoinCode(BaseModel):
     code: str
+
+
+class AppDeviceSession(BaseModel):
+    """Device session the driver app keeps and sends as `Authorization: Bearer` on every call."""
+
+    device_session: str
 
 
 def get_admin_repository(request: Request) -> AdminRepository:
@@ -145,8 +151,28 @@ def join_as_driver(
     user_agent: Annotated[str, Header()],
 ) -> None:
     """Swap a one-time invite code for a device session cookie on this browser."""
+    session_id = join_or_refuse(join_code.code, user_agent, invite_repository, clock())
+    set_session_cookie(response, DEVICE_COOKIE, session_id, DEVICE_SESSION_LIFETIME)
+
+
+@router.post("/app/join")
+def join_from_app(
+    join_code: JoinCode,
+    invite_repository: InviteRepositoryDependency,
+    clock: ClockDependency,
+    user_agent: Annotated[str, Header()],
+) -> AppDeviceSession:
+    """Swap a one-time invite code for a device session the driver app sends as a bearer token."""
+    session_id = join_or_refuse(join_code.code, user_agent, invite_repository, clock())
+    return AppDeviceSession(device_session=session_id)
+
+
+def join_or_refuse(
+    invite_code: str, user_agent: str, invite_repository: InviteRepository, now: datetime
+) -> str:
+    """Join with the invite code and return the device session id, or raise its ApiError."""
     try:
-        session_id = join(join_code.code, user_agent, invite_repository, clock())
+        return join(invite_code, user_agent, invite_repository, now)
     except InvalidLinkError:
         raise ApiError(
             404, "link_invalid", "Link not valid. Ask your admin for a new link."
@@ -159,7 +185,6 @@ def join_as_driver(
         raise ApiError(
             410, "link_expired", "Link expired. Ask your admin for a new link."
         ) from None
-    set_session_cookie(response, DEVICE_COOKIE, session_id, DEVICE_SESSION_LIFETIME)
 
 
 @router.post("/admin/login", status_code=204)
