@@ -20,7 +20,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.ink,
             contentColor = colors.card,
-            disabledContainerColor = colors.hair,
+            disabledContainerColor = colors.alt,
             disabledContentColor = colors.mute,
         ),
     ) {

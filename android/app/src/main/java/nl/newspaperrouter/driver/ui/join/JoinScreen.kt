@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -21,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
@@ -52,11 +50,11 @@ private fun JoinContent(uiState: JoinUiState, onJoin: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.s24),
     ) {
         Text(stringResource(R.string.join_title), style = DriverTheme.typography.pageTitle)
-        InviteLinkField(pastedText, { pastedText = it }, onDone = { if (!isJoining) onJoin(pastedText) })
+        InviteLinkField(pastedText) { pastedText = it }
+        Spacer(Modifier.weight(1f))
         if (uiState is JoinUiState.Refused) {
             Text(stringResource(messageOf(uiState.problem)), color = colors.warn)
         }
-        Spacer(Modifier.weight(1f))
         PrimaryButton(
             text = stringResource(if (isJoining) R.string.join_joining else R.string.join_button),
             onClick = { onJoin(pastedText) },
@@ -66,7 +64,7 @@ private fun JoinContent(uiState: JoinUiState, onJoin: (String) -> Unit) {
 }
 
 @Composable
-private fun InviteLinkField(text: String, onTextChange: (String) -> Unit, onDone: () -> Unit) {
+private fun InviteLinkField(text: String, onTextChange: (String) -> Unit) {
     val colors = DriverTheme.colors
     OutlinedTextField(
         value = text,
@@ -75,8 +73,7 @@ private fun InviteLinkField(text: String, onTextChange: (String) -> Unit, onDone
         label = { Text(stringResource(R.string.join_invite_link)) },
         singleLine = true,
         shape = Radius.tile,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.ink,
             unfocusedTextColor = colors.ink,
