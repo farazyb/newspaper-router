@@ -5,11 +5,10 @@
 1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
 2. **SOLID.** One responsibility per unit; depend on small interfaces. Frontend: SOLID with KISS, interface only with at least two implementations. Backend: SOLID from start (ports + adapters, package per feature, port for every external boundary), see `specs/standards/backend.md`.
 3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
-4. **No defensive code.** Handle exception only when spec needs it.
-5. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
-6. **Commit as you go.** Outside a plan, commit each change once checked.
-7. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
-8. **Review before PR.** After `npm run check` green, run `/mattpocock-skills:code-review develop` (two axes: standards + spec) on branch. Fix every finding, or write in PR body why not, before opening PR.
+4. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
+5. **Commit as you go.** Outside a plan, commit each change once checked.
+6. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
+7. **Review before PR.** After `npm run check` green, run `/mattpocock-skills:code-review develop` (two axes: standards + spec) on branch. Fix every finding, or write in PR body why not, before opening PR.
 
 ## Working modes (always on)
 

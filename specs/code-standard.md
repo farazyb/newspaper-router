@@ -13,7 +13,6 @@ Come first. Conflict with a rule below: principles win.
 - New dependency, service, layer or abstraction only when current spec needs it; reason in PR. Backend layers and ports in `specs/standards/backend.md` count as spec: required, not speculative.
 - No speculative config, plugin systems or generic frameworks.
 - Boring and obvious beats clever.
-- **No defensive code.** Catch exception only where spec needs other outcome (retry, flag, fallback, user message). Otherwise let it raise. No checks for states that cannot happen.
 
 ### 2. SOLID, applied with KISS
 
