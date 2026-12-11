@@ -30,6 +30,8 @@ android {
         versionName = providers.environmentVariable("GITHUB_SHA").map { it.take(7) }.getOrElse("0.1.0")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["adminPassword"] =
+            providers.environmentVariable("DEVICE_TEST_ADMIN_PASSWORD").getOrElse("")
     }
 
     signingConfigs {
