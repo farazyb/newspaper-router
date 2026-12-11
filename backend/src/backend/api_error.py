@@ -47,17 +47,23 @@ def respond_with_error(
     )
 
 
+def error_code(error: HTTPException) -> str:
+    """Return the code of `error`: its own, else its status name, else `http_error`."""
+    if isinstance(error, ApiError):
+        return error.code
+    if error.status_code in HTTPStatus:
+        return HTTPStatus(error.status_code).name.lower()
+    return "http_error"
+
+
 def add_error_handlers(app: FastAPI) -> None:
     """Make every error answer of `app` use the one error shape."""
 
     @app.exception_handler(HTTPException)
     async def answer_http_error(request: Request, error: HTTPException) -> JSONResponse:
-        code = (
-            error.code
-            if isinstance(error, ApiError)
-            else HTTPStatus(error.status_code).name.lower()
+        body = ApiErrorBody(
+            status=error.status_code, code=error_code(error), detail=str(error.detail)
         )
-        body = ApiErrorBody(status=error.status_code, code=code, detail=error.detail)
         return respond_with_error(body, error.headers)
 
     @app.exception_handler(RequestValidationError)
