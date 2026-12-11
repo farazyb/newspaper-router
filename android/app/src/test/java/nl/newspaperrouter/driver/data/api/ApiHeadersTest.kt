@@ -46,6 +46,13 @@ class ApiHeadersTest {
         assertEquals("NewspaperRouter/0.1.0 (Android 16; Pixel 9)", server.takeRequest().headers["User-Agent"])
     }
 
+    @Test
+    fun `sends the user agent of a phone model with letters outside ascii`() {
+        call(ApiHeaders(userAgentOf("0.1.0", "16", "Téléphone 9"), FakeDeviceSessionStore()))
+
+        assertEquals("NewspaperRouter/0.1.0 (Android 16; T?l?phone 9)", server.takeRequest().headers["User-Agent"])
+    }
+
     private fun call(headers: ApiHeaders) {
         val client = OkHttpClient.Builder().addInterceptor(headers).build()
         client.newCall(Request.Builder().url(server.url("/api/me")).build()).execute().close()

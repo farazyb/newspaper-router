@@ -1,8 +1,11 @@
 package nl.newspaperrouter.driver.data.join
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import nl.newspaperrouter.driver.data.session.DeviceSessionStore
 import nl.newspaperrouter.driver.data.session.FakeDeviceSessionStore
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -10,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 class NetworkJoinRepositoryTest {
     private val server = MockWebServer()
@@ -66,6 +70,20 @@ class NetworkJoinRepositoryTest {
         server.enqueue(refusal(500, "internal_error"))
 
         assertEquals(JoinResult.Refused(JoinProblem.FAILED), repository().join("abc"))
+    }
+
+    @Test
+    fun `a device session that cannot be stored is a failed join`() = runTest {
+        server.enqueue(MockResponse.Builder().body("""{"device_session":"session-1"}""").build())
+        val brokenStore =
+            object : DeviceSessionStore {
+                override val deviceSession: Flow<String?> = flowOf(null)
+
+                override suspend fun save(deviceSession: String): Unit = throw IOException("Disk full")
+            }
+        val apiClient = JoinApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/"))
+
+        assertEquals(JoinResult.Refused(JoinProblem.FAILED), NetworkJoinRepository(apiClient, brokenStore).join("abc"))
     }
 
     @Test
