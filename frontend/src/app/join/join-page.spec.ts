@@ -78,12 +78,25 @@ describe('JoinPage', () => {
     expect(join.request.body).toEqual({ code: 'abc123' });
   });
 
-  it('says it is joining while the server answers', async () => {
+  it('tells the driver at once when the link has no code', async () => {
+    const { harness, http } = await openInviteLink('/join');
+    harness.detectChanges();
+
+    const page = harness.fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Link not valid');
+    expect(findButton(page, 'Join on this browser')).toBeUndefined();
+    http.expectNone('/api/join');
+  });
+
+  it('says it is setting up this browser while the server answers', async () => {
     const { harness, http } = await tapJoin('/join#abc123');
 
     http.expectOne('/api/join');
     harness.detectChanges();
     expect(harness.routeNativeElement?.textContent).toContain('Joining…');
+    expect(harness.routeNativeElement?.textContent).toContain(
+      'Setting up this browser.',
+    );
   });
 
   it('tells the driver they are in when the server accepts the link', async () => {
