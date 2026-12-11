@@ -35,13 +35,22 @@ export async function openPhone(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
+/** Opens the invite link on the page and taps the button that joins this browser. */
+export async function joinOnThisBrowser(
+  page: Page,
+  inviteLink: string,
+): Promise<void> {
+  await page.goto(inviteLink);
+  await page.getByRole('button', { name: 'Join on this browser' }).click();
+}
+
 /** Test whose `page` is a phone that joined through a fresh invite link. */
 export const test = base.extend({
   page: async ({ page, playwright, baseURL }, use) => {
     const admin = await playwright.request.newContext({ baseURL });
     const inviteLink = await createInviteLink(admin);
     await admin.dispose();
-    await page.goto(inviteLink);
+    await joinOnThisBrowser(page, inviteLink);
     await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
     await use(page);
   },

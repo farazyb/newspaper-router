@@ -1,13 +1,13 @@
 import { type Browser, type Page, expect, test } from '@playwright/test';
 import { logInOnAdminPage } from '../fixtures/admin';
-import { createDriver, openPhone } from '../fixtures/driver';
+import { createDriver, joinOnThisBrowser, openPhone } from '../fixtures/driver';
 
 async function joinOnPhone(
   browser: Browser,
   inviteLink: string,
 ): Promise<Page> {
   const phone = await openPhone(browser);
-  await phone.goto(inviteLink);
+  await joinOnThisBrowser(phone, inviteLink);
   await expect(phone.getByRole('heading', { name: 'Welcome' })).toBeVisible();
   return phone;
 }

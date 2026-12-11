@@ -60,30 +60,31 @@ function viewportHeight(page: Page): number {
   return size.height;
 }
 
-async function messageGapToBottom(page: Page, heading: Locator, text: Locator) {
-  const [, textBox] = await boxesOf(heading, text);
-  return viewportHeight(page) - (textBox.y + textBox.height);
+async function messageGapToBottom(page: Page, heading: Locator, last: Locator) {
+  const [, lastBox] = await boxesOf(heading, last);
+  return viewportHeight(page) - (lastBox.y + lastBox.height);
 }
 
 async function messageOffsetFromMiddle(
   page: Page,
   heading: Locator,
-  text: Locator,
+  last: Locator,
 ) {
-  const [headingBox, textBox] = await boxesOf(heading, text);
-  const middle = (headingBox.y + textBox.y + textBox.height) / 2;
+  const [headingBox, lastBox] = await boxesOf(heading, last);
+  const middle = (headingBox.y + lastBox.y + lastBox.height) / 2;
   return Math.abs(middle - viewportHeight(page) / 2);
 }
 
+/** `last` is the lowest element of the message: its text, or its action when it has one. */
 async function expectMessageAtBottomBelowSm(
   page: Page,
   heading: Locator,
+  last = page.getByRole('status'),
 ): Promise<void> {
-  const text = page.getByRole('status');
   for (const width of [375, 639]) {
     await page.setViewportSize({ width, height: 812 });
     await expect
-      .poll(() => messageGapToBottom(page, heading, text), {
+      .poll(() => messageGapToBottom(page, heading, last), {
         message: `message is not at the bottom at ${String(width)}px`,
       })
       .toBeLessThan(MESSAGE_MAX_GAP_TO_BOTTOM);
@@ -93,12 +94,12 @@ async function expectMessageAtBottomBelowSm(
 async function expectMessageInMiddleFromSm(
   page: Page,
   heading: Locator,
+  last = page.getByRole('status'),
 ): Promise<void> {
-  const text = page.getByRole('status');
   for (const width of [640, 1920]) {
     await page.setViewportSize({ width, height: 1080 });
     await expect
-      .poll(() => messageOffsetFromMiddle(page, heading, text), {
+      .poll(() => messageOffsetFromMiddle(page, heading, last), {
         message: `message is not in the middle at ${String(width)}px`,
       })
       .toBeLessThanOrEqual(MESSAGE_MAX_OFFSET_FROM_MIDDLE);
@@ -167,12 +168,15 @@ test('join screen fits every width, sits at the bottom on a phone and in the mid
   page,
 }) => {
   await page.goto('/join#not-a-real-code');
-  const heading = page.getByRole('heading', { name: 'Link not valid' });
+  const heading = page.getByRole('heading', { name: 'You are invited' });
+  const joinButton = page.getByRole('button', {
+    name: 'Join on this browser',
+  });
   await expect(heading).toBeVisible();
 
   await expectNoSidewaysScrollAtEveryWidth(page);
-  await expectMessageAtBottomBelowSm(page, heading);
-  await expectMessageInMiddleFromSm(page, heading);
+  await expectMessageAtBottomBelowSm(page, heading, joinButton);
+  await expectMessageInMiddleFromSm(page, heading, joinButton);
 });
 
 joinedPhoneTest(

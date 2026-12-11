@@ -8,7 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appRoutes } from '../app.routes';
-import { settle } from '../testing/page-actions';
+import { getButton, settle } from '../testing/page-actions';
 
 async function openInviteLink(url: string): Promise<{
   harness: RouterTestingHarness;
@@ -25,8 +25,21 @@ async function openInviteLink(url: string): Promise<{
   return { harness, http: TestBed.inject(HttpTestingController) };
 }
 
+async function tapJoin(url: string): Promise<{
+  harness: RouterTestingHarness;
+  http: HttpTestingController;
+}> {
+  const opened = await openInviteLink(url);
+  opened.harness.detectChanges();
+  getButton(
+    opened.harness.fixture.nativeElement as HTMLElement,
+    'Join on this browser',
+  ).click();
+  return opened;
+}
+
 async function refuseJoin(status: number, statusText: string) {
-  const { harness, http } = await openInviteLink('/join#abc123');
+  const { harness, http } = await tapJoin('/join#abc123');
   http.expectOne('/api/join').flush(null, { status, statusText });
   await settle();
   harness.detectChanges();
@@ -34,8 +47,25 @@ async function refuseJoin(status: number, statusText: string) {
 }
 
 describe('JoinPage', () => {
-  it('sends the code after # to the server', async () => {
+  it('makes no join call until the driver taps the button', async () => {
     const { http } = await openInviteLink('/join#abc123');
+
+    http.expectNone('/api/join');
+  });
+
+  it('offers to join this browser and tells app users to copy the link', async () => {
+    const { harness } = await openInviteLink('/join#abc123');
+    harness.detectChanges();
+
+    const page = harness.fixture.nativeElement as HTMLElement;
+    expect(getButton(page, 'Join on this browser')).toBeTruthy();
+    expect(page.textContent).toContain(
+      'Using the Android app? Copy this link and paste it in the app.',
+    );
+  });
+
+  it('sends the code after # to the server', async () => {
+    const { http } = await tapJoin('/join#abc123');
 
     const join = http.expectOne('/api/join');
     expect(join.request.method).toBe('POST');
@@ -43,7 +73,7 @@ describe('JoinPage', () => {
   });
 
   it('says it is joining while the server answers', async () => {
-    const { harness, http } = await openInviteLink('/join#abc123');
+    const { harness, http } = await tapJoin('/join#abc123');
 
     http.expectOne('/api/join');
     harness.detectChanges();
@@ -51,7 +81,7 @@ describe('JoinPage', () => {
   });
 
   it('tells the driver they are in when the server accepts the link', async () => {
-    const { harness, http } = await openInviteLink('/join#abc123');
+    const { harness, http } = await tapJoin('/join#abc123');
 
     http
       .expectOne('/api/join')
@@ -62,7 +92,7 @@ describe('JoinPage', () => {
   });
 
   it('drops the code from the address and opens the home screen after joining', async () => {
-    const { http } = await openInviteLink('/join#abc123');
+    const { http } = await tapJoin('/join#abc123');
 
     http
       .expectOne('/api/join')
