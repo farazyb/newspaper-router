@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
 import nl.newspaperrouter.driver.data.health.FakeHealthRepository
 import nl.newspaperrouter.driver.data.health.Health
 import nl.newspaperrouter.driver.data.health.HealthRepository
@@ -34,6 +35,13 @@ import org.robolectric.annotation.GraphicsMode
 class StatusScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun `shows the driver code this phone joined as`() {
+        showScreen(FakeHealthRepository(Health(backend = "ok", agent = "ok")))
+
+        composeRule.onNodeWithText("Joined as D001").assertIsDisplayed()
+    }
 
     @Test
     fun `shows the server running and the agent not responding`() {
@@ -87,7 +95,7 @@ class StatusScreenTest {
             }
         lifecycleOwner.lifecycle.currentState = Lifecycle.State.RESUMED
         val repository = FakeHealthRepository(Health(backend = "ok", agent = "ok"), null)
-        val viewModel = StatusViewModel(repository, Dispatchers.Unconfined)
+        val viewModel = StatusViewModel(repository, FakeDriverRepository("D001"), Dispatchers.Unconfined)
         composeRule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) { StatusScreen(viewModel) }
         }
@@ -121,7 +129,7 @@ class StatusScreenTest {
         .toPixelMap()[1, 1]
 
     private fun showScreen(repository: HealthRepository) {
-        val viewModel = StatusViewModel(repository, Dispatchers.Unconfined)
+        val viewModel = StatusViewModel(repository, FakeDriverRepository("D001"), Dispatchers.Unconfined)
         composeRule.setContent { DriverTheme { StatusScreen(viewModel) } }
     }
 }

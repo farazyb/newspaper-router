@@ -7,8 +7,8 @@ sealed interface StatusUiState {
     /** Health is being fetched. */
     data object Loading : StatusUiState
 
-    /** Health arrived from the backend. */
-    data class Loaded(val health: Health) : StatusUiState
+    /** Health arrived from the backend, with the [driverCode] this phone joined as, when known. */
+    data class Loaded(val health: Health, val driverCode: String?) : StatusUiState
 
     /** The backend can't be reached. */
     data object Unreachable : StatusUiState
