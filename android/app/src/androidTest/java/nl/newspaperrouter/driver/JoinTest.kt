@@ -64,17 +64,20 @@ class JoinTest {
     @Test
     fun joinShowsTheDriverCodeAndARevokedPhoneJoinsAgainWithANewLink() {
         val driver = postForInviteLink("/api/admin/drivers", """{"name":"Device test"}""")
+        try {
+            join(driver)
+            composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
+            composeRule.waitUntil(WAIT_MILLIS) { serverRowReadsRunning() }
 
-        join(driver)
-        composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
-        composeRule.waitUntil(WAIT_MILLIS) { serverRowReadsRunning() }
+            revokeDevices(driver.code)
+            composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED).moveToState(Lifecycle.State.RESUMED)
+            composeRule.waitUntil(WAIT_MILLIS) { isShown(NO_ACCESS) }
 
-        revokeDevices(driver.code)
-        composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED).moveToState(Lifecycle.State.RESUMED)
-        composeRule.waitUntil(WAIT_MILLIS) { isShown(NO_ACCESS) }
-
-        join(postForInviteLink("/api/admin/drivers/${driver.code}/invite-link", ""))
-        composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
+            join(postForInviteLink("/api/admin/drivers/${driver.code}/invite-link", ""))
+            composeRule.onNodeWithText("Joined as ${driver.code}").assertIsDisplayed()
+        } finally {
+            adminCall(buildRequest("/api/admin/drivers/${driver.code}").delete()) {}
+        }
     }
 
     private fun join(driver: DriverInviteLink) {

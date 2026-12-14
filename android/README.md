@@ -91,7 +91,7 @@ Phone not listed right?
 
 ## Device test
 
-Needs steps 1 to 3 of every session. The test logs in as admin and creates a driver named "Device test", so it needs your admin password. Runs on every connected device, then uninstalls the app (step 4 brings it back):
+Needs steps 1 to 3 of every session. The test logs in as admin and creates a driver named "Device test" (deleted again at the end), so it needs your admin password. Runs on every connected device, then uninstalls the app (step 4 brings it back):
 
 ```powershell
 $env:DEVICE_TEST_ADMIN_PASSWORD = Read-Host -MaskInput 'Admin password'
