@@ -5,20 +5,23 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 
 /**
- * Picks the app's screen from the device session in [deviceSessionRepository]: join without one, home with one,
- * no access once it is dropped.
+ * Picks the app's screen: update once [appTooOld] is true, else from the device session in
+ * [deviceSessionRepository]: join without one, home with one, no access once it is dropped.
  */
 class AppViewModel(appTooOld: Flow<Boolean>, deviceSessionRepository: DeviceSessionRepository) : ViewModel() {
     /** Current screen of the app. */
     val appState: StateFlow<AppState> =
-        deviceSessionRepository.deviceSession
-            .runningFold(AppState.STARTING, ::advanceAppState)
+        combine(
+            appTooOld,
+            deviceSessionRepository.deviceSession.runningFold(AppState.STARTING, ::advanceAppState),
+        ) { tooOld, sessionState -> if (tooOld) AppState.TOO_OLD else sessionState }
             .stateIn(viewModelScope, SharingStarted.Eagerly, AppState.STARTING)
 }
 

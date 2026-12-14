@@ -22,4 +22,6 @@
     <string name="join_no_connection">No connection to the server. Try again.</string>
     <string name="join_failed">Could not join. Try again.</string>
     <string name="join_no_access">This phone has no access anymore. Ask your admin for a new link.</string>
+    <string name="update_title">Update needed</string>
+    <string name="update_text">This app is too old. Ask your admin for the new app.</string>
 </resources>

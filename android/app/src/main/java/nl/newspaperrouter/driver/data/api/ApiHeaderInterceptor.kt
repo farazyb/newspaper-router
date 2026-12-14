@@ -30,7 +30,9 @@ class ApiHeaderInterceptor(
     private val deviceSessionRepository: DeviceSessionRepository,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request().newBuilder().header("User-Agent", userAgent)
+        val request = chain.request().newBuilder()
+            .header("X-App-Version", appVersion.toString())
+            .header("User-Agent", userAgent)
         runBlocking { deviceSessionRepository.deviceSession.first() }?.let {
             request.header("Authorization", formatBearer(it))
         }
