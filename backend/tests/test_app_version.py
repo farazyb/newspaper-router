@@ -59,6 +59,12 @@ def test_the_minimum_app_version_is_zero_when_not_set(monkeypatch: pytest.Monkey
     assert min_app_version_from_env() == 0
 
 
+def test_the_minimum_app_version_is_zero_when_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MIN_APP_VERSION", "")
+
+    assert min_app_version_from_env() == 0
+
+
 def test_a_minimum_app_version_that_is_not_a_whole_number_stops_the_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
