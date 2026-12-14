@@ -132,7 +132,7 @@ New standard only when needed: file + row here + pointer `AGENTS.md`.
 No production code before a failing test asks for it:
 
 1. **Spec** in `specs/plans/<feature>.md`.
-2. **Scenarios and edge cases first.** Spec lists all, incl. [edge-case checklist](#edge-case-checklist); owner approves list before any test.
+2. **Scenarios, edge cases and UI text first.** Spec lists all, incl. [edge-case checklist](#edge-case-checklist), and exact text of every screen state it touches (heading, text, button, error). Owner approves before any test. Issue missing any of it: ask owner in chat, add answers to issue, then test.
 3. **Red.** Tests run and **fail for the right reason**: behaviour missing. Import error, syntax error or broken fixture is not valid red.
 4. **Green.** Minimum code to pass.
 5. **Refactor.** Clean up, all green.
@@ -149,7 +149,7 @@ No production code before a failing test asks for it:
 
 ### Edge-case checklist
 
-Every plan and issue answers each line. Answer = test, or `n/a` + reason (in plan, or issue when no plan).
+Every plan and issue answers each line. Answer = test, or `n/a` + reason (in plan, or issue when no plan). Sub-issue answers in own body for own slice; "see parent" not enough.
 
 - **Twice or at once:** same action repeated; two devices or tabs at same time (double submit, race). One-time action (use invite, submit day) takes effect once.
 - **Failure on the way:** offline, timeout, server `5xx`. Message for a status (e.g. `401`) shows for that status only, not for every error.

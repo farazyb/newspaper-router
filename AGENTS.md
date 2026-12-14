@@ -4,7 +4,7 @@
 
 1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
 2. **SOLID.** One responsibility per unit; depend on small interfaces. Frontend: SOLID with KISS, interface only with at least two implementations. Backend: SOLID from start (ports + adapters, package per feature, port for every external boundary), see `specs/standards/backend.md`.
-3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green).
+3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green). Before first test: issue answers edge-case checklist and gives exact UI text (`specs/code-standard.md` Testing and TDD); gap → ask owner first.
 4. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
 5. **Commit as you go.** Outside a plan, commit each change once checked.
 6. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
