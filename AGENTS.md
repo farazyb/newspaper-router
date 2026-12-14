@@ -4,7 +4,7 @@
 
 1. **Keep it simple.** Simplest thing that meets spec. No speculative abstractions, dependencies or features.
 2. **SOLID.** One responsibility per unit; depend on small interfaces. Frontend: SOLID with KISS, interface only with at least two implementations. Backend: SOLID from start (ports + adapters, package per feature, port for every external boundary), see `specs/standards/backend.md`.
-3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green). Before first test: issue answers edge-case checklist and gives exact UI text (`specs/code-standard.md` Testing and TDD); gap → ask owner first.
+3. **Few, focused tests.** One test per behaviour or edge case, written first, seen failing (red) before code makes it pass (green). Before first test: owner OKs edge-case answers + exact UI text in chat (`specs/code-standard.md` Testing and TDD, step 2).
 4. **Commands.** `npm run check` before handing work over. Python always `uv run`, never `python3`. Never `--no-verify`.
 5. **Commit as you go.** Outside a plan, commit each change once checked.
 6. **Never game a check.** Never lower a threshold, turn off a rule or exclude a file to get green. Rule looks wrong: stop, ask owner.
@@ -52,9 +52,9 @@ Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, 
 `specs/plans/` = where features get discussed and planned.
 
 1. **Discuss.** Owner + agent talk feature through in chat. Informal, any order, may be Persian.
-2. **Distill.** Agent extracts decisions, scope, scenarios, edge cases, open questions from discussion. Writes structured plan to `specs/plans/<feature>.md` (English, caveman-compress style). Drops chit-chat, keeps every fact.
+2. **Distill.** Agent extracts decisions, scope, scenarios, edge cases, UI text, open questions from discussion. Writes structured plan to `specs/plans/<feature>.md` (English, caveman-compress style). Drops chit-chat, keeps every fact.
 3. **Grill.** Owner runs `/grill-with-docs` on plan (user-invoked only). Answers go back into plan file; terms land in `GLOSSARY.md`, decisions in `docs/adr/`.
-4. **Approve.** Owner approves plan, incl. scenario + edge-case list. Then TDD starts (`specs/code-standard.md`).
+4. **Approve.** Owner approves plan, incl. scenarios, edge-case answers, UI text. Then TDD starts (`specs/code-standard.md`).
 
 Plan file = source of truth, not chat. Update it whenever discussion changes a decision.
 
