@@ -10,3 +10,10 @@ def get_clock(request: Request) -> Clock:
 
 
 ClockDependency = Annotated[Clock, Depends(get_clock)]
+
+
+def get_min_app_version(request: Request) -> int:
+    return request.app.state.min_app_version
+
+
+MinAppVersionDependency = Annotated[int, Depends(get_min_app_version)]

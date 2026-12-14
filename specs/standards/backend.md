@@ -33,8 +33,9 @@ backend/src/backend/
   clock.py                   Clock port + utc_now
   database.py                SQLite connection + migrations (shared infrastructure)
   hashing.py                 hash_secret (shared by features)
-  http.py                    FastAPI dependencies shared by features (clock)
+  http.py                    FastAPI dependencies shared by features (clock, minimum app version)
   api_error.py               ApiError + global error handlers: one error shape (tech.md Backend)
+  app_version.py             minimum driver app version: env reader + app-wide check, `426 app_too_old` (tech.md)
   <feature>/                 bounded context, e.g. access/, drivers/
     domain/                  models, value objects, constants, pure rules. One concept per file.
       driver.py              e.g. Driver

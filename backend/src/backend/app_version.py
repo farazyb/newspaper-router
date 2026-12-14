@@ -1,9 +1,10 @@
 import os
 from typing import Annotated
 
-from fastapi import Header, Request
+from fastapi import Header
 
 from backend.api_error import ApiError, ApiErrorBody
+from backend.http import MinAppVersionDependency
 
 APP_TOO_OLD_RESPONSE: dict[int | str, dict[str, object]] = {
     426: {
@@ -14,16 +15,15 @@ APP_TOO_OLD_RESPONSE: dict[int | str, dict[str, object]] = {
 
 
 def check_app_version(
-    request: Request,
+    min_app_version: MinAppVersionDependency,
     x_app_version: Annotated[
         str | None, Header(description="`versionCode` of the driver app; the browser sends none.")
     ] = None,
 ) -> None:
     """Refuse a call from a driver app below the minimum version; calls without a version pass."""
-    minimum: int = request.app.state.min_app_version
-    if minimum == 0 or x_app_version is None:
+    if min_app_version == 0 or x_app_version is None:
         return
-    if not x_app_version.isdecimal() or int(x_app_version) < minimum:
+    if not x_app_version.isdecimal() or int(x_app_version) < min_app_version:
         raise ApiError(
             426, "app_too_old", "This app version is below the minimum the server accepts."
         )
