@@ -1,3 +1,37 @@
+import os
+from typing import Annotated
+
+from fastapi import Header, Request
+
+from backend.api_error import ApiError, ApiErrorBody
+
+APP_TOO_OLD_RESPONSE: dict[int | str, dict[str, object]] = {
+    426: {
+        "description": "The driver app is older than `MIN_APP_VERSION`: install the new app.",
+        "model": ApiErrorBody,
+    }
+}
+
+
+def check_app_version(
+    request: Request,
+    x_app_version: Annotated[
+        str | None, Header(description="`versionCode` of the driver app; the browser sends none.")
+    ] = None,
+) -> None:
+    """Refuse a call from a driver app below the minimum version; calls without a version pass."""
+    minimum: int = request.app.state.min_app_version
+    if minimum == 0 or x_app_version is None:
+        return
+    if not x_app_version.isdecimal() or int(x_app_version) < minimum:
+        raise ApiError(
+            426, "app_too_old", "This app version is below the minimum the server accepts."
+        )
+
+
 def min_app_version_from_env() -> int:
     """Return `MIN_APP_VERSION` as a whole number; `0`, the default, turns the check off."""
-    raise NotImplementedError
+    value = os.environ.get("MIN_APP_VERSION", "0")
+    if not value.isdecimal():
+        raise ValueError(f"MIN_APP_VERSION must be a whole number, got {value!r}")
+    return int(value)

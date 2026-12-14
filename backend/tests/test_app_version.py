@@ -33,7 +33,7 @@ def test_a_call_without_an_app_version_is_not_checked(database_path: Path) -> No
 
 
 def test_no_app_version_is_checked_when_the_minimum_is_zero(database_path: Path) -> None:
-    assert health_answer(database_path, 0, {"X-App-Version": "1"}) == 200
+    assert health_answer(database_path, 0, {"X-App-Version": "abc"}) == 200
 
 
 @pytest.mark.parametrize("app_version", ["", "abc", "4.5"])
