@@ -23,7 +23,8 @@ def check_app_version(
     """Refuse a call from a driver app below the minimum version; calls without a version pass."""
     if min_app_version == 0 or x_app_version is None:
         return
-    if not x_app_version.isdecimal() or int(x_app_version) < min_app_version:
+    app_version = whole_number(x_app_version)
+    if app_version is None or app_version < min_app_version:
         raise ApiError(
             426, "app_too_old", "This app version is below the minimum the server accepts."
         )
@@ -32,6 +33,12 @@ def check_app_version(
 def min_app_version_from_env() -> int:
     """Return `MIN_APP_VERSION` as a whole number; unset, empty or `0` turns the check off."""
     value = os.environ.get("MIN_APP_VERSION") or "0"
-    if not value.isdecimal():
+    min_app_version = whole_number(value)
+    if min_app_version is None:
         raise ValueError(f"MIN_APP_VERSION must be a whole number, got {value!r}")
-    return int(value)
+    return min_app_version
+
+
+def whole_number(text: str) -> int | None:
+    """Return `text` as a whole number, or `None` when it is not one (signs and dots included)."""
+    return int(text) if text.isdecimal() else None
