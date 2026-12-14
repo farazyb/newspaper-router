@@ -126,6 +126,7 @@ ADR 0002, 0003. Terms in `GLOSSARY.md`. Pod URL is public; only drivers the owne
 - All routes get caller from one dependency `current_user()` (driver or admin). Driver queries scoped to own driver; admin reads every driver's data. No valid session → `401`.
 - `/api/health` public (deploy checks).
 - CSRF (browser): same origin + `SameSite=Strict`. Driver app: no CSRF guard; a browser never sends the bearer header on its own.
+- **Minimum app version:** every app call sends `X-App-Version: <versionCode>`. Env `MIN_APP_VERSION` (whole number; unset, empty or `0` = off; anything else not a whole number → server refuses to start). Header present and below minimum, or not a whole number → `426 app_too_old` before any route runs, `/api/health` included. No header (browser) → never checked. App on `app_too_old`: full screen "Update needed" / "This app is too old. Ask your admin for the new app.", no button, no more calls, device session kept. Other `426` = normal failure. Local debug build has `versionCode` 1 (CI builds: run number): server with minimum above 1 shows it the update screen.
 
 ## Observability
 

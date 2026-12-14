@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.newspaperrouter.driver.data.session.DeviceSession
 import nl.newspaperrouter.driver.data.session.FakeDeviceSessionRepository
+import nl.newspaperrouter.driver.data.version.AppVersionRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -30,7 +31,7 @@ class AppViewModelTest {
 
     @Test
     fun `shows the join screen before the phone joined`() = runTest(dispatcher) {
-        val viewModel = AppViewModel(FakeDeviceSessionRepository())
+        val viewModel = AppViewModel(AppVersionRepository(), FakeDeviceSessionRepository())
 
         advanceUntilIdle()
 
@@ -39,7 +40,7 @@ class AppViewModelTest {
 
     @Test
     fun `opens home at start when a device session is stored`() = runTest(dispatcher) {
-        val viewModel = AppViewModel(FakeDeviceSessionRepository(DeviceSession("session-1")))
+        val viewModel = AppViewModel(AppVersionRepository(), FakeDeviceSessionRepository(DeviceSession("session-1")))
 
         advanceUntilIdle()
 
@@ -49,7 +50,7 @@ class AppViewModelTest {
     @Test
     fun `opens home once the phone joined`() = runTest(dispatcher) {
         val deviceSessionRepository = FakeDeviceSessionRepository()
-        val viewModel = AppViewModel(deviceSessionRepository)
+        val viewModel = AppViewModel(AppVersionRepository(), deviceSessionRepository)
         advanceUntilIdle()
 
         deviceSessionRepository.save(DeviceSession("session-1"))
@@ -61,12 +62,24 @@ class AppViewModelTest {
     @Test
     fun `shows the join screen with no access once the device session is dropped`() = runTest(dispatcher) {
         val deviceSessionRepository = FakeDeviceSessionRepository(DeviceSession("session-1"))
-        val viewModel = AppViewModel(deviceSessionRepository)
+        val viewModel = AppViewModel(AppVersionRepository(), deviceSessionRepository)
         advanceUntilIdle()
 
         deviceSessionRepository.clear()
         advanceUntilIdle()
 
         assertEquals(AppState.NO_ACCESS, viewModel.appState.value)
+    }
+
+    @Test
+    fun `shows the update screen once the server says the app is too old`() = runTest(dispatcher) {
+        val appVersionRepository = AppVersionRepository()
+        val viewModel = AppViewModel(appVersionRepository, FakeDeviceSessionRepository(DeviceSession("session-1")))
+        advanceUntilIdle()
+
+        appVersionRepository.markTooOld()
+        advanceUntilIdle()
+
+        assertEquals(AppState.TOO_OLD, viewModel.appState.value)
     }
 }

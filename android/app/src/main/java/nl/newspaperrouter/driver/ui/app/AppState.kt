@@ -13,4 +13,7 @@ enum class AppState {
 
     /** The server no longer accepted the device session, so it was dropped: the phone must join again. */
     NO_ACCESS,
+
+    /** The server said this app version is too old: the driver must install the new app. */
+    TOO_OLD,
 }

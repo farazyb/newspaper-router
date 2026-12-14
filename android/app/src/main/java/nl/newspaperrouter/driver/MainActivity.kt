@@ -11,10 +11,12 @@ import nl.newspaperrouter.driver.ui.app.AppState
 import nl.newspaperrouter.driver.ui.join.JoinScreen
 import nl.newspaperrouter.driver.ui.status.StatusScreen
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
+import nl.newspaperrouter.driver.ui.update.UpdateScreen
 
 /**
  * Only activity of the driver app; shows the Join screen until this phone joined, then the Server status screen,
- * and the Join screen again once the server no longer accepts this phone.
+ * the Join screen again once the server no longer accepts this phone, and the Update screen once the server says
+ * this app is too old.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,6 +35,8 @@ class MainActivity : ComponentActivity() {
                     )
 
                     AppState.HOME -> StatusScreen(viewModel { container.createStatusViewModel() })
+
+                    AppState.TOO_OLD -> UpdateScreen()
                 }
             }
         }

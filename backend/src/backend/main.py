@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 from agent.health import check_health
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
@@ -19,6 +19,11 @@ from backend.access.adapters.sqlite_device_repository import SqliteDeviceReposit
 from backend.access.adapters.sqlite_invite_repository import SqliteInviteRepository
 from backend.access.domain.wrong_passwords import WrongPasswords
 from backend.api_error import ERROR_RESPONSES, ApiError, add_error_handlers
+from backend.app_version import (
+    APP_TOO_OLD_RESPONSE,
+    check_app_version,
+    min_app_version_from_env,
+)
 from backend.clock import Clock, utc_now
 from backend.database import database_path_from_env, migrate
 from backend.drivers.adapters.http import router as drivers_router
@@ -48,6 +53,7 @@ def create_app(
     agent_timeout_seconds: float = 2,
     frontend_dist: Path | None = None,
     clock: Clock = utc_now,
+    min_app_version: int = 0,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
 
@@ -56,7 +62,12 @@ def create_app(
         migrate(database_path)
         yield
 
-    app = FastAPI(lifespan=migrate_on_start, responses=ERROR_RESPONSES)
+    app = FastAPI(
+        lifespan=migrate_on_start,
+        responses={**ERROR_RESPONSES, **APP_TOO_OLD_RESPONSE},
+        dependencies=[Depends(check_app_version)],
+    )
+    app.state.min_app_version = min_app_version
     app.state.admin_repository = SqliteAdminRepository(database_path)
     app.state.driver_repository = SqliteDriverRepository(database_path)
     app.state.invite_repository = SqliteInviteRepository(database_path)
@@ -97,4 +108,8 @@ def frontend_dist_from_env() -> Path | None:
     return Path(frontend_dist) if frontend_dist else None
 
 
-app = create_app(database_path=database_path_from_env(), frontend_dist=frontend_dist_from_env())
+app = create_app(
+    database_path=database_path_from_env(),
+    frontend_dist=frontend_dist_from_env(),
+    min_app_version=min_app_version_from_env(),
+)
