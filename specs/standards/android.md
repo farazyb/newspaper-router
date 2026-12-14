@@ -47,6 +47,6 @@ Paraphrased from official docs (checked 2026-12-09):
   - Fakes over mocks: repository interface + fake for ViewModel tests.
   - Tests that write DataStore files run under Robolectric: on plain JVM, DataStore cannot replace its file on Windows.
   - No `Thread.sleep`; Compose test waits (`waitUntil`) only.
-- **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline. detekt `CyclomaticComplexMethod` threshold 10. Comment rules as `code-standard.md`; KDoc `/** */` usage docs allowed.
+- **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline. Lint `NewerVersionAvailable` off (owner, 2026-12-14): new upstream release must not fail CI; versions bumped on purpose. detekt `CyclomaticComplexMethod` threshold 10. Comment rules as `code-standard.md`; KDoc `/** */` usage docs allowed.
 
 Add owner rules only where official rules don't cover it.

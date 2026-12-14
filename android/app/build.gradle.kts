@@ -64,6 +64,7 @@ android {
 
     lint {
         warningsAsErrors = true
+        disable += "NewerVersionAvailable"
     }
 }
 
