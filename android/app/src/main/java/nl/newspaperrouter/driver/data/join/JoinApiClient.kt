@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import nl.newspaperrouter.driver.data.api.lenientJson
+import nl.newspaperrouter.driver.data.api.parseErrorCode
 import nl.newspaperrouter.driver.data.session.DeviceSession
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -17,9 +18,6 @@ private data class JoinCode(val code: InviteCode)
 
 @Serializable
 private data class AppDeviceSession(@SerialName("device_session") val deviceSession: DeviceSession)
-
-@Serializable
-private data class ErrorAnswer(val code: String)
 
 /** The server refused to join; [code] is the error code of its answer, or `null` when the answer had none. */
 class JoinRefusedException(val code: String?) : Exception("Join refused with code $code")
@@ -42,11 +40,5 @@ class JoinApiClient(private val httpClient: OkHttpClient, private val baseUrl: S
                 throw IOException("Join reply is not a device session", e)
             }
         }
-    }
-
-    private fun parseErrorCode(text: String): String? = try {
-        lenientJson.decodeFromString<ErrorAnswer>(text).code
-    } catch (_: SerializationException) {
-        null
     }
 }

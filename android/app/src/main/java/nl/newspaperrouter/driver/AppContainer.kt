@@ -18,6 +18,7 @@ import nl.newspaperrouter.driver.data.join.NetworkJoinRepository
 import nl.newspaperrouter.driver.data.session.DEVICE_SESSION_FILE
 import nl.newspaperrouter.driver.data.session.DataStoreDeviceSessionRepository
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
+import nl.newspaperrouter.driver.data.version.AppVersionRepository
 import nl.newspaperrouter.driver.ui.app.AppViewModel
 import nl.newspaperrouter.driver.ui.join.JoinViewModel
 import nl.newspaperrouter.driver.ui.status.StatusViewModel
@@ -32,11 +33,11 @@ class AppContainer(context: Context) {
 
     private val userAgent = buildUserAgent(BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, Build.MODEL)
 
-    private val appTooOldInterceptor = AppTooOldInterceptor()
+    private val appVersionRepository = AppVersionRepository()
 
     private val httpClient = OkHttpClient.Builder()
         .addInterceptor(ApiHeaderInterceptor(BuildConfig.VERSION_CODE, userAgent, deviceSessionRepository))
-        .addInterceptor(appTooOldInterceptor)
+        .addInterceptor(AppTooOldInterceptor(appVersionRepository))
         .authenticator(DeviceSessionAuthenticator(deviceSessionRepository))
         .build()
 
@@ -48,7 +49,7 @@ class AppContainer(context: Context) {
         NetworkJoinRepository(JoinApiClient(httpClient, BuildConfig.API_BASE_URL), deviceSessionRepository)
 
     /** Creates the view model that picks the app's screen. */
-    fun createAppViewModel(): AppViewModel = AppViewModel(appTooOldInterceptor.appTooOld, deviceSessionRepository)
+    fun createAppViewModel(): AppViewModel = AppViewModel(appVersionRepository, deviceSessionRepository)
 
     /** Creates the view model of the Join screen. */
     fun createJoinViewModel(): JoinViewModel = JoinViewModel(joinRepository, Dispatchers.IO)

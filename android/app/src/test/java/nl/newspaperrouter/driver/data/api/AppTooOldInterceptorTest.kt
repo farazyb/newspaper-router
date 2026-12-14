@@ -2,6 +2,7 @@ package nl.newspaperrouter.driver.data.api
 
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import nl.newspaperrouter.driver.data.version.AppVersionRepository
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.After
@@ -25,25 +26,25 @@ class AppTooOldInterceptorTest {
 
     @Test
     fun `marks the app too old when the server answers 426 app_too_old`() {
-        val interceptor = AppTooOldInterceptor()
+        val appVersionRepository = AppVersionRepository()
 
-        callWithAnswer(interceptor, """{"status":426,"code":"app_too_old","detail":"Too old."}""")
+        callWithAnswer(appVersionRepository, """{"status":426,"code":"app_too_old","detail":"Too old."}""")
 
-        assertTrue(interceptor.appTooOld.value)
+        assertTrue(appVersionRepository.appTooOld.value)
     }
 
     @Test
     fun `keeps the app usable on a 426 with another code`() {
-        val interceptor = AppTooOldInterceptor()
+        val appVersionRepository = AppVersionRepository()
 
-        callWithAnswer(interceptor, """{"status":426,"code":"upgrade_required","detail":"Upgrade."}""")
+        callWithAnswer(appVersionRepository, """{"status":426,"code":"upgrade_required","detail":"Upgrade."}""")
 
-        assertFalse(interceptor.appTooOld.value)
+        assertFalse(appVersionRepository.appTooOld.value)
     }
 
-    private fun callWithAnswer(interceptor: AppTooOldInterceptor, body: String) {
+    private fun callWithAnswer(appVersionRepository: AppVersionRepository, body: String) {
         server.enqueue(MockResponse.Builder().code(UPGRADE_REQUIRED).body(body).build())
-        val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
+        val client = OkHttpClient.Builder().addInterceptor(AppTooOldInterceptor(appVersionRepository)).build()
         client.newCall(Request.Builder().url(server.url("/api/me")).build()).execute().close()
     }
 }

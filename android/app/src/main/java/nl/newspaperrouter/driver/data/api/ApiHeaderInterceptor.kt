@@ -20,18 +20,18 @@ fun buildUserAgent(versionName: String, androidRelease: String, model: String): 
 fun formatBearer(deviceSession: DeviceSession): String = "Bearer ${deviceSession.value}"
 
 /**
- * Adds [appVersion] (the app's version code) and [userAgent] to every call and, once this phone joined, its device
+ * Adds [appVersionCode] and [userAgent] to every call and, once this phone joined, its device
  * session as a bearer token.
  * Reads the stored device session on the calling thread, so calls must run off the main thread.
  */
 class ApiHeaderInterceptor(
-    private val appVersion: Int,
+    private val appVersionCode: Int,
     private val userAgent: String,
     private val deviceSessionRepository: DeviceSessionRepository,
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request().newBuilder()
-            .header("X-App-Version", appVersion.toString())
+            .header("X-App-Version", appVersionCode.toString())
             .header("User-Agent", userAgent)
         runBlocking { deviceSessionRepository.deviceSession.first() }?.let {
             request.header("Authorization", formatBearer(it))
