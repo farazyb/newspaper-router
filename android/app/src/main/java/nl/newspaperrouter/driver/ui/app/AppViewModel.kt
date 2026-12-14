@@ -2,6 +2,7 @@ package nl.newspaperrouter.driver.ui.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.runningFold
@@ -13,7 +14,7 @@ import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
  * Picks the app's screen from the device session in [deviceSessionRepository]: join without one, home with one,
  * no access once it is dropped.
  */
-class AppViewModel(deviceSessionRepository: DeviceSessionRepository) : ViewModel() {
+class AppViewModel(appTooOld: Flow<Boolean>, deviceSessionRepository: DeviceSessionRepository) : ViewModel() {
     /** Current screen of the app. */
     val appState: StateFlow<AppState> =
         deviceSessionRepository.deviceSession

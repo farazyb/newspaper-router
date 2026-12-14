@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.Dispatchers
 import nl.newspaperrouter.driver.data.api.ApiHeaderInterceptor
+import nl.newspaperrouter.driver.data.api.AppTooOldInterceptor
 import nl.newspaperrouter.driver.data.api.DeviceSessionAuthenticator
 import nl.newspaperrouter.driver.data.api.buildUserAgent
 import nl.newspaperrouter.driver.data.driver.DriverApiClient
@@ -31,8 +32,11 @@ class AppContainer(context: Context) {
 
     private val userAgent = buildUserAgent(BuildConfig.VERSION_NAME, Build.VERSION.RELEASE, Build.MODEL)
 
+    private val appTooOldInterceptor = AppTooOldInterceptor()
+
     private val httpClient = OkHttpClient.Builder()
-        .addInterceptor(ApiHeaderInterceptor(userAgent, deviceSessionRepository))
+        .addInterceptor(ApiHeaderInterceptor(BuildConfig.VERSION_CODE, userAgent, deviceSessionRepository))
+        .addInterceptor(appTooOldInterceptor)
         .authenticator(DeviceSessionAuthenticator(deviceSessionRepository))
         .build()
 
@@ -44,7 +48,7 @@ class AppContainer(context: Context) {
         NetworkJoinRepository(JoinApiClient(httpClient, BuildConfig.API_BASE_URL), deviceSessionRepository)
 
     /** Creates the view model that picks the app's screen. */
-    fun createAppViewModel(): AppViewModel = AppViewModel(deviceSessionRepository)
+    fun createAppViewModel(): AppViewModel = AppViewModel(appTooOldInterceptor.appTooOld, deviceSessionRepository)
 
     /** Creates the view model of the Join screen. */
     fun createJoinViewModel(): JoinViewModel = JoinViewModel(joinRepository, Dispatchers.IO)

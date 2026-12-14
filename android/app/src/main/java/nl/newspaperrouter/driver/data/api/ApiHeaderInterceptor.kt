@@ -20,10 +20,12 @@ fun buildUserAgent(versionName: String, androidRelease: String, model: String): 
 fun formatBearer(deviceSession: DeviceSession): String = "Bearer ${deviceSession.value}"
 
 /**
- * Adds [userAgent] to every call and, once this phone joined, its device session as a bearer token.
+ * Adds [appVersion] (the app's version code) and [userAgent] to every call and, once this phone joined, its device
+ * session as a bearer token.
  * Reads the stored device session on the calling thread, so calls must run off the main thread.
  */
 class ApiHeaderInterceptor(
+    private val appVersion: Int,
     private val userAgent: String,
     private val deviceSessionRepository: DeviceSessionRepository,
 ) : Interceptor {
