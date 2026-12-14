@@ -48,6 +48,7 @@ def create_app(
     agent_timeout_seconds: float = 2,
     frontend_dist: Path | None = None,
     clock: Clock = utc_now,
+    min_app_version: int = 0,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
 
