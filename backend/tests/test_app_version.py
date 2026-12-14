@@ -6,7 +6,7 @@ from backend.main import create_app
 from fastapi.testclient import TestClient
 
 
-def health_answer(database_path: Path, min_app_version: int, headers: dict[str, str]) -> int:
+def health_status(database_path: Path, min_app_version: int, headers: dict[str, str]) -> int:
     client = TestClient(create_app(database_path=database_path, min_app_version=min_app_version))
     return client.get("/api/health", headers=headers).status_code
 
@@ -25,22 +25,22 @@ def test_an_app_below_the_minimum_version_is_told_it_is_too_old(database_path: P
 
 
 def test_an_app_at_the_minimum_version_is_served(database_path: Path) -> None:
-    assert health_answer(database_path, 5, {"X-App-Version": "5"}) == 200
+    assert health_status(database_path, 5, {"X-App-Version": "5"}) == 200
 
 
 def test_a_call_without_an_app_version_is_not_checked(database_path: Path) -> None:
-    assert health_answer(database_path, 5, {}) == 200
+    assert health_status(database_path, 5, {}) == 200
 
 
 def test_no_app_version_is_checked_when_the_minimum_is_zero(database_path: Path) -> None:
-    assert health_answer(database_path, 0, {"X-App-Version": "abc"}) == 200
+    assert health_status(database_path, 0, {"X-App-Version": "abc"}) == 200
 
 
 @pytest.mark.parametrize("app_version", ["", "abc", "4.5"])
 def test_an_app_version_that_is_not_a_whole_number_is_too_old(
     database_path: Path, app_version: str
 ) -> None:
-    assert health_answer(database_path, 5, {"X-App-Version": app_version}) == 426
+    assert health_status(database_path, 5, {"X-App-Version": app_version}) == 426
 
 
 def test_the_api_description_names_the_app_version_header_and_the_too_old_answer(
@@ -48,7 +48,8 @@ def test_the_api_description_names_the_app_version_header_and_the_too_old_answer
 ) -> None:
     operation = create_app(database_path=database_path).openapi()["paths"]["/api/health"]["get"]
 
-    assert {"name": "x-app-version", "in": "header"}.items() <= operation["parameters"][0].items()
+    parameters = [(parameter["name"], parameter["in"]) for parameter in operation["parameters"]]
+    assert ("x-app-version", "header") in parameters
     assert "426" in operation["responses"]
 
 
