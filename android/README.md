@@ -82,7 +82,7 @@ Phone not listed right?
    node android/gradlew.mjs installDebug
    ```
 
-5. Open **Newspaper Router** on the device. Server **Not reachable**? Redo step 3, tap **Retry**.
+5. Open **Newspaper Router** on the device. First time: on `/admin` create a driver (or **New link**), **Copy** the invite link, paste it in the app and tap **Join**. Home shows **Joined as** the driver code. Server **Not reachable**? Redo step 3, tap **Retry**.
 6. Done:
 
    ```powershell
@@ -91,7 +91,11 @@ Phone not listed right?
 
 ## Device test
 
-Needs steps 1 to 3 of every session. Runs on every connected device, then uninstalls the app (step 4 brings it back):
+Needs steps 1 to 3 of every session. The test logs in as admin and creates a driver named "Device test" (deleted again at the end), so it needs your admin password. Runs on every connected device, then uninstalls the app (step 4 brings it back):
+
+```powershell
+$env:DEVICE_TEST_ADMIN_PASSWORD = Read-Host -MaskInput 'Admin password'
+```
 
 ```powershell
 npx nx run android:device-test

@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +26,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
+import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.Sizes
 import nl.newspaperrouter.driver.ui.theme.Spacing
@@ -57,6 +55,9 @@ private fun StatusContent(uiState: StatusUiState, onRetry: () -> Unit) {
             StatusUiState.Loading -> Text(stringResource(R.string.status_checking), color = colors.mute)
 
             is StatusUiState.Loaded -> {
+                uiState.driverCode?.let {
+                    Text(stringResource(R.string.status_joined_as, it.value), color = colors.mute)
+                }
                 val agent =
                     if (uiState.health.agent == "ok") {
                         RowState(R.string.status_running, colors.ok)
@@ -72,7 +73,7 @@ private fun StatusContent(uiState: StatusUiState, onRetry: () -> Unit) {
                     agent = RowState(R.string.status_unknown, colors.hair),
                 )
                 Spacer(Modifier.weight(1f))
-                RetryButton(onRetry)
+                PrimaryButton(stringResource(R.string.status_retry), onRetry)
             }
         }
     }
@@ -112,18 +113,5 @@ private fun StatusRow(@StringRes label: Int, state: RowState) {
             Box(Modifier.size(Sizes.statusDot).background(state.dot, Radius.pill))
             Text(stringResource(state.words))
         }
-    }
-}
-
-@Composable
-private fun RetryButton(onClick: () -> Unit) {
-    val colors = DriverTheme.colors
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(Sizes.button),
-        shape = Radius.pill,
-        colors = ButtonDefaults.buttonColors(containerColor = colors.ink, contentColor = colors.card),
-    ) {
-        Text(stringResource(R.string.status_retry), style = DriverTheme.typography.bodyStrong)
     }
 }

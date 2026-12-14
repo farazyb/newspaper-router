@@ -47,6 +47,21 @@ def invite_code(invite_link: str) -> str:
     return invite_link.split("#")[1]
 
 
+def device_ids(admin: TestClient) -> list[int]:
+    return [device["id"] for device in admin.get("/api/admin/drivers").json()[0]["devices"]]
+
+
+def create_invite_code(admin: TestClient, name: str) -> str:
+    """Create a driver as the logged-in `admin` and return the code of its invite link."""
+    response = admin.post("/api/admin/drivers", json={"name": name})
+    return invite_code(response.json()["invite_link"])
+
+
+def join_from_app(phone: TestClient, invite_code: str) -> str:
+    """Join `phone` through the driver app route and return the device session the app keeps."""
+    return phone.post("/api/app/join", json={"code": invite_code}).json()["device_session"]
+
+
 class FakeClock:
     def __init__(self) -> None:
         self.now = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)

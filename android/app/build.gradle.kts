@@ -30,6 +30,8 @@ android {
         versionName = providers.environmentVariable("GITHUB_SHA").map { it.take(7) }.getOrElse("0.1.0")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunnerArguments["adminPassword"] =
+            providers.environmentVariable("DEVICE_TEST_ADMIN_PASSWORD").getOrElse("")
     }
 
     signingConfigs {
@@ -62,6 +64,7 @@ android {
 
     lint {
         warningsAsErrors = true
+        disable += "NewerVersionAvailable"
     }
 }
 
@@ -107,6 +110,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
 

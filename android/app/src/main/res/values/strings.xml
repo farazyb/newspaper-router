@@ -10,4 +10,16 @@
     <string name="status_not_reachable">Not reachable</string>
     <string name="status_unknown">Unknown</string>
     <string name="status_retry">Retry</string>
+    <string name="status_joined_as">Joined as %1$s</string>
+    <string name="join_title">Join this phone</string>
+    <string name="join_invite_link">Paste your invite link</string>
+    <string name="join_button">Join</string>
+    <string name="join_joining">Joining…</string>
+    <string name="join_not_an_invite">This is not an invite link.</string>
+    <string name="join_link_invalid">Link not valid. Ask your admin for a new link.</string>
+    <string name="join_link_used">Link already used. Ask your admin for a new link.</string>
+    <string name="join_link_expired">Link expired. Ask your admin for a new link.</string>
+    <string name="join_no_connection">No connection to the server. Try again.</string>
+    <string name="join_failed">Could not join. Try again.</string>
+    <string name="join_no_access">This phone has no access anymore. Ask your admin for a new link.</string>
 </resources>

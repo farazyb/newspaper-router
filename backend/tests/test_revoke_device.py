@@ -1,5 +1,5 @@
 import pytest
-from conftest import invite_code, open_on_phone
+from conftest import device_ids, invite_code, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -9,10 +9,6 @@ def join_on_new_phone(app: FastAPI, client: TestClient) -> TestClient:
     phone = open_on_phone(app)
     phone.post("/api/join", json={"code": invite_code(invite_link)})
     return phone
-
-
-def device_ids(client: TestClient) -> list[int]:
-    return [device["id"] for device in client.get("/api/admin/drivers").json()[0]["devices"]]
 
 
 @pytest.fixture

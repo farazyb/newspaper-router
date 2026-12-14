@@ -1,7 +1,10 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Header, Request, Response
+from fastapi.requests import HTTPConnection
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security.utils import get_authorization_scheme_param
 from pydantic import BaseModel
 
 from backend.access.domain.admin_session import SESSION_LIFETIME
@@ -42,6 +45,12 @@ class JoinCode(BaseModel):
     code: str
 
 
+class AppDeviceSession(BaseModel):
+    """Device session the driver app keeps and sends as `Authorization: Bearer` on every call."""
+
+    device_session: str
+
+
 def get_admin_repository(request: Request) -> AdminRepository:
     return request.app.state.admin_repository
 
@@ -76,6 +85,26 @@ InviteRepositoryDependency = Annotated[InviteRepository, Depends(get_invite_repo
 DeviceRepositoryDependency = Annotated[DeviceRepository, Depends(get_device_repository)]
 AdminSessionId = Annotated[str, Depends(get_admin_session_id)]
 
+
+class DeviceSessionBearer(HTTPBearer):
+    """`Authorization: Bearer <device session>` of the driver app; an empty token still counts."""
+
+    async def __call__(self, request: HTTPConnection) -> HTTPAuthorizationCredentials | None:
+        scheme, credentials = get_authorization_scheme_param(request.headers.get("Authorization"))
+        if scheme.lower() != "bearer":
+            return None
+        return HTTPAuthorizationCredentials(scheme=scheme, credentials=credentials)
+
+
+BearerDependency = Annotated[
+    HTTPAuthorizationCredentials | None,
+    Depends(
+        DeviceSessionBearer(
+            description="Device session of the driver app, from `POST /api/app/join`.",
+        )
+    ),
+]
+
 SESSION_COOKIES = {
     "admin": (ADMIN_COOKIE, SESSION_LIFETIME),
     "driver": (DEVICE_COOKIE, DEVICE_SESSION_LIFETIME),
@@ -103,20 +132,27 @@ def current_user(
     admin_repository: AdminRepositoryDependency,
     device_repository: DeviceRepositoryDependency,
     clock: ClockDependency,
+    bearer: BearerDependency,
 ) -> CurrentUser:
-    """Return the caller and renew their session cookie, or answer 401 without a valid session."""
+    """Return the caller, or answer 401 without a valid session.
+
+    A bearer device session wins over cookies, even when it is not valid.
+    A cookie session gets its cookie renewed.
+    """
+    if bearer is None:
+        admin_session_id = request.cookies.get(ADMIN_COOKIE)
+        device_session_id = request.cookies.get(DEVICE_COOKIE)
+    else:
+        admin_session_id, device_session_id = None, bearer.credentials
     try:
         user = find_current_user(
-            request.cookies.get(ADMIN_COOKIE),
-            request.cookies.get(DEVICE_COOKIE),
-            admin_repository,
-            device_repository,
-            clock(),
+            admin_session_id, device_session_id, admin_repository, device_repository, clock()
         )
     except NoSessionError:
         raise make_not_signed_in_error() from None
-    cookie_name, lifetime = SESSION_COOKIES[user.role]
-    set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
+    if bearer is None:
+        cookie_name, lifetime = SESSION_COOKIES[user.role]
+        set_session_cookie(response, cookie_name, request.cookies[cookie_name], lifetime)
     return user
 
 
@@ -145,8 +181,28 @@ def join_as_driver(
     user_agent: Annotated[str, Header()],
 ) -> None:
     """Swap a one-time invite code for a device session cookie on this browser."""
+    session_id = join_or_refuse(join_code.code, user_agent, invite_repository, clock())
+    set_session_cookie(response, DEVICE_COOKIE, session_id, DEVICE_SESSION_LIFETIME)
+
+
+@router.post("/app/join")
+def join_from_app(
+    join_code: JoinCode,
+    invite_repository: InviteRepositoryDependency,
+    clock: ClockDependency,
+    user_agent: Annotated[str, Header()],
+) -> AppDeviceSession:
+    """Swap a one-time invite code for a device session the driver app sends as a bearer token."""
+    session_id = join_or_refuse(join_code.code, user_agent, invite_repository, clock())
+    return AppDeviceSession(device_session=session_id)
+
+
+def join_or_refuse(
+    invite_code: str, user_agent: str, invite_repository: InviteRepository, now: datetime
+) -> str:
+    """Join with the invite code and return the device session id, or raise its ApiError."""
     try:
-        session_id = join(join_code.code, user_agent, invite_repository, clock())
+        return join(invite_code, user_agent, invite_repository, now)
     except InvalidLinkError:
         raise ApiError(
             404, "link_invalid", "Link not valid. Ask your admin for a new link."
@@ -159,7 +215,6 @@ def join_as_driver(
         raise ApiError(
             410, "link_expired", "Link expired. Ask your admin for a new link."
         ) from None
-    set_session_cookie(response, DEVICE_COOKIE, session_id, DEVICE_SESSION_LIFETIME)
 
 
 @router.post("/admin/login", status_code=204)
