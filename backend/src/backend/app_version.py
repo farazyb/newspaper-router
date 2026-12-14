@@ -30,8 +30,8 @@ def check_app_version(
 
 
 def min_app_version_from_env() -> int:
-    """Return `MIN_APP_VERSION` as a whole number; `0`, the default, turns the check off."""
-    value = os.environ.get("MIN_APP_VERSION", "0")
+    """Return `MIN_APP_VERSION` as a whole number; unset, empty or `0` turns the check off."""
+    value = os.environ.get("MIN_APP_VERSION") or "0"
     if not value.isdecimal():
         raise ValueError(f"MIN_APP_VERSION must be a whole number, got {value!r}")
     return int(value)
