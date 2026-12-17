@@ -1,6 +1,6 @@
 # Backend standard
 
-> Applies to `backend/`. Loaded via `backend/AGENTS.md`. Conflict between sections? **Our rules** win. Agreed with owner 2026-12-08: backend built SOLID from start so it grows without mid-project rewrites.
+> Applies to `backend/`. Loaded via `backend/AGENTS.md`. Conflict between sections? **Our rules** win. Backend built SOLID from start so it grows without mid-project rewrites.
 
 ## Best practices
 

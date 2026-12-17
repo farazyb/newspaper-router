@@ -9,7 +9,7 @@ Domain terms. Use these words in code, issues, tests and specs; avoid the listed
 | **Owner** | Person running the app. Acts as admin. | — |
 | **Admin** | Role that manages drivers and may read every driver's data. One admin, password only. Has no delivery days. | superuser, root |
 | **Driver** | Person delivering newspapers. Identified by driver code, not name. Owns delivery days and data. | user (too broad), courier |
-| **Driver code** | Unique, system-made, sequential id of a driver, e.g. `D001`. Shown in admin page; Langfuse `user_id`. | driver id (internal DB key), username |
+| **Driver code** | Unique, system-made, sequential id of a driver, e.g. `D001`. Shown in admin page. | driver id (internal DB key), username |
 | **Driver name** | Label for a driver. May repeat. | — |
 | **Invite link** | One-time link `https://<app>/join#<code>` that lets one device join as a driver. Expires after 7 days unused. | login link, magic link |
 | **New link** | Admin action: kills driver's unused invite link, makes a fresh one. Driver's devices stay active. | reset, re-invite |
