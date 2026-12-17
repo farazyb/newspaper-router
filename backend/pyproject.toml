@@ -21,3 +21,19 @@ build-backend = "uv_build"
 
 [tool.pytest.ini_options]
 addopts = "--cov=backend --cov-fail-under=80"
+
+[tool.importlinter]
+root_packages = ["backend"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Feature layers point inward"
+type = "layers"
+containers = ["backend.access", "backend.drivers"]
+layers = ["adapters", "use_cases", "ports", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "Core never imports web, storage or server packages"
+type = "forbidden"
+source_modules = ["backend.*.domain", "backend.*.ports", "backend.*.use_cases"]
+forbidden_modules = ["fastapi", "starlette", "sqlite3", "alembic", "uvicorn"]

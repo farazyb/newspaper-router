@@ -6,7 +6,7 @@
   "sourceRoot": "backend/src",
   "targets": {
     "lint": {
-      "command": "uv run ruff check . && uv run ruff format --check .",
+      "command": "uv run ruff check . && uv run ruff format --check . && uv run lint-imports",
       "options": {
         "cwd": "backend"
       }

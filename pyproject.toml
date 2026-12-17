@@ -23,6 +23,7 @@ dev = [
  "pyright",
  "pytest-cov",
  "pre-commit",
+ "import-linter>=2.18",
 ]
 
 [tool.ruff]
@@ -30,7 +31,14 @@ target-version = "py313"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "N", "UP", "B", "C90", "ANN", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C90", "ANN", "SIM", "RUF", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"os.environ".msg = "Read env only in adapters, main.py or shared infrastructure, never in domain, ports or use_cases."
+"os.getenv".msg = "Read env only in adapters, main.py or shared infrastructure, never in domain, ports or use_cases."
+
+[tool.ruff.lint.per-file-ignores]
+"!backend/src/backend/*/{domain,ports,use_cases}/**" = ["TID251"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
