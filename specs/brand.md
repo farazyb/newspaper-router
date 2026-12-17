@@ -2,8 +2,6 @@
 
 > Platform-neutral, shared by admin web and driver app. Look only: colours, type, display. No features, flows or navigation.
 
-Reference: claude.ai canvas "Newspaper Router — driver capture screen preview", page `v2 · One-handed`.
-
 How each stack builds this look: web `specs/standards/angular.md`, Android `specs/standards/android.md`. Sizes below: web px = Android dp (text sp).
 
 ## Visual theme
@@ -141,9 +139,3 @@ One family, round:
 - Button labels: verb + object, 1–5 words ("Scan pages", "Download for My Maps").
 - No exclamation marks, no em dashes, no marketing words (seamless, effortless, unlock, powerful).
 - Loading text ends with `…`. Real numbers over adjectives.
-
-## Sources
-
-- `Leonxlnx/taste-skill` (MIT): neutral-first colour, one accent, type and motion scales, copy tells.
-- `vercel-labs/web-interface-guidelines` (MIT): focus, motion, typography details.
-- `voltagent/awesome-design-md`: DESIGN.md structure; no brand copied.
