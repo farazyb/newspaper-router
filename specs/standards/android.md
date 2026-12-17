@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | Unit | `app/src/test` | JVM | JUnit 4, `kotlinx-coroutines-test`, OkHttp `MockWebServer` | ViewModel state, repository, API client parsing + errors |
 | UI | `app/src/test` | JVM via Robolectric | Compose `createComposeRule` | Screen shows given state, click sends event |
-| Device | `app/src/androidTest` | emulator or phone | AndroidJUnitRunner + Compose UI test | One test per user flow, real app against real backend (`AI_MODE=stub`, fresh SQLite) |
+| Device | `app/src/androidTest` | emulator or phone | AndroidJUnitRunner + Compose UI test | One test per user flow, real app against real backend (fresh SQLite) |
 
   - Kover **80% lines** on JVM tests (unit + UI); device tests not counted.
   - Fakes over mocks: repository interface + fake for ViewModel tests.

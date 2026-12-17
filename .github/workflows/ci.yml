@@ -124,9 +124,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Start the backend in stub mode with a fresh database and an admin password
+      - name: Start the backend with a fresh database and an admin password
         env:
-          AI_MODE: stub
           DATABASE_PATH: ${{ runner.temp }}/android-device.db
         run: |
           printf '%s\n%s\n' "$DEVICE_TEST_ADMIN_PASSWORD" "$DEVICE_TEST_ADMIN_PASSWORD" | uv run admin-password

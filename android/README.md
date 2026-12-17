@@ -101,4 +101,4 @@ $env:DEVICE_TEST_ADMIN_PASSWORD = Read-Host -MaskInput 'Admin password'
 npx nx run android:device-test
 ```
 
-CI runs it on an emulator against a fresh backend with `AI_MODE=stub`.
+CI runs it on an emulator against a fresh backend.
