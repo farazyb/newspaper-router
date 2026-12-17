@@ -1,7 +1,5 @@
 # Tech
 
-> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): driver app native Android, admin stays Angular web (ADR 0004); Android tools from `specs/plans/android-app.md`. Sections "Quality and evals", "End-to-end tests" await review. Change only by explicit owner decision.
-
 ## Rule: KISS
 
 Use only tools and services listed here. Anything new (library, service, container, workflow) needs a current spec requiring it. Principles: `code-standard.md`.
@@ -29,7 +27,7 @@ Runs in Docker containers on a **RunPod** pod.
 
 ## Driver app: `android/`
 
-- **Native Android: Kotlin + Jetpack Compose** (owner decision 2026-12-09, ADR 0004). Android only; iOS drivers later via web (Admin web section).
+- **Native Android: Kotlin + Jetpack Compose** (ADR 0004). Android only; iOS drivers later via web (Admin web section).
 - v1 screens: capture sheets → processing progress → review doubtful rows → download Excel.
 - Background GPS with screen off: foreground service, type `location`.
 - **Build:** Gradle wrapper, one module `app`, versions in `android/gradle/libs.versions.toml`. `compileSdk` + `targetSdk` 37, `minSdk` 31 (Android 12). Application id `nl.newspaperrouter.driver`, never changed. JDK 21 (CI Temurin; laptop: Android Studio bundled JDK).
@@ -37,7 +35,7 @@ Runs in Docker containers on a **RunPod** pod.
 - **API base URL:** `BuildConfig.API_BASE_URL`. Debug: `http://localhost:8000` via `adb reverse tcp:8000 tcp:8000`; cleartext only in debug, only to `localhost`. Release: Gradle property `apiBaseUrl` from repo variable `ANDROID_API_BASE_URL` (pod URL), HTTPS only; missing → build fails. App always calls `BuildConfig.API_BASE_URL`, whatever host the pasted invite link has (until a deploy plan says otherwise).
 - **Tests:** JUnit 4 + `kotlinx-coroutines-test` + OkHttp `MockWebServer` (unit), Robolectric + Compose `createComposeRule` (UI, JVM), AndroidJUnitRunner + Compose UI test on emulator or phone (device, real backend `AI_MODE=stub`). Kover 80% on JVM tests. Rules: `specs/standards/android.md`.
 - **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline.
-- **Delivery:** signed release APK as CI workflow artifact on push to `develop`; owner shares file by hand (e.g. WhatsApp), testers install over old one. No app store, no GitHub Release. Signing key made once by owner (offline backup; lost key = drivers reinstall), in CI from secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Before Google developer verification reaches Netherlands (2027): package + key registered on free limited distribution account (up to 20 devices). More drivers or updates by hand annoying: Google Play internal testing. **Off for now** (owner 2026-12-10): no pod yet, so no `ANDROID_API_BASE_URL`; job `android-apk` has `if: false &&`. Pod exists → set variable, remove `false &&`.
+- **Delivery:** signed release APK as CI workflow artifact on push to `develop`; owner shares file by hand (e.g. WhatsApp), testers install over old one. No app store, no GitHub Release. Signing key made once by owner (offline backup; lost key = drivers reinstall), in CI from secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Before Google developer verification reaches Netherlands (2027): package + key registered on free limited distribution account (up to 20 devices). More drivers or updates by hand annoying: Google Play internal testing. **Off for now**: no pod yet, so no `ANDROID_API_BASE_URL`; job `android-apk` has `if: false &&`. Pod exists → set variable, remove `false &&`.
 - Laptop + phone setup: `android/README.md`.
 
 ## Admin web: `frontend/`
@@ -46,7 +44,7 @@ Runs in Docker containers on a **RunPod** pod.
 - Screens: admin dashboard `/admin` (dashboard-first) and driver web pages: welcome, join, ask admin (phone-first).
 - Driver web = later path for **iOS** drivers: after Android v1, "iOS web v1" (v1 driver flow); hardware features (GPS, voice) last, as PWA. Web GPS only while page open + screen on.
 - **Responsive web.** Every screen works at every width, 320px to 1920px. Layout rules: `specs/standards/angular.md` Layout.
-- **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. Owner decision 2026-12-08: one breakpoint system so resizing never breaks a page.
+- **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. One breakpoint system so resizing never breaks a page.
 - **Geist** self-hosted from npm `@fontsource/geist` (OFL-1.1), bundled at build. No runtime call to a font service.
 - **QR code** for invite links: `uqr` (zero dependencies, SVG output). Only QR library.
 

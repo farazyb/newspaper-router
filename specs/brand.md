@@ -1,6 +1,6 @@
 # Brand
 
-> Status: **Approved** (2026-12-06). Amended 2026-12-09 (owner): platform-neutral, shared by admin web and driver app. Look only: colours, type, display. No features, flows or navigation. Change only by explicit owner decision.
+> Platform-neutral, shared by admin web and driver app. Look only: colours, type, display. No features, flows or navigation.
 
 Reference: claude.ai canvas "Newspaper Router — driver capture screen preview", page `v2 · One-handed`.
 

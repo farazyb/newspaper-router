@@ -36,7 +36,7 @@ Writing style for files:
 | `frontend/` | Admin web: Angular 22, Tailwind, responsive (320–1920px). Admin dashboard-first; driver web pages (welcome, join, ask admin) phone-first. Own `AGENTS.md` points to Angular standard. |
 | `android/` | Driver app: native Android, Kotlin + Jetpack Compose (capture, review, download). Own `AGENTS.md` points to Android standard. *Created by `specs/plans/android-app.md`.* |
 | `e2e/` | Playwright E2E tests + config for admin web and driver web pages, stub mode only. |
-| `specs/` | Project constitution: `mission.md`, `tech.md`, `roadmap.md`, `code-standard.md`, `brand.md`. |
+| `specs/` | Project constitution: `mission.md`, `tech.md`, `code-standard.md`, `brand.md`. |
 | `specs/standards/` | Per-tech best practices + owner's rules (e.g. `angular.md`). Index in `code-standard.md`. |
 | `specs/plans/` | One plan per feature, distilled from owner–agent discussion. Grilled, then approved before tests. **Local only**: gitignored, never pushed. See [Plans workflow](#plans-workflow). |
 | `specs/samples/` | Gitignored. Clone of private repo `farazyb/newspaper-router-samples`: real sheet photos + checked expected outputs (golden set). Get it: `git clone https://github.com/farazyb/newspaper-router-samples specs/samples`. |
@@ -45,7 +45,7 @@ Writing style for files:
 | `.claude/skills/` | Repo-only skills: `caveman`, `ponytail`, `web-design-guidelines` (Vercel, MIT: UI review rules for `frontend/`; `specs/brand.md` wins on conflict). |
 | `.github/workflows/` | CI/CD: `ci.yml`. `release.yml`, `deploy.yml` as in `specs/tech.md`, not created yet. |
 
-Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, `specs/tech.md`, `specs/roadmap.md`.
+Full rules: `specs/code-standard.md`. Project constitution: `specs/mission.md`, `specs/tech.md`.
 
 ## Plans workflow
 

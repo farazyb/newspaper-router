@@ -4,7 +4,7 @@
 
 ## Best practices
 
-Paraphrased from official Angular docs (v22, checked 2026-12-06):
+Paraphrased from official Angular docs (v22):
 - [best-practices.md](https://angular.dev/assets/context/best-practices.md) (Angular team's rules file for AI agents)
 - [Style guide](https://angular.dev/style-guide)
 

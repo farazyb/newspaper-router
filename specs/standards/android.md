@@ -1,10 +1,10 @@
 # Android standard
 
-> Applies to `android/` (driver app, Kotlin + Jetpack Compose, ADR 0004). Loaded via `android/AGENTS.md`, created with the folder. Conflict between sections? **Our rules** win. Approved (2026-12-09) with `specs/plans/android-app.md`. Tools: `specs/tech.md` Driver app.
+> Applies to `android/` (driver app, Kotlin + Jetpack Compose, ADR 0004). Loaded via `android/AGENTS.md`, created with the folder. Conflict between sections? **Our rules** win. Tools: `specs/tech.md` Driver app.
 
 ## Best practices
 
-Paraphrased from official docs (checked 2026-12-09):
+Paraphrased from official docs:
 - [Guide to app architecture](https://developer.android.com/topic/architecture), [Architecture recommendations](https://developer.android.com/topic/architecture/recommendations)
 - [State and Jetpack Compose](https://developer.android.com/develop/ui/compose/state)
 - [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html)
@@ -47,6 +47,6 @@ Paraphrased from official docs (checked 2026-12-09):
   - Fakes over mocks: repository interface + fake for ViewModel tests.
   - Tests that write DataStore files run under Robolectric: on plain JVM, DataStore cannot replace its file on Windows.
   - No `Thread.sleep`; Compose test waits (`waitUntil`) only.
-- **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline. Lint `NewerVersionAvailable` off (owner, 2026-12-14): new upstream release must not fail CI; versions bumped on purpose. detekt `CyclomaticComplexMethod` threshold 10. Comment rules as `code-standard.md`; KDoc `/** */` usage docs allowed.
+- **Checks:** Android Lint + detekt (ktlint formatting rules), warnings as errors, no baseline. Lint `NewerVersionAvailable` off: new upstream release must not fail CI; versions bumped on purpose. detekt `CyclomaticComplexMethod` threshold 10. Comment rules as `code-standard.md`; KDoc `/** */` usage docs allowed.
 
 Add owner rules only where official rules don't cover it.

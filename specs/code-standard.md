@@ -1,7 +1,5 @@
 # Code standard
 
-> Status: **Draft**, awaiting review. Agreed in discussion: principles, code style, testing rules. Tools: `tech.md`.
-
 ## Principles
 
 Come first. Conflict with a rule below: principles win.
@@ -56,7 +54,7 @@ Python tools always via `uv run` (`uv run pytest`), never `python3` / `python` /
 
 ### Language and time
 
-Owner decision 2026-12-10: MVP **English only**. Later maybe Dutch, Persian, Arabic (Persian + Arabic right-to-left). Stay ready at no extra cost, nothing more:
+MVP **English only**. Later maybe Dutch, Persian, Arabic (Persian + Arabic right-to-left). Stay ready at no extra cost, nothing more:
 
 - **Android:** all user-facing text in `res/values/strings.xml`, never in Kotlin.
 - **Layout (Android + web):** start/end, never left/right (Compose `start`/`end`, Tailwind `ms-`/`me-`/`ps-`/`pe-`/`start-`/`end-`, `text-start`/`text-end`). Right-to-left then flips on its own.
