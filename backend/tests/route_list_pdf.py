@@ -61,7 +61,7 @@ def build_route_list_pdf(
     name: str = "Almere Poort",
     date_text: str = "23-O5-2O26",
 ) -> bytes:
-    """Build a route list PDF: A4 landscape, three columns per page, bold street headers with a rule."""
+    """Build a route list PDF: A4 landscape, three columns, bold street headers with a rule."""
     buffer = BytesIO()
     canvas = Canvas(buffer, pagesize=(PAGE_WIDTH, PAGE_HEIGHT))
     for page_number, columns in enumerate(pages):
