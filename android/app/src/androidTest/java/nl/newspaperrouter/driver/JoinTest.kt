@@ -6,14 +6,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.lifecycle.Lifecycle
-import androidx.test.platform.app.InstrumentationRegistry
-import nl.newspaperrouter.driver.data.session.DEVICE_SESSION_FILE
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
-import org.junit.rules.RuleChain
 
 private const val WAIT_MILLIS = 30_000L
 
@@ -21,21 +16,8 @@ private const val NO_ACCESS = "This phone has no access anymore. Ask your admin 
 
 /** Joins the real app with a fresh invite from the backend, see [BackendAdmin]. */
 class JoinTest {
-    private val composeRule = createAndroidComposeRule<MainActivity>()
-
-    private val noStoredDeviceSession =
-        object : ExternalResource() {
-            override fun before() {
-                InstrumentationRegistry
-                    .getInstrumentation()
-                    .targetContext
-                    .preferencesDataStoreFile(DEVICE_SESSION_FILE)
-                    .delete()
-            }
-        }
-
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(noStoredDeviceSession).around(composeRule)
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
     private val backend = BackendAdmin()
 
