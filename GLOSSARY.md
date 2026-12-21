@@ -20,3 +20,15 @@ Domain terms. Use these words in code, issues, tests and specs; avoid the listed
 | **Delete driver** | Admin action, after confirm step: every device of driver gets `401` at once, unused invite link dies, driver leaves driver list. Final, no restore. Row kept marked deleted (column `drivers.revoked`), so driver code never reused. Readmit = new driver. | revoke driver, ban |
 | **Rename** | Admin action: new driver name. Driver code stays. | — |
 | **Current user** | Who is calling the API: driver (with driver code) or admin. Every route gets it from `current_user()`. | principal, account |
+
+## Delivery
+
+| Term | Meaning | Avoid |
+|---|---|---|
+| **Route list** | One PDF from the supplier for one **district** and one delivery day. | wijklijst, looplijst, sheet |
+| **District** | Area one **route list** covers, e.g. `1315 900 Almere Poort`. | wijk, area |
+| **Stop** | One **delivery point** on one day's **route list**, with that day's **titles** and notes. | line, row, address |
+| **Title** | Newspaper on a **route list**, by its code, e.g. `TEL`, `NRC`, `AD`. | paper code, paper, krant |
+| **Delivery point** | Lasting identity of one address (one BAG address). Same address always gives same delivery point. Shared by all drivers. | point (alone), anchor, location |
+| **Drop spot** | Confirmed place where papers go, e.g. a mailbox. One or more **delivery points** share one. Shared by all drivers. | mailbox location, pin |
+| **Mutation** | Line in top section of a **route list**. `AF` = reminder of a new subscriber, so drivers who know the route by heart don't miss it. | change, new stop |
