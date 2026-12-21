@@ -88,7 +88,7 @@ ADR 0002, 0003. Terms in `GLOSSARY.md`. Server URL is public; only drivers the o
 
 ### Branching
 
-- `feature/*` (from `develop`) → `develop` → `main`. `feature` → `develop`: **squash** (PR title = commit message). `develop` → `main`: **merge commit** (branches never diverge, no back-merge).
+- `feature/*` (from `develop`) → `develop` → `main`. Both merges: **merge commit** only, message = PR title. Branch commits land on `develop` as they are. `develop` and `main` never diverge, no back-merge.
 - Repo **public**; samples stay in private repo. GitHub rulesets on `main` + `develop`: no direct push, no force push, no delete, PR required, `ci-ok` green. Set by owner (`README.md`).
 
 ### Nx workspace
