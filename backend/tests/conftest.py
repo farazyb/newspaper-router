@@ -1,7 +1,7 @@
 import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -23,6 +23,11 @@ from backend.access.ports.admin_repository import AdminRepository
 from backend.access.ports.device_repository import DeviceRepository
 from backend.access.ports.invite_repository import InviteRepository
 from backend.database import migrate
+from backend.days.adapters.http import get_day_repository
+from backend.days.adapters.sqlite_day_repository import SqliteDayRepository
+from backend.days.domain.day import Day
+from backend.days.domain.route_list import RouteList
+from backend.days.ports.day_repository import DayRepository
 from backend.drivers.adapters.http import get_driver_repository
 from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
 from backend.drivers.domain.driver import Driver
@@ -125,6 +130,7 @@ class MemoryTables:
         self.invites: dict[str, MemoryInvite] = {}
         self.devices: dict[str, MemoryDevice] = {}
         self.last_device_id = 0
+        self.days: dict[tuple[int, str, date], RouteList] = {}
 
     def driver(self, driver_id: int) -> MemoryDriver:
         return self.drivers[driver_id - 1]
@@ -255,6 +261,33 @@ class MemoryInviteRepository:
         return True
 
 
+class MemoryDayRepository:
+    """Day repository kept in memory."""
+
+    def __init__(self, tables: MemoryTables) -> None:
+        self.tables = tables
+
+    def save_day(self, driver_id: int, route_list: RouteList) -> Day:
+        key = (driver_id, route_list.district_code, route_list.delivery_date)
+        self.tables.days[key] = route_list.model_copy(deep=True)
+        return self.to_day(driver_id, route_list)
+
+    def list_days(self, driver_id: int | None) -> list[Day]:
+        days = [
+            self.to_day(key_driver_id, route_list)
+            for (key_driver_id, _, _), route_list in self.tables.days.items()
+            if driver_id is None or key_driver_id == driver_id
+        ]
+        return sorted(
+            days,
+            key=lambda day: (-day.delivery_date.toordinal(), day.district_code, day.driver_code),
+        )
+
+    def to_day(self, driver_id: int, route_list: RouteList) -> Day:
+        driver = self.tables.driver(driver_id)
+        return Day(**route_list.model_dump(), driver_code=driver.code)
+
+
 class MemoryDeviceRepository:
     """Device repository kept in memory."""
 
@@ -335,6 +368,13 @@ def device_repository(
 
 
 @pytest.fixture
+def day_repository(storage: str, database_path: Path, memory_tables: MemoryTables) -> DayRepository:
+    if storage == "memory":
+        return MemoryDayRepository(memory_tables)
+    return SqliteDayRepository(database_path)
+
+
+@pytest.fixture
 def app(
     database_path: Path,
     clock: FakeClock,
@@ -342,12 +382,14 @@ def app(
     driver_repository: DriverRepository,
     invite_repository: InviteRepository,
     device_repository: DeviceRepository,
+    day_repository: DayRepository,
 ) -> FastAPI:
     app = create_app(database_path=database_path, clock=clock)
     app.dependency_overrides[get_admin_repository] = lambda: admin_repository
     app.dependency_overrides[get_driver_repository] = lambda: driver_repository
     app.dependency_overrides[get_invite_repository] = lambda: invite_repository
     app.dependency_overrides[get_device_repository] = lambda: device_repository
+    app.dependency_overrides[get_day_repository] = lambda: day_repository
     return app
 
 
