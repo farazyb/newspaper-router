@@ -1,0 +1,29 @@
+package nl.newspaperrouter.driver.data.days
+
+import java.time.LocalDate
+
+val almerePoort = Day(
+    districtCode = "1315 900",
+    districtName = "Almere Poort",
+    deliveryDate = LocalDate.of(2026, 5, 23),
+    stops = listOf(
+        Stop("TESTSTRAAT", "307", listOf("NRC")),
+        Stop("TESTSTRAAT", "317", listOf("HFD", "HP")),
+        Stop("TESTZICHT", "5", listOf("AD")),
+    ),
+)
+
+/** Serves [days] and answers each upload with the next of [uploadResults], remembering the uploaded files. */
+class FakeDaysRepository(
+    private val days: List<Day>? = emptyList(),
+    private val uploadResults: MutableList<UploadResult> = mutableListOf(UploadResult.UPLOADED),
+) : DaysRepository {
+    val uploads = mutableListOf<List<Byte>>()
+
+    override suspend fun fetchDays(): List<Day>? = days
+
+    override suspend fun upload(pdf: ByteArray): UploadResult {
+        uploads += pdf.toList()
+        return uploadResults.removeFirst()
+    }
+}
