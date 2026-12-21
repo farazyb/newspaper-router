@@ -81,7 +81,7 @@ Not allowed: `#` / `//` / `/* */` / `<!-- -->` comments, commented-out code, `TO
 - **scope** (optional): `frontend`, `agent`, `backend`, `e2e`, `android`.
 - **summary:** imperative, lowercase, no period, max 72 chars. E.g. `feat(backend): revoke a device`.
 - Summary line only, no body.
-- Squash merge uses PR title as commit: PR title same format.
+- Merge commit uses PR title as message: PR title same format.
 
 ## Technology standards
 

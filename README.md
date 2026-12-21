@@ -69,9 +69,8 @@ Two rulesets, enforcement Active, one targeting `main` and one targeting `develo
 - Require a pull request before merging, so nobody pushes directly.
 - Require status checks to pass: `ci-ok`, the only required check.
 
-Allowed merge methods in the pull request rule:
+Allowed merge methods in the pull request rule: merge commit only, on both.
 
-- `develop`: squash only. The PR title becomes the commit message.
-- `main`: merge commit only.
+In Settings, General, Pull Requests, only "Allow merge commits" is on, with the default message "Pull request title". The PR title becomes the merge commit message.
 
 Project rules and plans: `specs/`, `AGENTS.md`.
