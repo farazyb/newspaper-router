@@ -31,7 +31,8 @@ class NetworkDaysRepositoryTest {
                 """[{"driver_code":"D001","district_code":"1315 900","district_name":"Almere Poort",
                 |"delivery_date":"2026-05-23","stops":[
                 |{"street":"TESTSTRAAT","number":"317","titles":["HFD","HP"]},
-                |{"street":"TESTSTRAAT","number":"307","titles":["NRC"]}]}]""".trimMargin(),
+                |{"street":"TESTSTRAAT","number":"307","titles":["NRC"]}]}]
+                """.trimMargin(),
             ).build(),
         )
 
