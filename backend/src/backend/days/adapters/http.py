@@ -24,7 +24,7 @@ DayRepositoryDependency = Annotated[DayRepository, Depends(get_day_repository)]
 
 
 async def read_limited_body(request: Request) -> bytes:
-    """Read the body while streaming and refuse it once it passes the limit, before buffering it all."""
+    """Stream the body, refusing it with 413 as soon as it passes the limit."""
     declared = request.headers.get("content-length")
     if declared is not None and declared.isdigit() and int(declared) > MAX_UPLOAD_BYTES:
         raise too_large()

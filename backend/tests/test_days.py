@@ -1,5 +1,5 @@
-from conftest import create_invite_code, open_on_phone
 from backend.days.adapters.http import MAX_UPLOAD_BYTES
+from conftest import create_invite_code, open_on_phone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from route_list_pdf import Line, Street, build_route_list_pdf
