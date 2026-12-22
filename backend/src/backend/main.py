@@ -75,7 +75,6 @@ def create_app(
     app.state.invite_repository = SqliteInviteRepository(database_path)
     app.state.device_repository = SqliteDeviceRepository(database_path)
     app.state.day_repository = SqliteDayRepository(database_path)
-    app.state.day_repository = SqliteDayRepository(database_path)
     app.state.clock = clock
     app.state.wrong_passwords = WrongPasswords()
     add_error_handlers(app)
@@ -91,7 +90,6 @@ def create_app(
 
     app.include_router(access_router)
     app.include_router(drivers_router)
-    app.include_router(days_router)
     app.include_router(days_router)
 
     @app.api_route(

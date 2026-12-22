@@ -55,11 +55,10 @@ fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit) {
             DaysList(uiState, Modifier.weight(1f))
         }
         UploadNotice(uiState.upload)
-        if (uiState.load == LoadState.FAILED) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
-        }
         if (uiState.upload == UploadState.FAILED) {
             PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
+        } else if (uiState.load == LoadState.FAILED) {
+            PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
         }
         PrimaryButton(stringResource(R.string.days_pick), onPick, enabled = uiState.upload != UploadState.UPLOADING)
     }

@@ -39,7 +39,7 @@ def parse_route_list(pdf: bytes) -> RouteList:
     """Read a route list PDF in the basic layout.
 
     Raise NotARouteListError when the file is not a PDF, its first page lacks the header or
-    no stop can be read, so a bad file never replaces a day saved earlier.
+    no stop can be read.
     """
     try:
         with pdfplumber.open(BytesIO(pdf)) as document:
@@ -48,8 +48,6 @@ def parse_route_list(pdf: bytes) -> RouteList:
             district_code, district_name, delivery_date = read_header(document.pages[0])
             stops = read_stops(document.pages)
     except (PdfminerException, ValueError, TypeError, IndexError):
-        # pdfplumber builds pages outside its own error wrapper; a page without a MediaBox
-        # raises TypeError and a too-short one IndexError.
         raise NotARouteListError from None
     if not stops:
         raise NotARouteListError

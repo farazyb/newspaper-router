@@ -1,9 +1,11 @@
 package nl.newspaperrouter.driver.ui.days
 
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.Dispatchers
@@ -154,6 +156,18 @@ class DaysScreenTest {
         composeRule.onNodeWithText("Pick route list").performClick()
 
         assertEquals(1, picks)
+    }
+
+    @Test
+    fun `shows one try again when the upload and the load both failed`() {
+        val repository = object : DaysRepository {
+            override suspend fun fetchDays(): List<Day>? = null
+
+            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.FAILED
+        }
+        showScreen(repository).upload(file)
+
+        composeRule.onAllNodesWithText("Try again").assertCountEquals(1)
     }
 
     @Test

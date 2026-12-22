@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.FileNotFoundException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -138,6 +139,22 @@ class DaysViewModelTest {
 
         assertEquals(UploadState.NOT_A_ROUTE_LIST, viewModel.uiState.value.upload)
         assertEquals(emptyList<List<Byte>>(), repository.uploads)
+    }
+
+    @Test
+    fun `a file that throws when read is shown as not a route list instead of crashing`() = runTest(dispatcher) {
+        val unreadable: (Uri) -> ByteArray? = { throw FileNotFoundException("gone") }
+        val viewModel = DaysViewModel(
+            FakeDaysRepository(),
+            FakeDriverRepository(DriverCode("D001")),
+            unreadable,
+            dispatcher,
+        )
+
+        viewModel.upload(file)
+        advanceUntilIdle()
+
+        assertEquals(UploadState.NOT_A_ROUTE_LIST, viewModel.uiState.value.upload)
     }
 
     @Test

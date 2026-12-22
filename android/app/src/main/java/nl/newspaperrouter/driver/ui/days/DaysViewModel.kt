@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.driver.DriverRepository
+import java.io.IOException
 
 /**
  * Holds the Route lists screen state; loads days from [repository] and the driver code from [driverRepository],
@@ -40,12 +41,18 @@ class DaysViewModel(
     }
 
     /**
-     * Uploads the PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing for,
-     * such as one above the size limit, is shown as not a route list.
+     * Uploads the PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing for or
+     * cannot read, such as one above the size limit or one the sender withdrew, is shown as not a route list.
      */
     fun upload(file: Uri) {
         viewModelScope.launch(dispatcher) {
-            val pdf = readPdf(file)
+            val pdf = try {
+                readPdf(file)
+            } catch (_: IOException) {
+                null
+            } catch (_: SecurityException) {
+                null
+            }
             if (pdf == null) {
                 mutableUiState.update { it.copy(upload = UploadState.NOT_A_ROUTE_LIST) }
             } else {
