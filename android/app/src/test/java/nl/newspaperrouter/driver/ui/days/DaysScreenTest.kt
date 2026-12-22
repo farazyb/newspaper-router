@@ -1,0 +1,201 @@
+package nl.newspaperrouter.driver.ui.days
+
+import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import nl.newspaperrouter.driver.data.days.Day
+import nl.newspaperrouter.driver.data.days.DaysRepository
+import nl.newspaperrouter.driver.data.days.FakeDaysRepository
+import nl.newspaperrouter.driver.data.days.UploadResult
+import nl.newspaperrouter.driver.data.days.almerePoort
+import nl.newspaperrouter.driver.data.driver.DriverCode
+import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
+import nl.newspaperrouter.driver.ui.theme.DriverTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DaysScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private var picks = 0
+
+    private val file = Uri.parse("content://shared/wijk-900.pdf")
+
+    @Test
+    fun `shows the title and the driver code this phone joined as`() {
+        showScreen(FakeDaysRepository())
+
+        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Joined as D001").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows each date with its districts and stops in pdf order`() {
+        showScreen(FakeDaysRepository(listOf(almerePoort)))
+
+        composeRule.onNodeWithText("Saturday 23 May 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("1315 900 Almere Poort").assertIsDisplayed()
+        composeRule.onNodeWithText("3 stops").assertIsDisplayed()
+        composeRule.onNodeWithText("TESTSTRAAT").assertIsDisplayed()
+        composeRule.onNodeWithText("307 · NRC").assertIsDisplayed()
+        composeRule.onNodeWithText("317 · HFD, HP").assertIsDisplayed()
+        composeRule.onNodeWithText("TESTZICHT").assertIsDisplayed()
+    }
+
+    @Test
+    fun `counts one stop in the singular`() {
+        showScreen(FakeDaysRepository(listOf(almerePoort.copy(stops = almerePoort.stops.take(1)))))
+
+        composeRule.onNodeWithText("1 stop").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows loading while the days have not arrived`() {
+        showScreen(
+            object : DaysRepository {
+                override suspend fun fetchDays(): List<Day> = awaitCancellation()
+
+                override suspend fun upload(pdf: ByteArray): UploadResult = awaitCancellation()
+            },
+        )
+
+        composeRule.onNodeWithText("Loading…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows how to add a route list when there are no days`() {
+        showScreen(FakeDaysRepository())
+
+        composeRule
+            .onNodeWithText("No route lists yet. Share a route list PDF from WhatsApp or email, or pick one.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Pick route list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `pick route list opens the file picker`() {
+        showScreen(FakeDaysRepository())
+
+        composeRule.onNodeWithText("Pick route list").performClick()
+
+        assertEquals(1, picks)
+    }
+
+    @Test
+    fun `turns the button off while uploading`() {
+        val hanging = object : DaysRepository {
+            override suspend fun fetchDays(): List<Day> = emptyList()
+
+            override suspend fun upload(pdf: ByteArray): UploadResult = awaitCancellation()
+        }
+        showScreen(hanging).upload(file)
+
+        composeRule.onNodeWithText("Uploading route list…").assertIsDisplayed()
+        composeRule.onNodeWithText("Pick route list").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `says the file is not a route list`() {
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.NOT_A_ROUTE_LIST))
+        showScreen(repository).upload(file)
+
+        composeRule
+            .onNodeWithText("This file is not a route list. Share or pick a route list PDF.")
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Pick route list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `says the upload failed and try again sends the file again`() {
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.FAILED, UploadResult.UPLOADED))
+        showScreen(repository).upload(file)
+        composeRule.onNodeWithText("Could not upload the route list. Try again.").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Try again").performClick()
+
+        assertEquals(2, repository.uploads.size)
+        composeRule.onNodeWithText("Pick route list").assertIsDisplayed()
+    }
+
+    @Test
+    fun `says the days could not be loaded and try again loads them`() {
+        val repository = object : DaysRepository {
+            private var answers = mutableListOf<List<Day>?>(null, listOf(almerePoort))
+
+            override suspend fun fetchDays(): List<Day>? = answers.removeFirst()
+
+            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.UPLOADED
+        }
+        showScreen(repository)
+        composeRule.onNodeWithText("Could not load your route lists. Try again.").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Try again").performClick()
+
+        composeRule.onNodeWithText("1315 900 Almere Poort").assertIsDisplayed()
+    }
+
+    @Test
+    fun `after a failed upload the driver can still pick another file`() {
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.FAILED))
+        showScreen(repository).upload(file)
+
+        composeRule.onNodeWithText("Pick route list").performClick()
+
+        assertEquals(1, picks)
+    }
+
+    @Test
+    fun `shows one try again when the upload and the load both failed`() {
+        val repository = object : DaysRepository {
+            override suspend fun fetchDays(): List<Day>? = null
+
+            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.FAILED
+        }
+        showScreen(repository).upload(file)
+
+        composeRule.onAllNodesWithText("Try again").assertCountEquals(1)
+    }
+
+    @Test
+    fun `keeps showing the stops it has when a reload fails`() {
+        val repository = object : DaysRepository {
+            private var answers = mutableListOf<List<Day>?>(listOf(almerePoort), null)
+
+            override suspend fun fetchDays(): List<Day>? = answers.removeFirst()
+
+            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.UPLOADED
+        }
+        val viewModel = showScreen(repository)
+        viewModel.refresh()
+
+        composeRule.onNodeWithText("Could not load your route lists. Try again.").assertIsDisplayed()
+        composeRule.onNodeWithText("TESTSTRAAT").assertIsDisplayed()
+    }
+
+    private fun newViewModel(repository: DaysRepository) = DaysViewModel(
+        repository,
+        FakeDriverRepository(DriverCode("D001")),
+        { byteArrayOf(7, 8) },
+        Dispatchers.Unconfined,
+    )
+
+    private fun showScreen(repository: DaysRepository): DaysViewModel {
+        val viewModel = newViewModel(repository)
+        composeRule.setContent { DriverTheme { DaysScreen(viewModel, onPick = { picks += 1 }) } }
+        return viewModel
+    }
+}

@@ -9,10 +9,12 @@ import nl.newspaperrouter.driver.data.api.ApiHeaderInterceptor
 import nl.newspaperrouter.driver.data.api.AppTooOldInterceptor
 import nl.newspaperrouter.driver.data.api.DeviceSessionAuthenticator
 import nl.newspaperrouter.driver.data.api.buildUserAgent
+import nl.newspaperrouter.driver.data.days.DaysApiClient
+import nl.newspaperrouter.driver.data.days.MAX_PDF_BYTES
+import nl.newspaperrouter.driver.data.days.NetworkDaysRepository
+import nl.newspaperrouter.driver.data.days.readUpTo
 import nl.newspaperrouter.driver.data.driver.DriverApiClient
 import nl.newspaperrouter.driver.data.driver.NetworkDriverRepository
-import nl.newspaperrouter.driver.data.health.HealthApiClient
-import nl.newspaperrouter.driver.data.health.NetworkHealthRepository
 import nl.newspaperrouter.driver.data.join.JoinApiClient
 import nl.newspaperrouter.driver.data.join.NetworkJoinRepository
 import nl.newspaperrouter.driver.data.session.DEVICE_SESSION_FILE
@@ -20,8 +22,8 @@ import nl.newspaperrouter.driver.data.session.DataStoreDeviceSessionRepository
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 import nl.newspaperrouter.driver.data.version.AppVersionRepository
 import nl.newspaperrouter.driver.ui.app.AppViewModel
+import nl.newspaperrouter.driver.ui.days.DaysViewModel
 import nl.newspaperrouter.driver.ui.join.JoinViewModel
-import nl.newspaperrouter.driver.ui.status.StatusViewModel
 import okhttp3.OkHttpClient
 
 /** Builds the app's objects by hand: one instance per app process, files in [context]. */
@@ -41,8 +43,6 @@ class AppContainer(context: Context) {
         .authenticator(DeviceSessionAuthenticator(deviceSessionRepository))
         .build()
 
-    private val healthRepository = NetworkHealthRepository(HealthApiClient(httpClient, BuildConfig.API_BASE_URL))
-
     private val driverRepository = NetworkDriverRepository(DriverApiClient(httpClient, BuildConfig.API_BASE_URL))
 
     private val joinRepository =
@@ -54,6 +54,15 @@ class AppContainer(context: Context) {
     /** Creates the view model of the Join screen. */
     fun createJoinViewModel(): JoinViewModel = JoinViewModel(joinRepository, Dispatchers.IO)
 
-    /** Creates the view model of the Server status screen. */
-    fun createStatusViewModel(): StatusViewModel = StatusViewModel(healthRepository, driverRepository, Dispatchers.IO)
+    private val daysRepository = NetworkDaysRepository(DaysApiClient(httpClient, BuildConfig.API_BASE_URL))
+
+    private val contentResolver = context.contentResolver
+
+    /** Creates the view model of the Route lists screen. */
+    fun createDaysViewModel(): DaysViewModel = DaysViewModel(
+        daysRepository,
+        driverRepository,
+        { file -> contentResolver.openInputStream(file)?.use { it.readUpTo(MAX_PDF_BYTES) } },
+        Dispatchers.IO,
+    )
 }

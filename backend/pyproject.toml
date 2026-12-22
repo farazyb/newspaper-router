@@ -6,6 +6,7 @@ dependencies = [
     "agent",
     "alembic>=1.20.1",
     "fastapi",
+    "pdfplumber>=0.11.11",
     "uvicorn",
 ]
 
@@ -29,7 +30,7 @@ include_external_packages = true
 [[tool.importlinter.contracts]]
 name = "Feature layers point inward"
 type = "layers"
-containers = ["backend.access", "backend.drivers"]
+containers = ["backend.access", "backend.drivers", "backend.days"]
 layers = ["adapters", "use_cases", "ports", "domain"]
 
 [[tool.importlinter.contracts]]

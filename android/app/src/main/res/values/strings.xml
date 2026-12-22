@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Newspaper Router</string>
-    <string name="status_title">Server status</string>
-    <string name="status_checking">Checking…</string>
-    <string name="status_server">Server</string>
-    <string name="status_agent">Agent</string>
-    <string name="status_running">Running</string>
-    <string name="status_not_responding">Not responding</string>
-    <string name="status_not_reachable">Not reachable</string>
-    <string name="status_unknown">Unknown</string>
-    <string name="status_retry">Retry</string>
-    <string name="status_joined_as">Joined as %1$s</string>
+    <string name="days_title">Route lists</string>
+    <string name="days_joined_as">Joined as %1$s</string>
+    <string name="days_loading">Loading…</string>
+    <string name="days_empty">No route lists yet. Share a route list PDF from WhatsApp or email, or pick one.</string>
+    <string name="days_pick">Pick route list</string>
+    <string name="days_uploading">Uploading route list…</string>
+    <string name="days_not_a_route_list">This file is not a route list. Share or pick a route list PDF.</string>
+    <string name="days_upload_failed">Could not upload the route list. Try again.</string>
+    <string name="days_load_failed">Could not load your route lists. Try again.</string>
+    <string name="days_try_again">Try again</string>
+    <string name="days_stop">%1$s · %2$s</string>
+    <plurals name="days_stops">
+        <item quantity="one">%d stop</item>
+        <item quantity="other">%d stops</item>
+    </plurals>
     <string name="join_title">Join this phone</string>
     <string name="join_invite_link">Paste your invite link</string>
     <string name="join_button">Join</string>
