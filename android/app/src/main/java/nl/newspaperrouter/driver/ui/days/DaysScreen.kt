@@ -49,16 +49,19 @@ fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit) {
         when (uiState.load) {
             LoadState.LOADING -> Text(stringResource(R.string.days_loading), color = colors.mute)
             LoadState.FAILED -> Text(stringResource(R.string.days_load_failed), color = colors.mute)
-            LoadState.LOADED -> DaysList(uiState, Modifier.weight(1f))
+            LoadState.LOADED -> Unit
+        }
+        if (uiState.load == LoadState.LOADED || uiState.days.isNotEmpty()) {
+            DaysList(uiState, Modifier.weight(1f))
         }
         UploadNotice(uiState.upload)
         if (uiState.load == LoadState.FAILED) {
             PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
-        } else if (uiState.upload == UploadState.FAILED) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
-        } else {
-            PrimaryButton(stringResource(R.string.days_pick), onPick, enabled = uiState.upload != UploadState.UPLOADING)
         }
+        if (uiState.upload == UploadState.FAILED) {
+            PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
+        }
+        PrimaryButton(stringResource(R.string.days_pick), onPick, enabled = uiState.upload != UploadState.UPLOADING)
     }
 }
 

@@ -19,9 +19,8 @@ SAME_LINE_TOLERANCE = 3
 RULE_MIN_WIDTH = 100
 RULE_BELOW_RANGE = (-2, 6)
 
-DISTRICT_CODE = re.compile(r"^(\d{4} [\dO]{3})\b")
+DISTRICT_CODE = re.compile(r"^([\dO]{4} [\dO]{3})\b")
 DELIVERY_DATE = re.compile(r"WIJKLIJST\s+\S+\s+([\dO]{2})-([\dO]{2})-([\dO]{4})")
-NUMBER_WORD = re.compile(r"^\d[\dO]*[A-Za-z]?$")
 TITLE_WORD = re.compile(r"^[A-Za-z]+$")
 
 Word = dict[str, Any]
@@ -31,10 +30,16 @@ def read_zero(text: str) -> str:
     return text.replace("O", "0")
 
 
+def read_number_word(text: str) -> str:
+    """Read the letter O as a zero in a word that starts with a digit; leave letter additions alone."""
+    return read_zero(text) if text[:1].isdigit() else text
+
+
 def parse_route_list(pdf: bytes) -> RouteList:
     """Read a route list PDF in the basic layout.
 
-    Raise NotARouteListError when the file is not a PDF or its first page lacks the header.
+    Raise NotARouteListError when the file is not a PDF, its first page lacks the header or
+    no stop can be read, so a bad file never replaces a day saved earlier.
     """
     try:
         with pdfplumber.open(BytesIO(pdf)) as document:
@@ -42,8 +47,12 @@ def parse_route_list(pdf: bytes) -> RouteList:
                 raise NotARouteListError
             district_code, district_name, delivery_date = read_header(document.pages[0])
             stops = read_stops(document.pages)
-    except (PdfminerException, ValueError):
+    except (PdfminerException, ValueError, TypeError, IndexError):
+        # pdfplumber builds pages outside its own error wrapper; a page without a MediaBox
+        # raises TypeError and a too-short one IndexError.
         raise NotARouteListError from None
+    if not stops:
+        raise NotARouteListError
     return RouteList(
         district_code=district_code,
         district_name=district_name,
@@ -113,7 +122,7 @@ def is_bold(word: Word) -> bool:
 
 def is_street_header(line: list[Word], page: Page) -> bool:
     first = line[0]
-    if not is_bold(first) or NUMBER_WORD.match(read_zero(first["text"])):
+    if not is_bold(first):
         return False
     return any(has_rule_below(first, rule) for rule in rules(page))
 
@@ -134,15 +143,10 @@ def has_rule_below(word: Word, rule: Word) -> bool:
 
 
 def read_stop(street: str, line: list[Word]) -> Stop | None:
-    number_words: list[str] = []
-    rest: list[Word] = []
-    for word in line:
-        in_number = not rest and is_bold(word) and NUMBER_WORD.match(read_zero(word["text"]))
-        if in_number:
-            number_words.append(read_zero(word["text"]))
-        else:
-            rest.append(word)
-    title = next((word["text"] for word in rest if TITLE_WORD.match(word["text"])), None)
-    if not number_words or title is None:
+    """Read a stop: the leading bold words are the house number, the first plain word the title."""
+    number_end = next((i for i, word in enumerate(line) if not is_bold(word)), len(line))
+    number_words = [read_number_word(word["text"]) for word in line[:number_end]]
+    title = next((w["text"] for w in line[number_end:] if TITLE_WORD.match(w["text"])), None)
+    if not number_words or not number_words[0][:1].isdigit() or title is None:
         return None
     return Stop(street=street, number=" ".join(number_words), titles=[title])

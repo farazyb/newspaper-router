@@ -123,3 +123,52 @@ def test_pdf_without_the_route_list_header_is_refused() -> None:
 def test_empty_or_non_pdf_file_is_refused(content: bytes) -> None:
     with pytest.raises(NotARouteListError):
         parse_route_list(content)
+
+
+PAGE_WITHOUT_MEDIA_BOX = (
+    b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+    b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+    b"3 0 obj<</Type/Page/Parent 2 0 R>>endobj\n"
+    b"trailer<</Root 1 0 R/Size 4>>\n%%EOF"
+)
+
+
+def test_pdf_whose_page_cannot_be_read_is_refused() -> None:
+    with pytest.raises(NotARouteListError):
+        parse_route_list(PAGE_WITHOUT_MEDIA_BOX)
+
+
+def test_route_list_without_any_readable_stop_is_refused() -> None:
+    pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Note("DUIN")]]])
+
+    with pytest.raises(NotARouteListError):
+        parse_route_list(pdf)
+
+
+def test_district_code_with_a_letter_o_in_the_first_group_is_read_as_zero() -> None:
+    pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("8", "TEL")]]], code="13O5 9OO")
+
+    assert parse_route_list(pdf).district_code == "1305 900"
+
+
+@pytest.mark.parametrize("street", ["1E OOSTERTESTSTRAAT", "OP DE DIJK"])
+def test_street_header_starting_with_a_number_like_word_still_starts_a_street(street: str) -> None:
+    pdf = build_route_list_pdf(
+        [[[Street("VOORBEELDWEG"), Line("8", "TEL"), Street(street), Line("12", "NRC")]]]
+    )
+
+    assert parse_route_list(pdf).stops == [
+        Stop(street="VOORBEELDWEG", number="8", titles=["TEL"]),
+        Stop(street=street, number="12", titles=["NRC"]),
+    ]
+
+
+@pytest.mark.parametrize("number", ["123 A", "10BIS", "12-14", "6 A 2"])
+def test_letter_addition_stays_part_of_the_number_and_the_title_is_the_next_word(
+    number: str,
+) -> None:
+    pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line(number, "TEL")]]])
+
+    assert parse_route_list(pdf).stops == [
+        Stop(street="VOORBEELDWEG", number=number, titles=["TEL"])
+    ]

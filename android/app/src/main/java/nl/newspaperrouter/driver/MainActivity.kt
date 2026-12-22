@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.newspaperrouter.driver.ui.app.AppState
 import nl.newspaperrouter.driver.ui.days.DaysScreen
 import nl.newspaperrouter.driver.ui.days.sharedPdf
+import nl.newspaperrouter.driver.ui.days.sharedPdfOnLaunch
 import nl.newspaperrouter.driver.ui.join.JoinScreen
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.update.UpdateScreen
@@ -32,7 +33,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        sharedFile = intent.sharedPdf()
+        sharedFile = intent.sharedPdfOnLaunch(restored = savedInstanceState != null)
         val container = (application as DriverApplication).container
         setContent {
             DriverTheme {
@@ -41,7 +42,11 @@ class MainActivity : ComponentActivity() {
                     AppState.STARTING -> Unit
 
                     AppState.JOIN, AppState.NO_ACCESS -> {
-                        LaunchedEffect(Unit) { sharedFile = null }
+                        val daysViewModel = viewModel { container.createDaysViewModel() }
+                        LaunchedEffect(Unit) {
+                            sharedFile = null
+                            daysViewModel.reset()
+                        }
                         JoinScreen(
                             viewModel { container.createJoinViewModel() },
                             hasLostAccess = appState == AppState.NO_ACCESS,

@@ -146,6 +146,32 @@ class DaysScreenTest {
         composeRule.onNodeWithText("1315 900 Almere Poort").assertIsDisplayed()
     }
 
+    @Test
+    fun `after a failed upload the driver can still pick another file`() {
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.FAILED))
+        showScreen(repository).upload(file)
+
+        composeRule.onNodeWithText("Pick route list").performClick()
+
+        assertEquals(1, picks)
+    }
+
+    @Test
+    fun `keeps showing the stops it has when a reload fails`() {
+        val repository = object : DaysRepository {
+            private var answers = mutableListOf<List<Day>?>(listOf(almerePoort), null)
+
+            override suspend fun fetchDays(): List<Day>? = answers.removeFirst()
+
+            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.UPLOADED
+        }
+        val viewModel = showScreen(repository)
+        viewModel.refresh()
+
+        composeRule.onNodeWithText("Could not load your route lists. Try again.").assertIsDisplayed()
+        composeRule.onNodeWithText("TESTSTRAAT").assertIsDisplayed()
+    }
+
     private fun newViewModel(repository: DaysRepository) = DaysViewModel(
         repository,
         FakeDriverRepository(DriverCode("D001")),

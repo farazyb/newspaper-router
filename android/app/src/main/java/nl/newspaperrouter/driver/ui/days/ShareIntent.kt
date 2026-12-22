@@ -10,3 +10,11 @@ fun Intent.sharedPdf(): Uri? = if (action == Intent.ACTION_SEND) {
 } else {
     null
 }
+
+/**
+ * Returns the PDF to upload when the activity starts, or `null` when this launch must not upload again: the
+ * activity is being [restored] (rotation, dark mode) or was reopened from the recent apps list, and its share
+ * intent was already handled.
+ */
+fun Intent.sharedPdfOnLaunch(restored: Boolean): Uri? =
+    if (restored || flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) null else sharedPdf()

@@ -13,12 +13,31 @@ from backend.days.use_cases.share_route_list import share_route_list
 
 router = APIRouter(prefix="/api/days")
 
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
 
 def get_day_repository(request: Request) -> DayRepository:
     return request.app.state.day_repository
 
 
 DayRepositoryDependency = Annotated[DayRepository, Depends(get_day_repository)]
+
+
+async def read_limited_body(request: Request) -> bytes:
+    """Read the body while streaming and refuse it once it passes the limit, before buffering it all."""
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > MAX_UPLOAD_BYTES:
+        raise too_large()
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > MAX_UPLOAD_BYTES:
+            raise too_large()
+    return bytes(body)
+
+
+def too_large() -> ApiError:
+    return ApiError(413, "upload_too_large", "The file is too large to be a route list.")
 
 
 @router.post("")
@@ -28,7 +47,7 @@ async def share_day(
     """Read the route list PDF in the body and save its day for the driver; the PDF is not kept."""
     if not isinstance(user, DriverUser):
         raise ApiError(403, "driver_only", "Only a driver may share a route list.")
-    pdf = await request.body()
+    pdf = await read_limited_body(request)
     try:
         return await run_in_threadpool(share_route_list, user.driver_id, pdf, day_repository)
     except NotARouteListError:

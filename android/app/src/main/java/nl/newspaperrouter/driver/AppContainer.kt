@@ -10,7 +10,9 @@ import nl.newspaperrouter.driver.data.api.AppTooOldInterceptor
 import nl.newspaperrouter.driver.data.api.DeviceSessionAuthenticator
 import nl.newspaperrouter.driver.data.api.buildUserAgent
 import nl.newspaperrouter.driver.data.days.DaysApiClient
+import nl.newspaperrouter.driver.data.days.MAX_PDF_BYTES
 import nl.newspaperrouter.driver.data.days.NetworkDaysRepository
+import nl.newspaperrouter.driver.data.days.readUpTo
 import nl.newspaperrouter.driver.data.driver.DriverApiClient
 import nl.newspaperrouter.driver.data.driver.NetworkDriverRepository
 import nl.newspaperrouter.driver.data.join.JoinApiClient
@@ -60,7 +62,7 @@ class AppContainer(context: Context) {
     fun createDaysViewModel(): DaysViewModel = DaysViewModel(
         daysRepository,
         driverRepository,
-        { file -> contentResolver.openInputStream(file)?.use { it.readBytes() } },
+        { file -> contentResolver.openInputStream(file)?.use { it.readUpTo(MAX_PDF_BYTES) } },
         Dispatchers.IO,
     )
 }

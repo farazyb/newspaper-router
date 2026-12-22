@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,11 +39,26 @@ class DaysViewModel(
         viewModelScope.launch(dispatcher) { load() }
     }
 
-    /** Uploads the PDF behind [file]; a second upload waits for the one running. */
+    /**
+     * Uploads the PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing for,
+     * such as one above the size limit, is shown as not a route list.
+     */
     fun upload(file: Uri) {
         viewModelScope.launch(dispatcher) {
-            readPdf(file)?.let { send(it) }
+            val pdf = readPdf(file)
+            if (pdf == null) {
+                mutableUiState.update { it.copy(upload = UploadState.NOT_A_ROUTE_LIST) }
+            } else {
+                send(pdf)
+            }
         }
+    }
+
+    /** Forgets everything of the driver that was joined, so the next driver on this phone starts clean. */
+    fun reset() {
+        viewModelScope.coroutineContext.cancelChildren()
+        lastPdf = null
+        mutableUiState.value = DaysUiState()
     }
 
     /** Uploads the file of the last failed upload again. */

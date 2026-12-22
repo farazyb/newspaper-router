@@ -1,4 +1,5 @@
 from conftest import create_invite_code, open_on_phone
+from backend.days.adapters.http import MAX_UPLOAD_BYTES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from route_list_pdf import Line, Street, build_route_list_pdf
@@ -120,3 +121,15 @@ def test_the_admin_cannot_share_a_route_list(logged_in_client: TestClient) -> No
 
     assert response.status_code == 403
     assert response.json()["code"] == "driver_only"
+
+
+def test_upload_larger_than_the_limit_is_refused_with_413_and_saves_nothing(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    phone = join_phone(app, logged_in_client, "Anna")
+
+    response = phone.post("/api/days", content=b"x" * (MAX_UPLOAD_BYTES + 1), headers=PDF)
+
+    assert response.status_code == 413
+    assert response.json()["code"] == "upload_too_large"
+    assert phone.get("/api/days").json() == []

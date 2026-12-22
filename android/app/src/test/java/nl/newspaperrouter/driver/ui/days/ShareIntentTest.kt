@@ -20,6 +20,28 @@ class ShareIntentTest {
     }
 
     @Test
+    fun `a share is uploaded when the activity starts fresh`() {
+        val intent = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, file)
+
+        assertEquals(file, intent.sharedPdfOnLaunch(restored = false))
+    }
+
+    @Test
+    fun `a share is not uploaded again when the activity is recreated`() {
+        val intent = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, file)
+
+        assertNull(intent.sharedPdfOnLaunch(restored = true))
+    }
+
+    @Test
+    fun `a share is not uploaded again when the app is reopened from recent apps`() {
+        val intent = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, file)
+            .addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+
+        assertNull(intent.sharedPdfOnLaunch(restored = false))
+    }
+
+    @Test
     fun `a share without a file is ignored`() {
         assertNull(Intent(Intent.ACTION_SEND).setType("application/pdf").sharedPdf())
     }

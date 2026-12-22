@@ -128,6 +128,36 @@ class DaysViewModelTest {
         assertEquals(2, repository.started)
     }
 
+    @Test
+    fun `a file that cannot be read is shown as not a route list and uploads nothing`() = runTest(dispatcher) {
+        val repository = FakeDaysRepository()
+        val viewModel = DaysViewModel(repository, FakeDriverRepository(DriverCode("D001")), { null }, dispatcher)
+
+        viewModel.upload(file)
+        advanceUntilIdle()
+
+        assertEquals(UploadState.NOT_A_ROUTE_LIST, viewModel.uiState.value.upload)
+        assertEquals(emptyList<List<Byte>>(), repository.uploads)
+    }
+
+    @Test
+    fun `reset forgets the driver code, the days and a failed upload`() = runTest(dispatcher) {
+        val repository = FakeDaysRepository(
+            listOf(almerePoort),
+            mutableListOf(UploadResult.FAILED, UploadResult.UPLOADED),
+        )
+        val viewModel = viewModel(repository)
+        viewModel.upload(file)
+        advanceUntilIdle()
+
+        viewModel.reset()
+        viewModel.retryUpload()
+        advanceUntilIdle()
+
+        assertEquals(DaysUiState(), viewModel.uiState.value)
+        assertEquals(1, repository.uploads.size)
+    }
+
     private fun viewModel(repository: DaysRepository) =
         DaysViewModel(repository, FakeDriverRepository(DriverCode("D001")), { byteArrayOf(7, 8) }, dispatcher)
 
