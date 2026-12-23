@@ -82,6 +82,43 @@ def test_days_come_newest_date_first(app: FastAPI, logged_in_client: TestClient)
     assert [day["delivery_date"] for day in days] == ["2026-05-30", "2026-05-23"]
 
 
+def printed_may_date(day_of_month: int) -> str:
+    return f"{day_of_month:02d}-05-2026".replace("0", "O")
+
+
+def test_a_driver_gets_only_their_14_newest_days(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    phone = join_phone(app, logged_in_client, "Anna")
+    for day_of_month in range(1, 16):
+        share(phone, almere_poort(date_text=printed_may_date(day_of_month)))
+
+    days = phone.get("/api/days").json()
+
+    assert [day["delivery_date"] for day in days] == [
+        f"2026-05-{day_of_month:02d}" for day_of_month in range(15, 1, -1)
+    ]
+
+
+def test_the_admin_gets_the_14_newest_days_counted_across_drivers(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    share(anna, almere_poort(date_text=printed_may_date(1)))
+    for day_of_month in range(2, 9):
+        share(anna, almere_poort(date_text=printed_may_date(day_of_month)))
+        share(bram, almere_poort(date_text=printed_may_date(day_of_month)))
+
+    days = logged_in_client.get("/api/days").json()
+
+    assert [(day["delivery_date"], day["driver_code"]) for day in days] == [
+        (f"2026-05-{day_of_month:02d}", driver_code)
+        for day_of_month in range(8, 1, -1)
+        for driver_code in ("D001", "D002")
+    ]
+
+
 def test_a_file_that_is_not_a_route_list_is_refused_and_saves_nothing(
     app: FastAPI, logged_in_client: TestClient
 ) -> None:
