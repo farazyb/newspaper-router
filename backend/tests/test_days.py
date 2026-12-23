@@ -43,8 +43,8 @@ def test_sharing_a_route_list_returns_its_day_with_stops_in_pdf_order(
         "district_name": "Almere Poort",
         "delivery_date": "2026-05-23",
         "stops": [
-            {"street": "TESTSTRAAT", "number": "317", "titles": ["HFD"]},
-            {"street": "TESTSTRAAT", "number": "331", "titles": ["NRC"]},
+            {"street": "TESTSTRAAT", "number": "317", "titles": ["HFD"], "delivery_point": None},
+            {"street": "TESTSTRAAT", "number": "331", "titles": ["NRC"], "delivery_point": None},
         ],
     }
 

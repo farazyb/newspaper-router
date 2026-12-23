@@ -8,6 +8,7 @@ from backend.access.domain.current_user import DriverUser
 from backend.api_error import ApiError
 from backend.days.domain.day import Day
 from backend.days.domain.not_a_route_list_error import NotARouteListError
+from backend.days.ports.address_register import AddressRegister
 from backend.days.ports.day_repository import DayRepository
 from backend.days.use_cases.share_route_list import share_route_list
 
@@ -21,6 +22,13 @@ def get_day_repository(request: Request) -> DayRepository:
 
 
 DayRepositoryDependency = Annotated[DayRepository, Depends(get_day_repository)]
+
+
+def get_address_register(request: Request) -> AddressRegister:
+    return request.app.state.address_register
+
+
+AddressRegisterDependency = Annotated[AddressRegister, Depends(get_address_register)]
 
 
 async def read_limited_body(request: Request) -> bytes:

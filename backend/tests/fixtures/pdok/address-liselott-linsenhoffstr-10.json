@@ -1,0 +1,17 @@
+{
+  "response":{
+    "numFound":2054,
+    "start":0,
+    "maxScore":15.171988,
+    "numFoundExact":true,
+    "docs":[{
+      "woonplaatsnaam":"Almere",
+      "straatnaam_verkort":"Liselott Linsenhoffstr",
+      "postcode":"1361CH",
+      "centroide_ll":"POINT(5.14921357 52.34353266)",
+      "nummeraanduiding_id":"0034200000099691",
+      "huisnummer":1,
+      "straatnaam":"Liselott Linsenhoffstraat"
+    }]
+  }
+}

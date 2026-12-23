@@ -1,0 +1,39 @@
+{
+  "response":{
+    "numFound":74,
+    "start":0,
+    "maxScore":9.332359,
+    "numFoundExact":true,
+    "docs":[{
+      "weergavenaam":"Overig Almere Poort Almere",
+      "gemeentenaam":"Almere"
+    },{
+      "weergavenaam":"Veluwse Poort Ede",
+      "gemeentenaam":"Ede"
+    },{
+      "weergavenaam":"Amsterdamse Poort e.o. Amsterdam",
+      "gemeentenaam":"Amsterdam"
+    },{
+      "weergavenaam":"Wijk 20 Poort van Zwolle Zwolle",
+      "gemeentenaam":"Zwolle"
+    },{
+      "weergavenaam":"Centrum Almere Buiten Almere",
+      "gemeentenaam":"Almere"
+    },{
+      "weergavenaam":"Centrum Almere Haven Almere",
+      "gemeentenaam":"Almere"
+    },{
+      "weergavenaam":"Centrum Almere Stad Almere",
+      "gemeentenaam":"Almere"
+    },{
+      "weergavenaam":"Overig Almere Buiten Almere",
+      "gemeentenaam":"Almere"
+    },{
+      "weergavenaam":"Overig Almere Haven Almere",
+      "gemeentenaam":"Almere"
+    },{
+      "weergavenaam":"Overig Almere Hout Almere",
+      "gemeentenaam":"Almere"
+    }]
+  }
+}
