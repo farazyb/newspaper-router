@@ -1,6 +1,8 @@
 import json
 import sqlite3
 from datetime import date
+from itertools import groupby
+from operator import itemgetter
 from pathlib import Path
 
 from backend.database import transaction
@@ -43,31 +45,31 @@ class SqliteDayRepository:
             ).fetchone()["code"]
         return Day(**route_list.model_dump(), driver_code=driver_code)
 
-    def list_days(self, driver_id: int | None) -> list[Day]:
+    def list_days(self, driver_id: int | None, limit: int) -> list[Day]:
         with transaction(self.database_path) as connection:
             rows = connection.execute(
-                "SELECT days.id, drivers.code AS driver_code, district_code, district_name,"
-                " delivery_date FROM days JOIN drivers ON drivers.id = days.driver_id"
+                "WITH listed AS (SELECT days.id, drivers.code AS driver_code, district_code,"
+                " district_name, delivery_date"
+                " FROM days JOIN drivers ON drivers.id = days.driver_id"
                 " WHERE ? IS NULL OR days.driver_id = ?"
-                " ORDER BY delivery_date DESC, district_code, drivers.code",
-                (driver_id, driver_id),
+                " ORDER BY delivery_date DESC, district_code, drivers.code LIMIT ?)"
+                " SELECT listed.*, street, number, titles FROM listed"
+                " JOIN stops ON stops.day_id = listed.id"
+                " ORDER BY delivery_date DESC, district_code, driver_code, position",
+                (driver_id, driver_id, limit),
             ).fetchall()
-            return [self.read_day(connection, row) for row in rows]
+        return [read_day(list(day_rows)) for _, day_rows in groupby(rows, itemgetter("id"))]
 
-    def read_day(self, connection: sqlite3.Connection, row: sqlite3.Row) -> Day:
-        stop_rows = connection.execute(
-            "SELECT street, number, titles FROM stops WHERE day_id = ? ORDER BY position",
-            (row["id"],),
-        ).fetchall()
-        return Day(
-            driver_code=row["driver_code"],
-            district_code=row["district_code"],
-            district_name=row["district_name"],
-            delivery_date=date.fromisoformat(row["delivery_date"]),
-            stops=[
-                Stop(
-                    street=stop["street"], number=stop["number"], titles=json.loads(stop["titles"])
-                )
-                for stop in stop_rows
-            ],
-        )
+
+def read_day(rows: list[sqlite3.Row]) -> Day:
+    first = rows[0]
+    return Day(
+        driver_code=first["driver_code"],
+        district_code=first["district_code"],
+        district_name=first["district_name"],
+        delivery_date=date.fromisoformat(first["delivery_date"]),
+        stops=[
+            Stop(street=row["street"], number=row["number"], titles=json.loads(row["titles"]))
+            for row in rows
+        ],
+    )

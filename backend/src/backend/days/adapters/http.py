@@ -6,7 +6,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.access.adapters.http import CurrentUserDependency
 from backend.access.domain.current_user import DriverUser
 from backend.api_error import ApiError
-from backend.days.domain.day import Day
+from backend.days.domain.day import MAX_LISTED_DAYS, Day
 from backend.days.domain.not_a_route_list_error import NotARouteListError
 from backend.days.ports.day_repository import DayRepository
 from backend.days.use_cases.share_route_list import share_route_list
@@ -56,6 +56,6 @@ async def share_day(
 
 @router.get("")
 def list_days(user: CurrentUserDependency, day_repository: DayRepositoryDependency) -> list[Day]:
-    """Return the driver's own days, or every driver's days for the admin, newest date first."""
+    """Return the driver's own 14 newest days, or the 14 newest of every driver for the admin."""
     driver_id = user.driver_id if isinstance(user, DriverUser) else None
-    return day_repository.list_days(driver_id)
+    return day_repository.list_days(driver_id, MAX_LISTED_DAYS)

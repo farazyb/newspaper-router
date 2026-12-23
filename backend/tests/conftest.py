@@ -272,7 +272,7 @@ class MemoryDayRepository:
         self.tables.days[key] = route_list.model_copy(deep=True)
         return self.to_day(driver_id, route_list)
 
-    def list_days(self, driver_id: int | None) -> list[Day]:
+    def list_days(self, driver_id: int | None, limit: int) -> list[Day]:
         days = [
             self.to_day(key_driver_id, route_list)
             for (key_driver_id, _, _), route_list in self.tables.days.items()
@@ -281,7 +281,7 @@ class MemoryDayRepository:
         return sorted(
             days,
             key=lambda day: (-day.delivery_date.toordinal(), day.district_code, day.driver_code),
-        )
+        )[:limit]
 
     def to_day(self, driver_id: int, route_list: RouteList) -> Day:
         driver = self.tables.driver(driver_id)

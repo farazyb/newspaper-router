@@ -14,8 +14,8 @@ class DayRepository(Protocol):
         """
         ...
 
-    def list_days(self, driver_id: int | None) -> list[Day]:
-        """Return the driver's days, or every driver's when `driver_id` is None.
+    def list_days(self, driver_id: int | None, limit: int) -> list[Day]:
+        """Return the driver's first `limit` days, or every driver's when `driver_id` is None.
 
         Newest delivery date first, then district code, then driver code.
         """
