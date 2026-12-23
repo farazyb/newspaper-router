@@ -23,9 +23,12 @@ from backend.access.ports.admin_repository import AdminRepository
 from backend.access.ports.device_repository import DeviceRepository
 from backend.access.ports.invite_repository import InviteRepository
 from backend.database import migrate
-from backend.days.adapters.http import get_day_repository
+from backend.days.adapters.http import get_address_register, get_day_repository
 from backend.days.adapters.sqlite_day_repository import SqliteDayRepository
+from backend.days.domain.address_register_unavailable_error import AddressRegisterUnavailableError
 from backend.days.domain.day import Day
+from backend.days.domain.register_address import RegisterAddress
+from backend.days.domain.register_district import RegisterDistrict
 from backend.days.domain.route_list import RouteList
 from backend.days.ports.day_repository import DayRepository
 from backend.drivers.adapters.http import get_driver_repository
@@ -39,6 +42,7 @@ from backend.drivers.ports.driver_repository import DriverRepository
 from backend.main import create_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pdok_addresses import RECORDED_ADDRESS_SEARCHES, RECORDED_DISTRICT_SEARCHES
 
 INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
 
@@ -311,6 +315,31 @@ class MemoryDeviceRepository:
         joined.device = joined.device.model_copy(update={"last_seen": last_seen})
 
 
+class MemoryAddressRegister:
+    """Address register that answers from searches recorded from PDOK, and counts them."""
+
+    def __init__(self) -> None:
+        self.addresses: dict[tuple[str, str], RegisterAddress] = dict(RECORDED_ADDRESS_SEARCHES)
+        self.districts: dict[str, list[RegisterDistrict]] = dict(RECORDED_DISTRICT_SEARCHES)
+        self.is_down = False
+        self.address_searches = 0
+        self.district_searches = 0
+
+    def find_districts(self, district_name: str) -> list[RegisterDistrict]:
+        self.fail_when_down()
+        self.district_searches += 1
+        return self.districts.get(district_name, [])
+
+    def find_address(self, municipality: str, street: str, number: str) -> RegisterAddress | None:
+        self.fail_when_down()
+        self.address_searches += 1
+        return self.addresses.get((municipality, f"{street} {number}"))
+
+    def fail_when_down(self) -> None:
+        if self.is_down:
+            raise AddressRegisterUnavailableError
+
+
 @pytest.fixture
 def database_path(tmp_path: Path) -> Path:
     return tmp_path / "app.db"
@@ -375,6 +404,11 @@ def day_repository(storage: str, database_path: Path, memory_tables: MemoryTable
 
 
 @pytest.fixture
+def address_register() -> MemoryAddressRegister:
+    return MemoryAddressRegister()
+
+
+@pytest.fixture
 def app(
     database_path: Path,
     clock: FakeClock,
@@ -383,6 +417,7 @@ def app(
     invite_repository: InviteRepository,
     device_repository: DeviceRepository,
     day_repository: DayRepository,
+    address_register: MemoryAddressRegister,
 ) -> FastAPI:
     app = create_app(database_path=database_path, clock=clock)
     app.dependency_overrides[get_admin_repository] = lambda: admin_repository
@@ -390,6 +425,7 @@ def app(
     app.dependency_overrides[get_invite_repository] = lambda: invite_repository
     app.dependency_overrides[get_device_repository] = lambda: device_repository
     app.dependency_overrides[get_day_repository] = lambda: day_repository
+    app.dependency_overrides[get_address_register] = lambda: address_register
     return app
 
 
