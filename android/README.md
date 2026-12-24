@@ -101,4 +101,4 @@ $env:DEVICE_TEST_ADMIN_PASSWORD = Read-Host -MaskInput 'Admin password'
 npx nx run android:device-test
 ```
 
-CI runs it on an emulator against a fresh backend.
+The backend looks the test's addresses up in real PDOK. CI runs it on an emulator against a fresh backend that asks a fake PDOK (`backend/tests/fake_pdok.py`) instead, set with `PDOK_URL`.

@@ -17,8 +17,8 @@ import java.io.File
 private const val WAIT_MILLIS = 30_000L
 
 /**
- * Shares a small route list PDF to the joined real app and sees its district and stops on Route lists,
- * against the real backend, see [BackendAdmin].
+ * Shares a small route list PDF to the joined real app and sees its district, stops and their BAG addresses on
+ * Route lists, against the real backend, see [BackendAdmin], which looks the addresses up in PDOK.
  */
 class ShareRouteListTest {
     @get:Rule
@@ -27,7 +27,7 @@ class ShareRouteListTest {
     private val backend = BackendAdmin()
 
     @Test
-    fun sharedRouteListShowsItsDistrictAndStopsOnRouteLists() {
+    fun sharedRouteListShowsItsDistrictStopsAndAddressesOnRouteLists() {
         val driver = backend.createDriver("Share test")
         try {
             ActivityScenario.launch(MainActivity::class.java).use { join(driver) }
@@ -36,9 +36,11 @@ class ShareRouteListTest {
                 waitForText("1315 900 Almere Poort")
                 composeRule.onNodeWithText("Saturday 23 May 2026").assertIsDisplayed()
                 composeRule.onNodeWithText("2 stops").assertIsDisplayed()
-                composeRule.onNodeWithText("TESTSTRAAT").assertIsDisplayed()
-                composeRule.onNodeWithText("307 · NRC").assertIsDisplayed()
-                composeRule.onNodeWithText("317 · HFD, HP").assertIsDisplayed()
+                composeRule.onNodeWithText("LISELOTT LINSENHOFFSTR").assertIsDisplayed()
+                composeRule.onNodeWithText("3 · NRC").assertIsDisplayed()
+                composeRule.onNodeWithText("Liselott Linsenhoffstraat 3, 1361CH Almere").assertIsDisplayed()
+                composeRule.onNodeWithText("10 · HFD, HP").assertIsDisplayed()
+                composeRule.onNodeWithText("Address not found").assertIsDisplayed()
             }
         } finally {
             backend.deleteDriver(driver.code)

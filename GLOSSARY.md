@@ -30,5 +30,7 @@ Domain terms. Use these words in code, issues, tests and specs; avoid the listed
 | **Stop** | One **delivery point** on one day's **route list**, with that day's **titles** and notes. | line, row, address |
 | **Title** | Newspaper on a **route list**, by its code, e.g. `TEL`, `NRC`, `AD`. | paper code, paper, krant |
 | **Delivery point** | Lasting identity of one address (one BAG address). Same address always gives same delivery point. Shared by all drivers. | point (alone), anchor, location |
+| **Line mapping** | Remembered link from one printed **route list** line (municipality + street as printed + number + addition) to its **delivery point**. Known line skips PDOK. | cache, alias |
+| **Unresolved stop** | **Stop** whose line matched no BAG address exactly; has no **delivery point** yet. | unknown address, failed stop |
 | **Drop spot** | Confirmed place where papers go, e.g. a mailbox. One or more **delivery points** share one. Shared by all drivers. | mailbox location, pin |
 | **Mutation** | Line in top section of a **route list**. `AF` = reminder of a new subscriber, so drivers who know the route by heart don't miss it. | change, new stop |
