@@ -70,7 +70,8 @@ private fun UploadNotice(upload: UploadState) {
         UploadState.IDLE -> null
         UploadState.UPLOADING -> R.string.days_uploading
         UploadState.NOT_A_ROUTE_LIST -> R.string.days_not_a_route_list
-        UploadState.FAILED -> R.string.days_upload_failed
+        UploadState.DISTRICT_NOT_FOUND, UploadState.ADDRESSES_UNAVAILABLE, UploadState.FAILED ->
+            R.string.days_upload_failed
     }
     words?.let { Text(stringResource(it), color = DriverTheme.colors.mute) }
 }

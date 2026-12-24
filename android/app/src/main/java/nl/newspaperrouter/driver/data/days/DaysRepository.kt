@@ -17,6 +17,12 @@ enum class UploadResult {
     /** The server says the file is not a route list; nothing was saved. */
     NOT_A_ROUTE_LIST,
 
+    /** The server finds no district by the route list's district name; nothing was saved. */
+    DISTRICT_NOT_FOUND,
+
+    /** The server could not reach the address register; nothing was saved. */
+    ADDRESSES_UNAVAILABLE,
+
     /** The upload failed: no connection, timeout or a server error. */
     FAILED,
 }
