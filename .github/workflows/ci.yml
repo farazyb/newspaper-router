@@ -128,9 +128,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Start a fake PDOK that answers with saved PDOK answers
+        run: |
+          nohup uv run python backend/tests/fake_pdok.py 8001 > "$RUNNER_TEMP/fake-pdok.log" 2>&1 &
+          timeout 60 bash -c 'until curl -sf "http://127.0.0.1:8001/free?q=Almere+Poort"; do sleep 1; done'
       - name: Start the backend with a fresh database and an admin password
         env:
           DATABASE_PATH: ${{ runner.temp }}/android-device.db
+          PDOK_URL: http://127.0.0.1:8001
         run: |
           printf '%s\n%s\n' "$DEVICE_TEST_ADMIN_PASSWORD" "$DEVICE_TEST_ADMIN_PASSWORD" | uv run admin-password
           nohup uv run uvicorn backend.main:app --port 8000 > "$RUNNER_TEMP/backend.log" 2>&1 &
@@ -171,6 +176,7 @@ jobs:
             android/app/build/reports/androidTests
             android/app/build/outputs/androidTest-results
             ${{ runner.temp }}/backend.log
+            ${{ runner.temp }}/fake-pdok.log
 
   android-apk:
     needs: affected
