@@ -10,7 +10,14 @@ data class DeliveryPoint(
     val addition: String,
     val postcode: String,
     val city: String,
-)
+) {
+    /** The address as BAG writes it, e.g. `Markerkant 12 6-20, 1314AK Almere`; no postcode when BAG has none. */
+    fun address(): String {
+        val houseNumber = "$number$letter" + if (addition.isEmpty()) "" else "-$addition"
+        val place = listOf(postcode, city).filter { it.isNotEmpty() }.joinToString(" ")
+        return "$street $houseNumber, $place"
+    }
+}
 
 /**
  * One delivery point of a route list, with the [titles] to deliver there. [street] and [number] are as printed;

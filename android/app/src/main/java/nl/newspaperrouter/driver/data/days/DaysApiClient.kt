@@ -12,11 +12,30 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import java.util.concurrent.TimeUnit
 
 private const val NOT_A_ROUTE_LIST = "not_a_route_list"
+private const val DISTRICT_NOT_FOUND = "district_not_found"
+private const val ADDRESS_LOOKUP_UNAVAILABLE = "address_lookup_unavailable"
+private const val UPLOAD_WAIT_MINUTES = 2L
 
 @Serializable
-private data class StopAnswer(val street: String, val number: String, val titles: List<String>)
+private data class DeliveryPointAnswer(
+    val street: String,
+    val number: Int,
+    val letter: String,
+    val addition: String,
+    val postcode: String,
+    val city: String,
+)
+
+@Serializable
+private data class StopAnswer(
+    val street: String,
+    val number: String,
+    val titles: List<String>,
+    @SerialName("delivery_point") val deliveryPoint: DeliveryPointAnswer? = null,
+)
 
 @Serializable
 private data class DayAnswer(
@@ -26,11 +45,13 @@ private data class DayAnswer(
     val stops: List<StopAnswer>,
 )
 
-/** The server says the uploaded file is not a route list. */
-class NotARouteListException : Exception("The file is not a route list")
+/** The server refused the uploaded route list with error [code], saving nothing. */
+class RefusedUploadException(val code: String) : Exception("The server refused the route list: $code")
 
 /** Calls `GET /api/days` and `POST /api/days` on the backend at [baseUrl], e.g. `http://localhost:8000`. */
 class DaysApiClient(private val httpClient: OkHttpClient, private val baseUrl: String) {
+    private val uploadClient = httpClient.newBuilder().readTimeout(UPLOAD_WAIT_MINUTES, TimeUnit.MINUTES).build()
+
     /** Fetches the days. Blocks the calling thread; throws [IOException] when the call fails. */
     fun fetchDays(): List<Day> {
         val request = Request.Builder().url("$baseUrl/api/days").build()
@@ -41,25 +62,40 @@ class DaysApiClient(private val httpClient: OkHttpClient, private val baseUrl: S
     }
 
     /**
-     * Sends [pdf] as the body of the upload. Blocks the calling thread.
-     * Throws [NotARouteListException] when the server refuses the file, [IOException] when the call fails.
+     * Sends [pdf] as the body of the upload and waits up to two minutes, as the server looks up the addresses of a
+     * district's new stops. Blocks the calling thread. Throws [RefusedUploadException] when the server refuses the
+     * file as not a route list, its district as not found or cannot look up the addresses, [IOException] when the
+     * call fails otherwise.
      */
     fun upload(pdf: ByteArray) {
         val body = pdf.toRequestBody("application/pdf".toMediaType())
         val request = Request.Builder().url("$baseUrl/api/days").post(body).build()
-        httpClient.newCall(request).execute().use { response ->
+        uploadClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) return
-            if (parseErrorCode(response.body.string()) == NOT_A_ROUTE_LIST) throw NotARouteListException()
+            val code = parseErrorCode(response.body.string())
+            if (code in REFUSALS) throw RefusedUploadException(checkNotNull(code))
             throw IOException("Upload failed with HTTP ${response.code}")
         }
     }
 }
 
+private val REFUSALS = setOf(NOT_A_ROUTE_LIST, DISTRICT_NOT_FOUND, ADDRESS_LOOKUP_UNAVAILABLE)
+
+/** Upload result the server's refusal [code] stands for. */
+fun uploadResultOf(code: String) = when (code) {
+    DISTRICT_NOT_FOUND -> UploadResult.DISTRICT_NOT_FOUND
+    ADDRESS_LOOKUP_UNAVAILABLE -> UploadResult.ADDRESSES_UNAVAILABLE
+    else -> UploadResult.NOT_A_ROUTE_LIST
+}
+
+private fun toDeliveryPoint(answer: DeliveryPointAnswer) =
+    DeliveryPoint(answer.street, answer.number, answer.letter, answer.addition, answer.postcode, answer.city)
+
 private fun toDay(answer: DayAnswer) = Day(
     districtCode = answer.districtCode,
     districtName = answer.districtName,
     deliveryDate = LocalDate.parse(answer.deliveryDate),
-    stops = answer.stops.map { Stop(it.street, it.number, it.titles) },
+    stops = answer.stops.map { Stop(it.street, it.number, it.titles, it.deliveryPoint?.let(::toDeliveryPoint)) },
 )
 
 private fun parseDays(text: String): List<Day> = try {

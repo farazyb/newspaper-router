@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.days.Day
@@ -63,8 +64,8 @@ class DaysScreenTest {
 
         composeRule.onNodeWithText("Liselott Linsenhoffstraat 3, 1361CH Almere").assertIsDisplayed()
         composeRule.onNodeWithText("Address not found").assertIsDisplayed()
-        composeRule.onNodeWithText("Markerkant 12 6-20, 1314AK Almere").assertIsDisplayed()
-        composeRule.onNodeWithText("Audre Lordestraat 1A, 1349NC Almere").assertIsDisplayed()
+        composeRule.onNodeWithText("Markerkant 12 6-20, 1314AK Almere").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Audre Lordestraat 1A, 1349NC Almere").performScrollTo().assertIsDisplayed()
     }
 
     @Test

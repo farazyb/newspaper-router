@@ -99,5 +99,7 @@ class DaysViewModel(
 private fun UploadResult.toUploadState() = when (this) {
     UploadResult.UPLOADED -> UploadState.IDLE
     UploadResult.NOT_A_ROUTE_LIST -> UploadState.NOT_A_ROUTE_LIST
-    UploadResult.DISTRICT_NOT_FOUND, UploadResult.ADDRESSES_UNAVAILABLE, UploadResult.FAILED -> UploadState.FAILED
+    UploadResult.DISTRICT_NOT_FOUND -> UploadState.DISTRICT_NOT_FOUND
+    UploadResult.ADDRESSES_UNAVAILABLE -> UploadState.ADDRESSES_UNAVAILABLE
+    UploadResult.FAILED -> UploadState.FAILED
 }
