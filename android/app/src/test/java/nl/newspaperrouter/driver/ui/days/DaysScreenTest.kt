@@ -15,6 +15,7 @@ import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.days.almerePoort
+import nl.newspaperrouter.driver.data.days.almerePoortWithAddresses
 import nl.newspaperrouter.driver.data.driver.DriverCode
 import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
@@ -54,6 +55,42 @@ class DaysScreenTest {
         composeRule.onNodeWithText("307 · NRC").assertIsDisplayed()
         composeRule.onNodeWithText("317 · HFD, HP").assertIsDisplayed()
         composeRule.onNodeWithText("TESTZICHT").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows the bag address under each stop, or that none was found`() {
+        showScreen(FakeDaysRepository(listOf(almerePoortWithAddresses)))
+
+        composeRule.onNodeWithText("Liselott Linsenhoffstraat 3, 1361CH Almere").assertIsDisplayed()
+        composeRule.onNodeWithText("Address not found").assertIsDisplayed()
+        composeRule.onNodeWithText("Markerkant 12 6-20, 1314AK Almere").assertIsDisplayed()
+        composeRule.onNodeWithText("Audre Lordestraat 1A, 1349NC Almere").assertIsDisplayed()
+    }
+
+    @Test
+    fun `says the district was not found and offers no try again`() {
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.DISTRICT_NOT_FOUND))
+        showScreen(repository).upload(file)
+
+        composeRule
+            .onNodeWithText("The district on this route list was not found. Nothing was saved.")
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText("Try again").assertCountEquals(0)
+    }
+
+    @Test
+    fun `says the addresses could not be looked up and try again sends the file again`() {
+        val repository = FakeDaysRepository(
+            uploadResults = mutableListOf(UploadResult.ADDRESSES_UNAVAILABLE, UploadResult.UPLOADED),
+        )
+        showScreen(repository).upload(file)
+        composeRule
+            .onNodeWithText("Could not look up the addresses. Nothing was saved. Try again later.")
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithText("Try again").performClick()
+
+        assertEquals(2, repository.uploads.size)
     }
 
     @Test
