@@ -8,6 +8,9 @@
     <string name="days_pick">Pick route list</string>
     <string name="days_uploading">Uploading route list…</string>
     <string name="days_not_a_route_list">This file is not a route list. Share or pick a route list PDF.</string>
+    <string name="days_district_not_found">The district on this route list was not found. Nothing was saved.</string>
+    <string name="days_addresses_unavailable">Could not look up the addresses. Nothing was saved. Try again later.</string>
+    <string name="days_address_not_found">Address not found</string>
     <string name="days_upload_failed">Could not upload the route list. Try again.</string>
     <string name="days_load_failed">Could not load your route lists. Try again.</string>
     <string name="days_try_again">Try again</string>
