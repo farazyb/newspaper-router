@@ -6,6 +6,7 @@ dependencies = [
     "agent",
     "alembic>=1.20.1",
     "fastapi",
+    "httpx",
     "pdfplumber>=0.11.11",
     "uvicorn",
 ]

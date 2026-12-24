@@ -27,9 +27,12 @@ from backend.days.adapters.http import get_address_register, get_day_repository
 from backend.days.adapters.sqlite_day_repository import SqliteDayRepository
 from backend.days.domain.address_register_unavailable_error import AddressRegisterUnavailableError
 from backend.days.domain.day import Day
+from backend.days.domain.delivery_point import DeliveryPoint
+from backend.days.domain.house_number import HouseNumber, read_house_number
 from backend.days.domain.register_address import RegisterAddress
 from backend.days.domain.register_district import RegisterDistrict
 from backend.days.domain.route_list import RouteList
+from backend.days.domain.stop import Stop
 from backend.days.ports.day_repository import DayRepository
 from backend.drivers.adapters.http import get_driver_repository
 from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
@@ -135,6 +138,9 @@ class MemoryTables:
         self.devices: dict[str, MemoryDevice] = {}
         self.last_device_id = 0
         self.days: dict[tuple[int, str, date], RouteList] = {}
+        self.municipalities: dict[str, str] = {}
+        self.delivery_points: dict[str, DeliveryPoint] = {}
+        self.line_mappings: dict[tuple[str, str, int, str], str] = {}
 
     def driver(self, driver_id: int) -> MemoryDriver:
         return self.drivers[driver_id - 1]
@@ -271,10 +277,33 @@ class MemoryDayRepository:
     def __init__(self, tables: MemoryTables) -> None:
         self.tables = tables
 
-    def save_day(self, driver_id: int, route_list: RouteList) -> Day:
-        key = (driver_id, route_list.district_code, route_list.delivery_date)
-        self.tables.days[key] = route_list.model_copy(deep=True)
-        return self.to_day(driver_id, route_list)
+    def find_municipality(self, district_code: str) -> str | None:
+        return self.tables.municipalities.get(district_code)
+
+    def find_delivery_point(
+        self, municipality: str, street: str, house_number: HouseNumber
+    ) -> DeliveryPoint | None:
+        bag_address_id = self.tables.line_mappings.get(
+            (municipality, street, house_number.number, house_number.addition)
+        )
+        return None if bag_address_id is None else self.tables.delivery_points[bag_address_id]
+
+    def save_day(self, driver_id: int, route_list: RouteList, municipality: str) -> Day:
+        self.tables.municipalities.setdefault(route_list.district_code, municipality)
+        stops = [self.save_line(municipality, stop) for stop in route_list.stops]
+        saved = route_list.model_copy(update={"stops": stops}, deep=True)
+        self.tables.days[driver_id, route_list.district_code, route_list.delivery_date] = saved
+        return self.to_day(driver_id, saved)
+
+    def save_line(self, municipality: str, stop: Stop) -> Stop:
+        point = stop.delivery_point
+        if point is None:
+            return stop
+        kept = self.tables.delivery_points.setdefault(point.bag_address_id, point)
+        house_number = read_house_number(stop.number)
+        line = (municipality, stop.street, house_number.number, house_number.addition)
+        self.tables.line_mappings.setdefault(line, point.bag_address_id)
+        return stop.model_copy(update={"delivery_point": kept})
 
     def list_days(self, driver_id: int | None) -> list[Day]:
         days = [

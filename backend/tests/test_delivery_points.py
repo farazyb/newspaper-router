@@ -1,3 +1,4 @@
+from backend.days.domain.day import Day
 from backend.days.domain.register_address import RegisterAddress
 from conftest import MemoryAddressRegister
 from fastapi import FastAPI
@@ -22,10 +23,11 @@ def delivery_point(address: RegisterAddress) -> dict[str, object]:
     return address.model_dump(exclude={"short_street"})
 
 
-def delivery_points(day: dict[str, object]) -> list[object]:
-    stops = day["stops"]
-    assert isinstance(stops, list)
-    return [stop["delivery_point"] for stop in stops]
+def delivery_points(day: object) -> list[dict[str, object] | None]:
+    stops = Day.model_validate(day).stops
+    return [
+        None if stop.delivery_point is None else stop.delivery_point.model_dump() for stop in stops
+    ]
 
 
 def test_a_stop_shows_the_bag_address_its_cut_off_street_name_matches(
