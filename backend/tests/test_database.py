@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from backend.access.adapters.sqlite_device_repository import SqliteDeviceRepository
 from backend.database import database_path_from_env, migrate, transaction
+from backend.days.adapters.sqlite_day_repository import SqliteDayRepository
 from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
 from backend.hashing import hash_secret
 from backend.main import create_app
@@ -51,3 +52,30 @@ def test_devices_that_joined_before_device_ids_keep_working_and_get_ids_in_join_
     assert device_session.driver.driver_code == "D001"
     devices = SqliteDriverRepository(database_path).list_drivers()[0].devices
     assert [(device.id, device.created.hour) for device in devices] == [(1, 9), (2, 10)]
+
+
+def test_days_saved_with_newspaper_codes_only_keep_their_newspapers(database_path: Path) -> None:
+    migrate(database_path, "0006")
+    with transaction(database_path) as connection:
+        connection.execute("INSERT INTO drivers (code, name) VALUES ('D001', 'Anna')")
+        connection.execute(
+            "INSERT INTO days (driver_id, district_code, district_name, delivery_date)"
+            " VALUES (1, '1315 900', 'Almere Poort', '2026-05-23')"
+        )
+        connection.execute(
+            "INSERT INTO stops (day_id, position, street, number, titles)"
+            """ VALUES (1, 0, 'VOORBEELDWEG', '8', '["TEL", "NRC"]')"""
+        )
+
+    migrate(database_path)
+
+    day = SqliteDayRepository(database_path).list_days(None, 1)[0].model_dump()
+    assert day["stops"][0]["titles"] == [
+        {"code": "TEL", "count": None, "days": "", "name": ""},
+        {"code": "NRC", "count": None, "days": "", "name": ""},
+    ]
+    assert (day["stops"][0]["notes"], day["stops"][0]["new_subscriber"], day["mutations"]) == (
+        [],
+        False,
+        [],
+    )
