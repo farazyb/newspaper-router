@@ -17,10 +17,9 @@ def upgrade() -> None:
 
 
 def drop_cities_from_streets() -> None:
-    """Rewrite streets saved as 'STREET, CITY' to the street alone, as route lists are now read.
+    """Rewrite streets saved as 'STREET, CITY' to the street alone.
 
-    Without it an address picked for such a line is not found again. Where the line without
-    the city has a pick too, that one is kept.
+    Where the line without the city has a pick too, that one is kept.
     """
     without_city = "substr(street, 1, instr(street, ',') - 1)"
     with_city = "instr(street, ',') > 0"

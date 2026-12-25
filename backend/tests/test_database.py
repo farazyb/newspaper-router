@@ -105,7 +105,6 @@ def save_picked_line(database_path: Path, street: str, point_id: int, address: s
 def test_an_address_picked_for_a_street_printed_with_its_city_still_matches(
     database_path: Path,
 ) -> None:
-    """Issue #83 drops the city from a street header; picks of issue #84 were saved with it."""
     migrate(database_path, "0006")
     bag_address_id = AUDRE_LORDESTRAAT_1_B.bag_address_id
     save_picked_line(database_path, "AUDRE LORDESTR, ALMERE", 1, bag_address_id)
@@ -140,7 +139,6 @@ def test_an_address_picked_for_a_street_printed_with_its_city_still_matches(
 def test_a_line_picked_both_with_and_without_the_city_keeps_the_pick_without_it(
     database_path: Path,
 ) -> None:
-    """Issue #83: a street carries its city only where a route list prints it first."""
     migrate(database_path, "0006")
     save_picked_line(
         database_path, "AUDRE LORDESTR, ALMERE", 1, AUDRE_LORDESTRAAT_1_A.bag_address_id

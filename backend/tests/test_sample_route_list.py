@@ -14,12 +14,12 @@ SAMPLE = Path(__file__).parents[2] / "specs" / "samples" / "Almere Poort wijk 90
 
 @pytest.fixture
 def storage() -> str:
-    """Keep what the sheet holds in memory, so none of it is written to disk."""
+    """Keep what the sheet holds in memory only."""
     return "memory"
 
 
 def summarize(day: dict[str, Any]) -> dict[str, object]:
-    """Reduce a day to counts, so that a failure prints no name or address."""
+    """Reduce a day to counts, leaving out names and addresses."""
     titles = [title for stop in day["stops"] for title in stop["titles"]]
     subscribers = Counter(title["code"] for title in titles if title["count"] is None)
     shops: Counter[str] = Counter()

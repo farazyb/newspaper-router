@@ -13,7 +13,7 @@ Word = dict[str, Any]
 
 
 def read_words(page: Page) -> list[Word]:
-    """Split words at gaps over 2 points: a count and the days next to it are 2.4 apart."""
+    """Split words at gaps over 2 points."""
     return page.extract_words(x_tolerance=2, extra_attrs=["fontname"])
 
 
