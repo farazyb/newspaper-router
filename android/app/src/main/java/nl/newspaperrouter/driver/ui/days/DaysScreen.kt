@@ -30,9 +30,12 @@ import java.util.Locale
 
 private val dateHeading = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
 
-/** Route lists screen, showing the state held by [viewModel]; [onPick] opens the file picker. */
+/**
+ * Route lists screen, showing the state held by [viewModel]; [onPick] opens the file picker and [onCheck] the
+ * address check of an unresolved stop.
+ */
 @Composable
-fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit) {
+fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit, onCheck: (Day, Stop) -> Unit = { _, _ -> }) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = DriverTheme.colors

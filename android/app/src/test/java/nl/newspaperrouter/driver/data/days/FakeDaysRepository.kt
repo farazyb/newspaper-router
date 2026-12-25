@@ -11,6 +11,7 @@ val almerePoort = Day(
         Stop("TESTSTRAAT", "317", listOf("HFD", "HP")),
         Stop("TESTZICHT", "5", listOf("AD")),
     ),
+    id = 1,
 )
 
 val almerePoortWithAddresses = almerePoort.copy(

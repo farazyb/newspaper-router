@@ -39,6 +39,7 @@ private data class StopAnswer(
 
 @Serializable
 private data class DayAnswer(
+    val id: Long,
     @SerialName("district_code") val districtCode: String,
     @SerialName("district_name") val districtName: String,
     @SerialName("delivery_date") val deliveryDate: String,
@@ -96,6 +97,7 @@ private fun toDay(answer: DayAnswer) = Day(
     districtName = answer.districtName,
     deliveryDate = LocalDate.parse(answer.deliveryDate),
     stops = answer.stops.map { Stop(it.street, it.number, it.titles, it.deliveryPoint?.let(::toDeliveryPoint)) },
+    id = answer.id,
 )
 
 private fun parseDays(text: String): List<Day> = try {

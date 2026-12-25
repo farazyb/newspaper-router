@@ -14,6 +14,7 @@ import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
+import nl.newspaperrouter.driver.data.days.Stop
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.days.almerePoort
 import nl.newspaperrouter.driver.data.days.almerePoortWithAddresses
@@ -34,6 +35,8 @@ class DaysScreenTest {
     val composeRule = createComposeRule()
 
     private var picks = 0
+
+    private val checked = mutableListOf<Pair<Day, Stop>>()
 
     private val file = Uri.parse("content://shared/wijk-900.pdf")
 
@@ -66,6 +69,16 @@ class DaysScreenTest {
         composeRule.onNodeWithText("Address not found").assertIsDisplayed()
         composeRule.onNodeWithText("Markerkant 12 6-20, 1314AK Almere").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Audre Lordestraat 1A, 1349NC Almere").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `offers to check the address of an unresolved stop only`() {
+        showScreen(FakeDaysRepository(listOf(almerePoortWithAddresses)))
+
+        composeRule.onAllNodesWithText("Check address").assertCountEquals(1)
+        composeRule.onNodeWithText("Check address").performClick()
+
+        assertEquals(listOf(almerePoortWithAddresses to almerePoortWithAddresses.stops[1]), checked)
     }
 
     @Test
@@ -233,7 +246,11 @@ class DaysScreenTest {
 
     private fun showScreen(repository: DaysRepository): DaysViewModel {
         val viewModel = newViewModel(repository)
-        composeRule.setContent { DriverTheme { DaysScreen(viewModel, onPick = { picks += 1 }) } }
+        composeRule.setContent {
+            DriverTheme {
+                DaysScreen(viewModel, onPick = { picks += 1 }, onCheck = { day, stop -> checked += day to stop })
+            }
+        }
         return viewModel
     }
 }
