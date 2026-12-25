@@ -97,7 +97,7 @@ private fun toDay(answer: DayAnswer) = Day(
     districtCode = answer.districtCode,
     districtName = answer.districtName,
     deliveryDate = LocalDate.parse(answer.deliveryDate),
-    stops = answer.stops.map { Stop(it.street, it.number, it.titles, it.deliveryPoint?.let(::toDeliveryPoint)) },
+    stops = answer.stops.map { Stop(it.street, it.number, it.titles.map(::Title), it.deliveryPoint?.let(::toDeliveryPoint)) },
     id = answer.id,
 )
 

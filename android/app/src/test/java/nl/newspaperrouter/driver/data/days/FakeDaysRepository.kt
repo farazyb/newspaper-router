@@ -7,9 +7,9 @@ val almerePoort = Day(
     districtName = "Almere Poort",
     deliveryDate = LocalDate.of(2026, 5, 23),
     stops = listOf(
-        Stop("TESTSTRAAT", "307", listOf("NRC")),
-        Stop("TESTSTRAAT", "317", listOf("HFD", "HP")),
-        Stop("TESTZICHT", "5", listOf("AD")),
+        Stop("TESTSTRAAT", "307", listOf(Title("NRC"))),
+        Stop("TESTSTRAAT", "317", listOf(Title("HFD"), Title("HP"))),
+        Stop("TESTZICHT", "5", listOf(Title("AD"))),
     ),
     id = 1,
 )
@@ -19,12 +19,12 @@ val almerePoortWithAddresses = almerePoort.copy(
         Stop(
             "LISELOTT LINSENHOFFSTR",
             "3",
-            listOf("HFD"),
+            listOf(Title("HFD")),
             DeliveryPoint("Liselott Linsenhoffstraat", 3, "", "", "1361CH", "Almere"),
         ),
-        Stop("LISELOTT LINSENHOFFSTR", "10", listOf("NRC")),
-        Stop("MARKERKANT 12", "6 20", listOf("TEL"), DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere")),
-        Stop("AUDRE LORDESTR", "1 A", listOf("AD"), DeliveryPoint("Audre Lordestraat", 1, "A", "", "1349NC", "Almere")),
+        Stop("LISELOTT LINSENHOFFSTR", "10", listOf(Title("NRC"))),
+        Stop("MARKERKANT 12", "6 20", listOf(Title("TEL")), DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere")),
+        Stop("AUDRE LORDESTR", "1 A", listOf(Title("AD")), DeliveryPoint("Audre Lordestraat", 1, "A", "", "1349NC", "Almere")),
     ),
 )
 

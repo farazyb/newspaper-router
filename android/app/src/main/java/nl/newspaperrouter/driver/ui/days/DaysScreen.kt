@@ -148,7 +148,7 @@ private fun DayCard(day: Day, onCheck: (Day, Stop) -> Unit) {
 
 @Composable
 private fun StopRow(stop: Stop, onCheck: () -> Unit) {
-    val titles = stop.titles.joinToString(", ")
+    val titles = stop.titles.joinToString(", ") { it.code }
     Column {
         Text(stringResource(R.string.days_stop, stop.number, titles), color = DriverTheme.colors.mute)
         val point = stop.deliveryPoint

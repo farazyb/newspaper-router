@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +16,7 @@ import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
 import nl.newspaperrouter.driver.data.days.Stop
+import nl.newspaperrouter.driver.data.days.Title
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.days.almerePoort
 import nl.newspaperrouter.driver.data.days.almerePoortWithAddresses
@@ -57,7 +59,8 @@ class DaysScreenTest {
         composeRule.onNodeWithText("3 stops").assertIsDisplayed()
         composeRule.onNodeWithText("TESTSTRAAT").assertIsDisplayed()
         composeRule.onNodeWithText("307 · NRC").assertIsDisplayed()
-        composeRule.onNodeWithText("317 · HFD, HP").assertIsDisplayed()
+        composeRule.onNodeWithText("317 · HFD").assertIsDisplayed()
+        composeRule.onNodeWithText("317 · HP").assertIsDisplayed()
         composeRule.onNodeWithText("TESTZICHT").performScrollTo().assertIsDisplayed()
     }
 
@@ -79,6 +82,70 @@ class DaysScreenTest {
         composeRule.onNodeWithText("Check address").performClick()
 
         assertEquals(listOf(almerePoortWithAddresses to almerePoortWithAddresses.stops[1]), checked)
+    }
+
+    @Test
+    fun `shows one line for each newspaper with its count, days and name`() {
+        val titles = listOf(
+            Title("TEL", days = "ZA", name = "Bakker"),
+            Title("NRC", days = "DO-ZA"),
+            Title("AD", count = 3, name = "Winkel Voorbeeld"),
+            Title("HP", count = 1),
+        )
+        showScreen(FakeDaysRepository(listOf(almerePoort.copy(stops = listOf(Stop("TESTSTRAAT", "24", titles))))))
+
+        composeRule.onNodeWithText("24 · TEL · ZA · Bakker").assertIsDisplayed()
+        composeRule.onNodeWithText("24 · NRC · DO-ZA").assertIsDisplayed()
+        composeRule.onNodeWithText("24 · AD ×3 · Winkel Voorbeeld").assertIsDisplayed()
+        composeRule.onNodeWithText("24 · HP ×1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `shows a stop's newspapers, address, notes and new subscriber flag in that order`() {
+        val stop = almerePoortWithAddresses.stops.first().copy(
+            notes = listOf("achter het hek", "eerst bellen"),
+            newSubscriber = true,
+        )
+        showScreen(FakeDaysRepository(listOf(almerePoort.copy(stops = listOf(stop)))))
+
+        val tops = listOf(
+            "3 · HFD",
+            "Liselott Linsenhoffstraat 3, 1361CH Almere",
+            "achter het hek",
+            "eerst bellen",
+            "New subscriber",
+        ).map { composeRule.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
+
+        assertEquals(tops.sortedBy { it.value }, tops)
+    }
+
+    @Test
+    fun `flags only the stop that has a new subscriber`() {
+        val stops = listOf(
+            almerePoort.stops[0],
+            almerePoort.stops[1].copy(newSubscriber = true),
+        )
+        showScreen(FakeDaysRepository(listOf(almerePoort.copy(stops = stops))))
+
+        composeRule.onAllNodesWithText("New subscriber").assertCountEquals(1)
+    }
+
+    @Test
+    fun `lists the mutations between the stop count and the first street`() {
+        val line = "XX · 23-05-2026 · TEL · 1 · ZA · Testlaan 8, ALMERE · Smit"
+        showScreen(FakeDaysRepository(listOf(almerePoort.copy(mutations = listOf(line)))))
+
+        val tops = listOf("3 stops", "Mutations", line, "TESTSTRAAT")
+            .map { composeRule.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
+
+        assertEquals(tops.sortedBy { it.value }, tops)
+    }
+
+    @Test
+    fun `shows no mutations heading when the sheet left none`() {
+        showScreen(FakeDaysRepository(listOf(almerePoort)))
+
+        composeRule.onAllNodesWithText("Mutations").assertCountEquals(0)
     }
 
     @Test
