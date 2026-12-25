@@ -157,7 +157,7 @@ private fun DayCard(day: Day, onCheck: (Day, Stop) -> Unit) {
 
 @Composable
 private fun Mutations(lines: List<String>) {
-    Column(Modifier.padding(top = Spacing.s8)) {
+    Column(Modifier.padding(top = Spacing.s8), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         Text(stringResource(R.string.days_mutations))
         lines.forEach { Text(it, color = DriverTheme.colors.mute) }
     }
