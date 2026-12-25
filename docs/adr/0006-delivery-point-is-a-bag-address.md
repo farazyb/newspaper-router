@@ -9,6 +9,7 @@ v1 input is the supplier's route list PDF (not photos). Same address must always
 - **Delivery point = one BAG address**, matched on BAG address id only. No coordinate or radius matching. Apartments in one block = separate delivery points; grouping comes from a shared drop spot.
 - **Server parses** the PDF in memory, never stores it. One Python parser for Android and later iOS web.
 - **Line mapping:** each resolved line (municipality + street as printed + number + addition) remembered → its delivery point. Known lines skip PDOK: fast, and safe from PDOK ranking or coordinate changes. Driver's fix for an unresolved line saved the same way, so asked once ever.
+- **Driver's pick** (issue #84): one driver's pick counts for every driver, also for stops already saved without an address. It never replaces an address; of two different picks the first saved stays. No undo in the app, so picking takes a tap and then "Save address".
 - Delivery points store the address; shared by all drivers.
 
 ## Considered Options
