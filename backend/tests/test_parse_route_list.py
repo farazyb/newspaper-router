@@ -232,6 +232,20 @@ def test_a_count_of_two_digits_is_read_wherever_it_is_aligned(count_offset: floa
     assert parse_route_list(pdf)[0].stops[0].titles == [Title(code="AD", count=12, days="DO-ZA")]
 
 
+@pytest.mark.parametrize(
+    ("mark", "printed", "count"),
+    [("XX", 3, 3), ("LV", "", None)],
+    ids=["another-mark", "no-digits"],
+)
+def test_only_the_digits_before_st_are_read_as_the_count(
+    mark: str, printed: int | str, count: int | None
+) -> None:
+    line = Line("70", "AD", days="ZA", count=printed, copies_mark=mark)
+    pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), line]]])
+
+    assert parse_route_list(pdf)[0].stops[0].titles == [Title(code="AD", count=count, days="ZA")]
+
+
 def test_a_numbered_line_without_a_newspaper_still_owns_the_lines_below_it() -> None:
     pdf = build_route_list_pdf(
         [

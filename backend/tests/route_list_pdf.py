@@ -27,9 +27,10 @@ class Line:
     title: str
     days: str = ""
     name: str = ""
-    count: int | None = None
+    count: int | str | None = None
     name_rise: float = 0
     count_offset: float = 112
+    copies_mark: str = "LV"
 
 
 @dataclass
@@ -111,11 +112,16 @@ def draw_mutations(canvas: Canvas, mutations: Sequence[Mutation], address_headin
 
 
 def draw_newspaper(
-    canvas: Canvas, item: Line | Continuation, x: int, top: float, count_offset: float = 112
+    canvas: Canvas,
+    item: Line | Continuation,
+    x: int,
+    top: float,
+    count_offset: float = 112,
+    copies_mark: str = "LV",
 ) -> None:
     draw_text(canvas, x + 48, top, item.title)
     if item.count is not None:
-        draw_text(canvas, x + 90, top, "LV")
+        draw_text(canvas, x + 90, top, copies_mark)
         draw_text(canvas, x + count_offset, top, f"{item.count}st.")
     if item.days:
         draw_text(canvas, x + 136, top, item.days)
@@ -128,7 +134,7 @@ def draw_item(canvas: Canvas, item: Item, x: int, top: float) -> None:
             draw_rule(canvas, x, x + COLUMN_WIDTH, top + 10.2)
         case Line():
             draw_text(canvas, x, top, item.number, "Courier-Bold")
-            draw_newspaper(canvas, item, x, top, item.count_offset)
+            draw_newspaper(canvas, item, x, top, item.count_offset, item.copies_mark)
             if item.name:
                 draw_text(canvas, x + 179, top - item.name_rise, item.name)
         case Continuation():
