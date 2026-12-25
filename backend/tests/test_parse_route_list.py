@@ -94,6 +94,14 @@ def test_repeated_street_header_at_a_column_top_continues_the_street() -> None:
     ]
 
 
+def test_lines_without_a_number_make_no_stop_of_their_own() -> None:
+    pdf = build_route_list_pdf(
+        [[[Street("VOORBEELDWEG"), Line("8", "TEL"), Note("achter het hek"), Line("12", "VK")]]]
+    )
+
+    assert [stop.number for stop in parse_route_list(pdf)[0].stops] == ["8", "12"]
+
+
 def test_same_street_and_number_on_neighbouring_lines_merge_into_one_stop() -> None:
     pdf = build_route_list_pdf(
         [
