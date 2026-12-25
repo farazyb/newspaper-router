@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 from backend.days.domain.not_a_route_list_error import NotARouteListError
 from backend.days.domain.stop import Stop
+from backend.days.domain.title import Title
 from backend.days.use_cases.parse_route_list import parse_route_list
 from route_list_pdf import Line, Note, Street, build_route_list_pdf
 
@@ -33,9 +34,9 @@ def test_numbered_lines_follow_their_street_header_with_number_as_printed() -> N
     )
 
     assert parse_route_list(pdf).stops == [
-        Stop(street="VOORBEELDWEG", number="8", titles=["TEL"]),
-        Stop(street="VOORBEELDWEG", number="12", titles=["VK"]),
-        Stop(street="PROEFLAAN", number="5", titles=["AD"]),
+        Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
+        Stop(street="VOORBEELDWEG", number="12", titles=[Title(code="VK")]),
+        Stop(street="PROEFLAAN", number="5", titles=[Title(code="AD")]),
     ]
 
 
@@ -51,7 +52,7 @@ def test_addition_stays_part_of_the_number() -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("24 42", "NRC")]]])
 
     assert parse_route_list(pdf).stops == [
-        Stop(street="VOORBEELDWEG", number="24 42", titles=["NRC"])
+        Stop(street="VOORBEELDWEG", number="24 42", titles=[Title(code="NRC")])
     ]
 
 
@@ -104,9 +105,9 @@ def test_same_street_and_number_on_neighbouring_lines_merge_into_one_stop() -> N
     )
 
     assert parse_route_list(pdf).stops == [
-        Stop(street="TESTSTRAAT", number="317", titles=["HFD", "HP"]),
-        Stop(street="TESTSTRAAT", number="331", titles=["NRC"]),
-        Stop(street="TESTSTRAAT", number="317", titles=["VK"]),
+        Stop(street="TESTSTRAAT", number="317", titles=[Title(code="HFD"), Title(code="HP")]),
+        Stop(street="TESTSTRAAT", number="331", titles=[Title(code="NRC")]),
+        Stop(street="TESTSTRAAT", number="317", titles=[Title(code="VK")]),
     ]
 
 
@@ -158,8 +159,8 @@ def test_street_header_starting_with_a_number_like_word_still_starts_a_street(st
     )
 
     assert parse_route_list(pdf).stops == [
-        Stop(street="VOORBEELDWEG", number="8", titles=["TEL"]),
-        Stop(street=street, number="12", titles=["NRC"]),
+        Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
+        Stop(street=street, number="12", titles=[Title(code="NRC")]),
     ]
 
 
@@ -170,7 +171,7 @@ def test_letter_addition_stays_part_of_the_number_and_the_title_is_the_next_word
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line(number, "TEL")]]])
 
     assert parse_route_list(pdf).stops == [
-        Stop(street="VOORBEELDWEG", number=number, titles=["TEL"])
+        Stop(street="VOORBEELDWEG", number=number, titles=[Title(code="TEL")])
     ]
 
 

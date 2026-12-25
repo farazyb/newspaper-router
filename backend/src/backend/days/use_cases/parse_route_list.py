@@ -11,6 +11,7 @@ from pdfplumber.utils.exceptions import PdfminerException
 from backend.days.domain.not_a_route_list_error import NotARouteListError
 from backend.days.domain.route_list import RouteList
 from backend.days.domain.stop import Stop
+from backend.days.domain.title import Title
 
 HEADER_WIDTH = 210
 HEADER_HEIGHT = 75
@@ -151,4 +152,4 @@ def read_stop(street: str, line: list[Word]) -> Stop | None:
     title = next((w["text"] for w in line[number_end:] if TITLE_WORD.match(w["text"])), None)
     if not number_words or not number_words[0][:1].isdigit() or title is None:
         return None
-    return Stop(street=street, number=" ".join(number_words), titles=[title])
+    return Stop(street=street, number=" ".join(number_words), titles=[Title(code=title)])
