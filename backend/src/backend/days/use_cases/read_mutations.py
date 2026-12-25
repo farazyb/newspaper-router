@@ -26,7 +26,9 @@ def read_mutations(first_page: Page) -> list[Mutation]:
     headings = next((line for line in lines if line[0]["text"] == TABLE_FIRST_HEADING), None)
     if headings is None:
         return []
-    address_left = next(word["x0"] for word in headings if word["text"] == ADDRESS_HEADING)
+    address_left = next(
+        (word["x0"] for word in headings if word["text"] == ADDRESS_HEADING), float("inf")
+    )
     return [
         read_mutation(line, address_left)
         for line in lines

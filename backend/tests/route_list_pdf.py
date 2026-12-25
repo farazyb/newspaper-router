@@ -89,9 +89,7 @@ def draw_totals(canvas: Canvas) -> None:
     draw_rule(canvas, 215, FULL_WIDTH_END, 141.7)
 
 
-def draw_mutations(
-    canvas: Canvas, mutations: Sequence[Mutation], address_heading: str
-) -> float:
+def draw_mutations(canvas: Canvas, mutations: Sequence[Mutation], address_heading: str) -> float:
     """Draw the mutation table and return the top of the full-width rule that closes it."""
     for x, heading in zip(
         (17, 162, 215, 281, 313, 363, 646),

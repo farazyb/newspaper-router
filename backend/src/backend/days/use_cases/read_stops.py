@@ -1,5 +1,3 @@
-import re
-
 from pdfplumber.page import Page
 
 from backend.days.domain.stop import Stop
@@ -11,34 +9,41 @@ from backend.days.use_cases.page_layout import (
     is_underlined,
     read_column_lines,
 )
-from backend.days.use_cases.read_zero import read_number_word
+from backend.days.use_cases.read_zero import read_number_word, read_zero
 
 NOTE_OFFSET = 14
 NEWSPAPER_OFFSET = 48
 COPIES_MARK_OFFSET = 90
-COUNT_OFFSET = 112
-DAYS_OFFSET = 136
 NAME_OFFSET = 179
-
-COUNT_WORD = re.compile(r"(\d+)st\.")
 
 
 def read_stops(pages: list[Page]) -> list[Stop]:
     """Read the stops in the columns of every page, in printed order.
 
-    A line without a house number, or a note, belongs to the stop above it on the same
-    street, also in the next column or page; with no such stop it is left out.
+    A line without a house number, or a note, belongs to the numbered line above it on the
+    same street, also in the next column or page; with none it is left out, as is a note
+    while that house number has no newspaper yet.
     """
     stops: list[Stop] = []
-    street = ""
+    street, number = "", ""
     for page in pages:
         for left, line in read_column_lines(page):
             if is_street_header(line, page):
-                street = read_street(line)
-            elif is_bold(line[0]):
-                add_numbered_line(stops, street, left, line)
-            elif stops and stops[-1].street == street:
-                add_to_stop(stops[-1], left, line)
+                header = read_street(line)
+                if header != street:
+                    street, number = header, ""
+                continue
+            if is_bold(line[0]):
+                number = read_number(line)
+                title = read_title(left, line)
+            elif is_at(line, left, NEWSPAPER_OFFSET):
+                title = read_title(left, line)
+            else:
+                if is_at(line, left, NOTE_OFFSET):
+                    add_note(stops, street, number, line)
+                continue
+            if number and title is not None:
+                add_title(stops, street, number, title)
     return stops
 
 
@@ -51,32 +56,31 @@ def read_street(line: list[Word]) -> str:
     return " ".join(word["text"] for word in line).split(",")[0]
 
 
-def add_numbered_line(stops: list[Stop], street: str, left: int, line: list[Word]) -> None:
-    """Add the line's newspaper to the stop above when its number is the same, else to a new one.
+def read_number(line: list[Word]) -> str:
+    """Return the house number the line's leading bold words print.
 
-    The leading bold words are the house number.
+    It is empty when they do not start with a digit.
     """
     number_end = next((i for i, word in enumerate(line) if not is_bold(word)), len(line))
     number = " ".join(read_number_word(word["text"]) for word in line[:number_end])
-    title = read_title(left, line)
-    if not number[:1].isdigit() or title is None:
-        return
-    previous = stops[-1] if stops else None
-    if previous is not None and (previous.street, previous.number) == (street, number):
-        previous.titles.append(title)
+    return number if number[:1].isdigit() else ""
+
+
+def is_at(line: list[Word], left: int, offset: int) -> bool:
+    return abs(line[0]["x0"] - left - offset) <= POSITION_TOLERANCE
+
+
+def add_title(stops: list[Stop], street: str, number: str, title: Title) -> None:
+    """Add the newspaper to the stop above when it is this address, else to a new one."""
+    if stops and (stops[-1].street, stops[-1].number) == (street, number):
+        stops[-1].titles.append(title)
     else:
         stops.append(Stop(street=street, number=number, titles=[title]))
 
 
-def add_to_stop(stop: Stop, left: int, line: list[Word]) -> None:
-    """Add a note, or the newspaper of a line without a house number, to the stop."""
-    offset = line[0]["x0"] - left
-    if abs(offset - NOTE_OFFSET) <= POSITION_TOLERANCE:
-        stop.notes.append(" ".join(word["text"] for word in line))
-    elif abs(offset - NEWSPAPER_OFFSET) <= POSITION_TOLERANCE:
-        title = read_title(left, line)
-        if title is not None:
-            stop.titles.append(title)
+def add_note(stops: list[Stop], street: str, number: str, line: list[Word]) -> None:
+    if stops and (stops[-1].street, stops[-1].number) == (street, number):
+        stops[-1].notes.append(" ".join(word["text"] for word in line))
 
 
 def read_title(left: int, line: list[Word]) -> Title | None:
@@ -84,11 +88,12 @@ def read_title(left: int, line: list[Word]) -> Title | None:
     code = read_field(line, left, NEWSPAPER_OFFSET, COPIES_MARK_OFFSET)
     if not code:
         return None
-    count = COUNT_WORD.match(read_number_word(read_field(line, left, COUNT_OFFSET, DAYS_OFFSET)))
+    copies = read_field(line, left, COPIES_MARK_OFFSET, NAME_OFFSET).removeprefix("LV")
+    count, mark, days = copies.rpartition("st.")
     return Title(
         code=code,
-        count=None if count is None else int(count.group(1)),
-        days=read_field(line, left, DAYS_OFFSET, NAME_OFFSET),
+        count=int(read_zero(count.strip())) if mark else None,
+        days=days.strip(),
         name=read_field(line, left, NAME_OFFSET),
     )
 
