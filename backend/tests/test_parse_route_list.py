@@ -172,3 +172,16 @@ def test_letter_addition_stays_part_of_the_number_and_the_title_is_the_next_word
     assert parse_route_list(pdf).stops == [
         Stop(street="VOORBEELDWEG", number=number, titles=["TEL"])
     ]
+
+
+def test_a_stop_on_the_last_row_of_a_full_column_is_read() -> None:
+    lines = [Line(str(number), "TEL") for number in range(1, 30)]
+    pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), *lines]]])
+
+    assert [stop.number for stop in parse_route_list(pdf).stops] == [line.number for line in lines]
+
+
+def test_a_street_header_is_read_without_the_city_printed_after_it() -> None:
+    pdf = build_route_list_pdf([[[Street("TESTLAAN, ALMERE"), Line("36", "NRC")]]])
+
+    assert [stop.street for stop in parse_route_list(pdf).stops] == ["TESTLAAN"]
