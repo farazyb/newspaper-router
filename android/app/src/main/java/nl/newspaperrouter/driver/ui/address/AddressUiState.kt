@@ -21,4 +21,7 @@ data class AddressUiState(
     val suggestions: List<Suggestion> = emptyList(),
     val selected: Suggestion? = null,
     val outcome: AddressOutcome? = null,
-)
+) {
+    /** Whether the typed address can be looked up now. */
+    val canSearch: Boolean get() = status == AddressStatus.LOOKED_UP && typed.isNotBlank()
+}

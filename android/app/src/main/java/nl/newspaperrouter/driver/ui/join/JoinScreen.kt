@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.Spacing
+import nl.newspaperrouter.driver.ui.theme.brandTextFieldColors
 
 /**
  * Join screen: the driver pastes an invite link and joins this phone; state held by [viewModel].
@@ -71,7 +71,6 @@ private fun JoinContent(uiState: JoinUiState, hasLostAccess: Boolean, onJoin: (S
 
 @Composable
 private fun InviteLinkField(text: String, onTextChange: (String) -> Unit) {
-    val colors = DriverTheme.colors
     OutlinedTextField(
         value = text,
         onValueChange = onTextChange,
@@ -80,17 +79,7 @@ private fun InviteLinkField(text: String, onTextChange: (String) -> Unit) {
         singleLine = true,
         shape = Radius.tile,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = colors.ink,
-            unfocusedTextColor = colors.ink,
-            focusedContainerColor = colors.card,
-            unfocusedContainerColor = colors.card,
-            cursorColor = colors.ink,
-            focusedBorderColor = colors.ink,
-            unfocusedBorderColor = colors.hair,
-            focusedLabelColor = colors.ink,
-            unfocusedLabelColor = colors.mute,
-        ),
+        colors = brandTextFieldColors(),
     )
 }
 

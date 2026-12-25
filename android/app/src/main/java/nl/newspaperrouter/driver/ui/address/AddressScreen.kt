@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -24,8 +27,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
 import nl.newspaperrouter.driver.data.address.CheckedStop
@@ -33,8 +38,10 @@ import nl.newspaperrouter.driver.data.address.Suggestion
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Radius
+import nl.newspaperrouter.driver.ui.theme.SecondaryButton
 import nl.newspaperrouter.driver.ui.theme.Sizes
 import nl.newspaperrouter.driver.ui.theme.Spacing
+import nl.newspaperrouter.driver.ui.theme.brandTextFieldColors
 
 /** Check address screen, showing the state held by [viewModel]; [onFinished] hears how it ended. */
 @Composable
@@ -42,11 +49,11 @@ fun AddressScreen(viewModel: AddressViewModel, onFinished: (AddressOutcome) -> U
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = uiState ?: return
     LaunchedEffect(state.outcome) { state.outcome?.let(onFinished) }
-    AddressContent(state, onSelect = viewModel::select, onSave = viewModel::save)
+    AddressContent(state, viewModel)
 }
 
 @Composable
-private fun AddressContent(state: AddressUiState, onSelect: (Suggestion) -> Unit, onSave: () -> Unit) {
+private fun AddressContent(state: AddressUiState, viewModel: AddressViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -61,9 +68,13 @@ private fun AddressContent(state: AddressUiState, onSelect: (Suggestion) -> Unit
         ) {
             Text(stringResource(R.string.address_title), style = DriverTheme.typography.pageTitle)
             PrintedLine(state.stop)
-            Suggestions(state, onSelect)
+            Suggestions(state, viewModel::select)
+            if (state.status == AddressStatus.LOOKING) {
+                Text(stringResource(R.string.address_looking), color = DriverTheme.colors.mute)
+            }
+            OtherAddress(state, viewModel::type, viewModel::search)
         }
-        SaveButton(state, onSave)
+        SaveButton(state, viewModel::save)
     }
 }
 
@@ -124,6 +135,29 @@ private fun SuggestionRow(suggestion: Suggestion, selected: Boolean, enabled: Bo
             colors = RadioButtonDefaults.colors(selectedColor = colors.ink, unselectedColor = colors.mute),
         )
         Text(suggestion.address.address())
+    }
+}
+
+@Composable
+private fun OtherAddress(state: AddressUiState, onType: (String) -> Unit, onSearch: () -> Unit) {
+    val focus = LocalFocusManager.current
+    val search = {
+        focus.clearFocus()
+        onSearch()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        OutlinedTextField(
+            value = state.typed,
+            onValueChange = onType,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.address_type_another)) },
+            singleLine = true,
+            shape = Radius.tile,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { search() }),
+            colors = brandTextFieldColors(),
+        )
+        SecondaryButton(stringResource(R.string.address_search), search, enabled = state.canSearch)
     }
 }
 
