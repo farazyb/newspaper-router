@@ -14,15 +14,18 @@ SAVED_ANSWERS = {
     "Almere Poort": "districts-almere-poort",
     "LISELOTT LINSENHOFFSTR 3": "address-liselott-linsenhoffstr-3",
     "LISELOTT LINSENHOFFSTR 10": "address-liselott-linsenhoffstr-10",
+    "AUDRE LORDESTR 1": "suggestions-audre-lordestr-1",
+    'nummeraanduiding_id:"0034200000111452"': "address-id-0034200000111452",
 }
 
 
 class FakePdok(BaseHTTPRequestHandler):
-    """Answers `GET /free?q=...` with the saved answer for `q`, or with no hits."""
+    """Answers `GET /free?q=...` with the saved answer for `q` or for an `fq` filter, or no hits."""
 
     def do_GET(self) -> None:
-        search = parse_qs(urlparse(self.path).query).get("q", [""])[0]
-        answer = SAVED_ANSWERS.get(search, "address-none")
+        query = parse_qs(urlparse(self.path).query)
+        asked = [*query.get("q", []), *query.get("fq", [])]
+        answer = next((SAVED_ANSWERS[one] for one in asked if one in SAVED_ANSWERS), "address-none")
         body = (FIXTURES / f"{answer}.json").read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
