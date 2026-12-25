@@ -1,16 +1,23 @@
 """Checking the address of an unresolved stop (issue #84)."""
 
+from datetime import date
+
+from backend.days.domain.route_list import RouteList
+from backend.days.domain.stop import Stop
+from backend.days.ports.day_repository import DayRepository
 from conftest import MemoryAddressRegister
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pdok_addresses import (
+    ALMERE_POORT_DISTRICTS,
     AUDRE_LORDESTRAAT_1_A,
     AUDRE_LORDESTRAAT_1_B,
     AUDRE_LORDESTRAAT_2,
     AUDRE_LORDESTRAAT_4,
     AUDRE_LORDESTRAAT_5,
+    LISELOTT_LINSENHOFFSTRAAT_3,
 )
-from route_list_pdf import Line, Street, build_route_list_pdf
+from route_list_pdf import Item, Line, Street, build_route_list_pdf
 from test_days import join_phone, share
 from test_delivery_points import delivery_point, delivery_points
 
@@ -175,3 +182,113 @@ def test_a_known_delivery_point_is_saved_while_the_register_is_down(
 
     assert status == 200
     assert delivery_points(day) == [delivery_point(AUDRE_LORDESTRAAT_1_A)]
+
+
+def route_list_of(*numbers: str, name: str = "Almere Poort", code: str = "1315 9OO") -> bytes:
+    items: list[Item] = [Street(STREET), *(Line(number, "NRC") for number in numbers)]
+    return build_route_list_pdf([[items]], name=name, code=code, date_text="23-O5-2O26")
+
+
+def listed_points(phone: TestClient) -> list[list[dict[str, object] | None]]:
+    return [delivery_points(day) for day in phone.get("/api/days").json()]
+
+
+def saved_day(
+    day_repository: DayRepository, driver_id: int, municipality: str, stop: Stop
+) -> object:
+    route_list = RouteList(
+        district_code="1315 900",
+        district_name="Almere Poort",
+        delivery_date=date(2026, 6, 6),
+        stops=[stop],
+    )
+    return day_repository.save_day(driver_id, route_list, municipality).model_dump(mode="json")
+
+
+def test_one_pick_fills_every_saved_stop_with_that_line_for_every_driver(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    day_id = share_unresolved(anna)
+    share_unresolved(anna, date_text="3O-O5-2O26")
+    share_unresolved(bram)
+
+    pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
+
+    fixed = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+    assert listed_points(anna) == [fixed, fixed]
+    assert listed_points(bram) == [fixed]
+
+
+def test_a_route_list_shared_after_the_pick_is_not_asked_again(
+    app: FastAPI, logged_in_client: TestClient, address_register: MemoryAddressRegister
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    pick(anna, share_unresolved(anna), AUDRE_LORDESTRAAT_1_B.bag_address_id)
+    searches = address_register.address_searches
+
+    _, day = share(bram, unresolved_route_list())
+
+    assert delivery_points(day) == [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+    assert address_register.address_searches == searches
+
+
+def test_one_line_twice_in_a_day_and_printed_with_a_space_is_fixed_everywhere(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    _, day = share(anna, route_list_of("1 B", "3O7", "1 B"))
+    share(bram, route_list_of("1B"))
+
+    pick(anna, day["id"], AUDRE_LORDESTRAAT_1_B.bag_address_id, number="1 B")
+
+    fixed = delivery_point(AUDRE_LORDESTRAAT_1_B)
+    assert listed_points(anna) == [[fixed, None, fixed]]
+    assert listed_points(bram) == [[fixed]]
+
+
+def test_the_same_printed_line_in_another_municipality_is_left_alone(
+    app: FastAPI, logged_in_client: TestClient, address_register: MemoryAddressRegister
+) -> None:
+    address_register.districts["Veluwse Poort"] = ALMERE_POORT_DISTRICTS[1:2]
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    day_id = share_unresolved(anna)
+    share(bram, route_list_of("1", name="Veluwse Poort", code="6718 1OO"))
+
+    pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
+
+    assert listed_points(bram) == [[None]]
+
+
+def test_a_stop_that_has_an_address_keeps_it_when_its_line_is_fixed(
+    app: FastAPI, logged_in_client: TestClient, day_repository: DayRepository
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    day_id = share_unresolved(anna)
+    pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
+    own_address = LISELOTT_LINSENHOFFSTRAAT_3.to_delivery_point()
+    looked_up_before_the_pick = Stop(
+        street=STREET, number="1", titles=["NRC"], delivery_point=own_address
+    )
+    saved_day(day_repository, 2, "Almere", looked_up_before_the_pick)
+
+    pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
+
+    assert listed_points(bram) == [[delivery_point(LISELOTT_LINSENHOFFSTRAAT_3)]]
+
+
+def test_a_stop_saved_unresolved_after_its_line_was_fixed_takes_the_fixed_address(
+    app: FastAPI, logged_in_client: TestClient, day_repository: DayRepository
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    pick(anna, share_unresolved(anna), AUDRE_LORDESTRAAT_1_B.bag_address_id)
+    read_before_the_pick = Stop(street=STREET, number="1", titles=["NRC"])
+
+    day = saved_day(day_repository, 1, "Almere", read_before_the_pick)
+
+    assert delivery_points(day) == [delivery_point(AUDRE_LORDESTRAAT_1_B)]
