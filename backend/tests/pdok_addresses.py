@@ -66,6 +66,58 @@ AUDRE_LORDESTRAAT_1_A = RegisterAddress(
     longitude=5.34083228,
 )
 
+AUDRE_LORDESTRAAT_1_B = RegisterAddress(
+    bag_address_id="0034200000114753",
+    street="Audre Lordestraat",
+    short_street="Audre Lordestr",
+    number=1,
+    letter="B",
+    addition="",
+    postcode="1349NC",
+    city="Almere",
+    latitude=52.33732463,
+    longitude=5.34086754,
+)
+
+AUDRE_LORDESTRAAT_2 = RegisterAddress(
+    bag_address_id="0034200000107168",
+    street="Audre Lordestraat",
+    short_street="Audre Lordestr",
+    number=2,
+    letter="",
+    addition="",
+    postcode="1349NC",
+    city="Almere",
+    latitude=52.33765315,
+    longitude=5.33865736,
+)
+
+AUDRE_LORDESTRAAT_4 = RegisterAddress(
+    bag_address_id="0034200000107169",
+    street="Audre Lordestraat",
+    short_street="Audre Lordestr",
+    number=4,
+    letter="",
+    addition="",
+    postcode="1349NC",
+    city="Almere",
+    latitude=52.3376294,
+    longitude=5.3387267,
+)
+
+AUDRE_LORDESTRAAT_5 = RegisterAddress(
+    bag_address_id="0034200000112343",
+    street="Audre Lordestraat",
+    short_street="Audre Lordestr",
+    number=5,
+    letter="",
+    addition="",
+    postcode="1349NC",
+    city="Almere",
+    latitude=52.33714482,
+    longitude=5.34091389,
+)
+
 ALMERE_POORT_DISTRICTS = [
     RegisterDistrict(name="Overig Almere Poort Almere", municipality="Almere"),
     RegisterDistrict(name="Veluwse Poort Ede", municipality="Ede"),
@@ -83,6 +135,17 @@ RECORDED_ADDRESS_SEARCHES = {
     ("Almere", "MARKERKANT 12 6 20"): MARKERKANT_12_6_20,
     ("Almere", "MARKERKANT 12 6 21"): MARKERKANT_12_6_21,
     ("Almere", "AUDRE LORDESTR 1 A"): AUDRE_LORDESTRAAT_1_A,
+    ("Almere", "AUDRE LORDESTR 1"): AUDRE_LORDESTRAAT_1_A,
+}
+
+RECORDED_SUGGESTION_SEARCHES = {
+    ("Almere", "AUDRE LORDESTR 1"): [
+        AUDRE_LORDESTRAAT_1_A,
+        AUDRE_LORDESTRAAT_1_B,
+        AUDRE_LORDESTRAAT_2,
+        AUDRE_LORDESTRAAT_4,
+        AUDRE_LORDESTRAAT_5,
+    ],
 }
 
 RECORDED_DISTRICT_SEARCHES = {

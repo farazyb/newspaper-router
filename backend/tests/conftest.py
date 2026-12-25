@@ -45,7 +45,11 @@ from backend.drivers.ports.driver_repository import DriverRepository
 from backend.main import create_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pdok_addresses import RECORDED_ADDRESS_SEARCHES, RECORDED_DISTRICT_SEARCHES
+from pdok_addresses import (
+    RECORDED_ADDRESS_SEARCHES,
+    RECORDED_DISTRICT_SEARCHES,
+    RECORDED_SUGGESTION_SEARCHES,
+)
 
 INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
 
@@ -350,6 +354,9 @@ class MemoryAddressRegister:
     def __init__(self) -> None:
         self.addresses: dict[tuple[str, str], RegisterAddress] = dict(RECORDED_ADDRESS_SEARCHES)
         self.districts: dict[str, list[RegisterDistrict]] = dict(RECORDED_DISTRICT_SEARCHES)
+        self.suggestions: dict[tuple[str, str], list[RegisterAddress]] = dict(
+            RECORDED_SUGGESTION_SEARCHES
+        )
         self.is_down = False
         self.address_searches = 0
         self.district_searches = 0
@@ -363,6 +370,19 @@ class MemoryAddressRegister:
         self.fail_when_down()
         self.address_searches += 1
         return self.addresses.get((municipality, f"{street} {number}"))
+
+    def search_addresses(self, municipality: str, text: str, limit: int) -> list[RegisterAddress]:
+        self.fail_when_down()
+        return self.suggestions.get((municipality, text), [])[:limit]
+
+    def find_address_by_id(self, municipality: str, bag_address_id: str) -> RegisterAddress | None:
+        self.fail_when_down()
+        known = [*self.addresses.items()]
+        known += [(key, one) for key, found in self.suggestions.items() for one in found]
+        for (found_in, _), address in known:
+            if found_in == municipality and address.bag_address_id == bag_address_id:
+                return address
+        return None
 
     def fail_when_down(self) -> None:
         if self.is_down:

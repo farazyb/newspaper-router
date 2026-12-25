@@ -1,0 +1,57 @@
+{
+  "response": {
+    "numFound": 1856,
+    "start": 0,
+    "maxScore": 15.9828205,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "woonplaatsnaam": "Almere",
+        "straatnaam_verkort": "Audre Lordestr",
+        "huisletter": "A",
+        "postcode": "1349NC",
+        "centroide_ll": "POINT(5.34083228 52.33741382)",
+        "nummeraanduiding_id": "0034200000111452",
+        "huisnummer": 1,
+        "straatnaam": "Audre Lordestraat"
+      },
+      {
+        "woonplaatsnaam": "Almere",
+        "straatnaam_verkort": "Audre Lordestr",
+        "huisletter": "B",
+        "postcode": "1349NC",
+        "centroide_ll": "POINT(5.34086754 52.33732463)",
+        "nummeraanduiding_id": "0034200000114753",
+        "huisnummer": 1,
+        "straatnaam": "Audre Lordestraat"
+      },
+      {
+        "woonplaatsnaam": "Almere",
+        "straatnaam_verkort": "Audre Lordestr",
+        "postcode": "1349NC",
+        "centroide_ll": "POINT(5.33865736 52.33765315)",
+        "nummeraanduiding_id": "0034200000107168",
+        "huisnummer": 2,
+        "straatnaam": "Audre Lordestraat"
+      },
+      {
+        "woonplaatsnaam": "Almere",
+        "straatnaam_verkort": "Audre Lordestr",
+        "postcode": "1349NC",
+        "centroide_ll": "POINT(5.3387267 52.3376294)",
+        "nummeraanduiding_id": "0034200000107169",
+        "huisnummer": 4,
+        "straatnaam": "Audre Lordestraat"
+      },
+      {
+        "woonplaatsnaam": "Almere",
+        "straatnaam_verkort": "Audre Lordestr",
+        "postcode": "1349NC",
+        "centroide_ll": "POINT(5.34091389 52.33714482)",
+        "nummeraanduiding_id": "0034200000112343",
+        "huisnummer": 5,
+        "straatnaam": "Audre Lordestraat"
+      }
+    ]
+  }
+}
