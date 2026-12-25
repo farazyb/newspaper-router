@@ -1,21 +1,8 @@
 from backend.days.adapters.http import MAX_UPLOAD_BYTES
-from conftest import create_invite_code, open_on_phone
+from conftest import PDF, join_phone, share
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from route_list_pdf import Line, Street, build_route_list_pdf
-
-PDF = {"Content-Type": "application/pdf"}
-
-
-def share(phone: TestClient, pdf: bytes) -> tuple[int, dict[str, object]]:
-    response = phone.post("/api/days", content=pdf, headers=PDF)
-    return response.status_code, response.json()
-
-
-def join_phone(app: FastAPI, admin: TestClient, name: str) -> TestClient:
-    phone = open_on_phone(app)
-    phone.post("/api/join", json={"code": create_invite_code(admin, name)})
-    return phone
 
 
 def almere_poort(

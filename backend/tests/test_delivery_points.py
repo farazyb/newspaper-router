@@ -1,6 +1,6 @@
 from backend.days.domain.day import Day
 from backend.days.domain.register_address import RegisterAddress
-from conftest import MemoryAddressRegister
+from conftest import MemoryAddressRegister, join_phone, share
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pdok_addresses import (
@@ -10,7 +10,6 @@ from pdok_addresses import (
     MARKERKANT_12_6_21,
 )
 from route_list_pdf import Line, Street, build_route_list_pdf
-from test_days import join_phone, share
 
 
 def route_list(

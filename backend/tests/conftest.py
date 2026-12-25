@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from threading import Barrier
+from typing import Any
 
 import pytest
 from backend.access.adapters.cli import main
@@ -53,6 +54,7 @@ from pdok_addresses import (
 )
 
 INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
+PDF = {"Content-Type": "application/pdf"}
 
 
 def open_on_phone(app: FastAPI) -> TestClient:
@@ -72,6 +74,17 @@ def create_invite_code(admin: TestClient, name: str) -> str:
     """Create a driver as the logged-in `admin` and return the code of its invite link."""
     response = admin.post("/api/admin/drivers", json={"name": name})
     return invite_code(response.json()["invite_link"])
+
+
+def share(phone: TestClient, pdf: bytes) -> tuple[int, dict[str, Any]]:
+    response = phone.post("/api/days", content=pdf, headers=PDF)
+    return response.status_code, response.json()
+
+
+def join_phone(app: FastAPI, admin: TestClient, name: str) -> TestClient:
+    phone = open_on_phone(app)
+    phone.post("/api/join", json={"code": create_invite_code(admin, name)})
+    return phone
 
 
 def join_from_app(phone: TestClient, invite_code: str) -> str:
