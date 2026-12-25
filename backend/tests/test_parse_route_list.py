@@ -18,7 +18,7 @@ from route_list_pdf import (
 def test_header_gives_district_and_date_with_letter_o_read_as_zero() -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("8", "TEL")]]])
 
-    route_list = parse_route_list(pdf)
+    route_list = parse_route_list(pdf)[0]
 
     assert route_list.district_code == "1315 900"
     assert route_list.district_name == "Almere Poort"
@@ -40,7 +40,7 @@ def test_numbered_lines_follow_their_street_header_with_number_as_printed() -> N
         ]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
         Stop(street="VOORBEELDWEG", number="12", titles=[Title(code="VK")]),
         Stop(street="PROEFLAAN", number="5", titles=[Title(code="AD")]),
@@ -50,7 +50,7 @@ def test_numbered_lines_follow_their_street_header_with_number_as_printed() -> N
 def test_letter_o_in_a_house_number_is_read_as_zero() -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("3O7", "NRC"), Line("1OO", "HP")]]])
 
-    numbers = [stop.number for stop in parse_route_list(pdf).stops]
+    numbers = [stop.number for stop in parse_route_list(pdf)[0].stops]
 
     assert numbers == ["307", "100"]
 
@@ -58,7 +58,7 @@ def test_letter_o_in_a_house_number_is_read_as_zero() -> None:
 def test_addition_stays_part_of_the_number() -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("24 42", "NRC")]]])
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(street="VOORBEELDWEG", number="24 42", titles=[Title(code="NRC")])
     ]
 
@@ -71,13 +71,16 @@ def test_columns_are_read_top_to_bottom_then_left_to_right_then_page_by_page() -
         ]
     )
 
-    assert [stop.number for stop in parse_route_list(pdf).stops] == ["1", "2", "3"]
+    assert [stop.number for stop in parse_route_list(pdf)[0].stops] == ["1", "2", "3"]
 
 
 def test_street_continues_in_the_next_column_without_a_repeated_header() -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("8", "TEL")], [Line("12", "VK")]]])
 
-    assert [stop.street for stop in parse_route_list(pdf).stops] == ["VOORBEELDWEG", "VOORBEELDWEG"]
+    assert [stop.street for stop in parse_route_list(pdf)[0].stops] == [
+        "VOORBEELDWEG",
+        "VOORBEELDWEG",
+    ]
 
 
 def test_repeated_street_header_at_a_column_top_continues_the_street() -> None:
@@ -85,7 +88,10 @@ def test_repeated_street_header_at_a_column_top_continues_the_street() -> None:
         [[[Street("VOORBEELDWEG"), Line("8", "TEL")], [Street("VOORBEELDWEG"), Line("12", "VK")]]]
     )
 
-    assert [stop.street for stop in parse_route_list(pdf).stops] == ["VOORBEELDWEG", "VOORBEELDWEG"]
+    assert [stop.street for stop in parse_route_list(pdf)[0].stops] == [
+        "VOORBEELDWEG",
+        "VOORBEELDWEG",
+    ]
 
 
 def test_same_street_and_number_on_neighbouring_lines_merge_into_one_stop() -> None:
@@ -103,7 +109,7 @@ def test_same_street_and_number_on_neighbouring_lines_merge_into_one_stop() -> N
         ]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(street="TESTSTRAAT", number="317", titles=[Title(code="HFD"), Title(code="HP")]),
         Stop(street="TESTSTRAAT", number="331", titles=[Title(code="NRC")]),
         Stop(street="TESTSTRAAT", number="317", titles=[Title(code="VK")]),
@@ -148,7 +154,7 @@ def test_route_list_without_any_readable_stop_is_refused() -> None:
 def test_district_code_with_a_letter_o_in_the_first_group_is_read_as_zero() -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line("8", "TEL")]]], code="13O5 9OO")
 
-    assert parse_route_list(pdf).district_code == "1305 900"
+    assert parse_route_list(pdf)[0].district_code == "1305 900"
 
 
 @pytest.mark.parametrize("street", ["1E OOSTERTESTSTRAAT", "OP DE DIJK"])
@@ -157,7 +163,7 @@ def test_street_header_starting_with_a_number_like_word_still_starts_a_street(st
         [[[Street("VOORBEELDWEG"), Line("8", "TEL"), Street(street), Line("12", "NRC")]]]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
         Stop(street=street, number="12", titles=[Title(code="NRC")]),
     ]
@@ -169,7 +175,7 @@ def test_letter_addition_stays_part_of_the_number_and_the_title_is_the_next_word
 ) -> None:
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), Line(number, "TEL")]]])
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(street="VOORBEELDWEG", number=number, titles=[Title(code="TEL")])
     ]
 
@@ -178,13 +184,15 @@ def test_a_stop_on_the_last_row_of_a_full_column_is_read() -> None:
     lines = [Line(str(number), "TEL") for number in range(1, 30)]
     pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), *lines]]])
 
-    assert [stop.number for stop in parse_route_list(pdf).stops] == [line.number for line in lines]
+    assert [stop.number for stop in parse_route_list(pdf)[0].stops] == [
+        line.number for line in lines
+    ]
 
 
 def test_a_street_header_is_read_without_the_city_printed_after_it() -> None:
     pdf = build_route_list_pdf([[[Street("TESTLAAN, ALMERE"), Line("36", "NRC")]]])
 
-    assert [stop.street for stop in parse_route_list(pdf).stops] == ["TESTLAAN"]
+    assert [stop.street for stop in parse_route_list(pdf)[0].stops] == ["TESTLAAN"]
 
 
 def test_each_newspaper_carries_its_printed_count_delivery_days_and_name() -> None:
@@ -201,7 +209,7 @@ def test_each_newspaper_carries_its_printed_count_delivery_days_and_name() -> No
         ]
     )
 
-    assert [stop.titles for stop in parse_route_list(pdf).stops] == [
+    assert [stop.titles for stop in parse_route_list(pdf)[0].stops] == [
         [Title(code="AD", count=3, name="Winkel Voorbeeld-")],
         [Title(code="HP", count=1)],
         [Title(code="NRC", days="DO-ZA", name="De Boer")],
@@ -213,7 +221,7 @@ def test_a_name_printed_a_little_above_its_row_stays_with_its_newspaper() -> Non
         [[[Street("VOORBEELDWEG"), Line("101", "NRC", name="De Boer", name_rise=1.5)]]]
     )
 
-    assert parse_route_list(pdf).stops[0].titles == [Title(code="NRC", name="De Boer")]
+    assert parse_route_list(pdf)[0].stops[0].titles == [Title(code="NRC", name="De Boer")]
 
 
 def test_a_line_without_a_number_adds_its_newspaper_to_the_stop_above() -> None:
@@ -221,7 +229,7 @@ def test_a_line_without_a_number_adds_its_newspaper_to_the_stop_above() -> None:
         [[[Street("VOORBEELDWEG"), Line("70", "AD"), Continuation("TEL", "ZA", "Jansen", 2)]]]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(
             street="VOORBEELDWEG",
             number="70",
@@ -245,7 +253,7 @@ def test_notes_stay_as_printed_with_the_stop_above_and_newspapers_around_them_to
         ]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(
             street="VOORBEELDWEG",
             number="70",
@@ -266,7 +274,7 @@ def test_a_stop_that_continues_in_the_next_column_and_page_stays_one_stop() -> N
         ]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(
             street="VOORBEELDWEG",
             number="24",
@@ -293,7 +301,7 @@ def test_a_note_or_line_without_a_number_under_a_new_street_header_is_skipped() 
         ]
     )
 
-    assert parse_route_list(pdf).stops == [
+    assert parse_route_list(pdf)[0].stops == [
         Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
         Stop(street="PROEFLAAN", number="5", titles=[Title(code="AD")]),
     ]
@@ -307,7 +315,7 @@ def test_tables_page_headers_footers_and_the_end_line_are_not_read() -> None:
         ]
     )
 
-    stops = parse_route_list(pdf).stops
+    stops = parse_route_list(pdf)[0].stops
 
     assert [(stop.number, [title.code for title in stop.titles], stop.notes) for stop in stops] == [
         ("8", ["TEL"], []),
