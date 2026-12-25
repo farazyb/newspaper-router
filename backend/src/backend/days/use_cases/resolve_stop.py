@@ -11,6 +11,10 @@ class AddressNotFoundError(Exception):
     """The register has no address with this id in the municipality of the day."""
 
 
+class LineAlreadyResolvedError(Exception):
+    """The printed line already has another address, which its stops keep."""
+
+
 def resolve_stop(
     driver_id: int,
     day_id: int,
@@ -24,7 +28,8 @@ def resolve_stop(
 
     The line is remembered for every driver and for the days already saved. Return the day.
     Raise StopNotFoundError, AddressNotFoundError, DistrictNotFoundError or
-    AddressRegisterUnavailableError, saving nothing.
+    AddressRegisterUnavailableError, saving nothing. Raise LineAlreadyResolvedError when the line
+    has another address by now; the saved stops that had none have taken that one.
     """
     day = find_own_day(driver_id, day_id, day_repository)
     house_number = read_house_number(number)
@@ -32,7 +37,9 @@ def resolve_stop(
         raise StopNotFoundError
     municipality = find_municipality(day, day_repository, address_register)
     point = find_picked_point(municipality, bag_address_id, day_repository, address_register)
-    day_repository.fix_line(municipality, street, house_number, point)
+    mapped = day_repository.fix_line(municipality, street, house_number, point)
+    if mapped.bag_address_id != bag_address_id:
+        raise LineAlreadyResolvedError
     return find_own_day(driver_id, day_id, day_repository)
 
 

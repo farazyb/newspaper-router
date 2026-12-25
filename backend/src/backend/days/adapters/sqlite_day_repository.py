@@ -69,7 +69,7 @@ class SqliteDayRepository:
         street: str,
         house_number: HouseNumber,
         point: DeliveryPoint,
-    ) -> None:
+    ) -> DeliveryPoint:
         line = (municipality, street, house_number.number, house_number.addition)
         with transaction(self.database_path) as connection:
             map_line(connection, line, keep_point(connection, point))
@@ -89,6 +89,10 @@ class SqliteDayRepository:
                     if read_house_number(stop["number"]) == house_number
                 ],
             )
+            row = connection.execute(
+                "SELECT * FROM delivery_points WHERE id = ?", (mapped_id,)
+            ).fetchone()
+        return read_delivery_point(row)
 
     def save_day(self, driver_id: int, route_list: RouteList, municipality: str) -> Day:
         with transaction(self.database_path) as connection:

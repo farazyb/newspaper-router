@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
 from backend.access.adapters.http import CurrentUserDependency
@@ -16,7 +16,11 @@ from backend.days.domain.not_a_route_list_error import NotARouteListError
 from backend.days.ports.address_register import AddressRegister
 from backend.days.ports.day_repository import DayRepository
 from backend.days.use_cases.find_own_day import StopNotFoundError
-from backend.days.use_cases.resolve_stop import AddressNotFoundError, resolve_stop
+from backend.days.use_cases.resolve_stop import (
+    AddressNotFoundError,
+    LineAlreadyResolvedError,
+    resolve_stop,
+)
 from backend.days.use_cases.search_addresses import search_addresses
 from backend.days.use_cases.share_route_list import DistrictNotFoundError, share_route_list
 
@@ -25,6 +29,8 @@ router = APIRouter(prefix="/api/days")
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 DayId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+SearchText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+"""Text to search addresses for; PDOK refuses more than 400 characters."""
 
 
 class PickedAddress(BaseModel):
@@ -124,7 +130,7 @@ def list_days(user: CurrentUserDependency, day_repository: DayRepositoryDependen
 @router.get("/{day_id}/addresses")
 def suggest_addresses(
     day_id: DayId,
-    q: str,
+    q: SearchText,
     user: CurrentUserDependency,
     day_repository: DayRepositoryDependency,
     address_register: AddressRegisterDependency,
@@ -166,6 +172,10 @@ def pick_address(
         )
     except StopNotFoundError:
         raise stop_not_found() from None
+    except LineAlreadyResolvedError:
+        raise ApiError(
+            409, "line_already_resolved", "This printed line already has another address."
+        ) from None
     except AddressNotFoundError:
         raise ApiError(
             422, "address_not_found", "The address register has no such address here."

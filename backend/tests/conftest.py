@@ -348,7 +348,7 @@ class MemoryDayRepository:
         street: str,
         house_number: HouseNumber,
         point: DeliveryPoint,
-    ) -> None:
+    ) -> DeliveryPoint:
         self.tables.delivery_points.setdefault(point.bag_address_id, point)
         line = (municipality, street, house_number.number, house_number.addition)
         mapped_id = self.tables.line_mappings.setdefault(line, point.bag_address_id)
@@ -365,6 +365,7 @@ class MemoryDayRepository:
                 for stop in route_list.stops
             ]
             self.tables.days[key] = route_list.model_copy(update={"stops": stops})
+        return mapped
 
 
 class MemoryDeviceRepository:

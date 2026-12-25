@@ -36,11 +36,12 @@ class DayRepository(Protocol):
         street: str,
         house_number: HouseNumber,
         point: DeliveryPoint,
-    ) -> None:
+    ) -> DeliveryPoint:
         """Keep the delivery point and map the printed line to it unless it is mapped already.
 
-        Then give the line's address to every saved stop with that line in `municipality` and
-        no address, on every driver's days. A stop that has an address keeps it.
+        Return the delivery point the line is mapped to, and give that address to every saved stop
+        with that line in `municipality` and no address, on every driver's days. A stop that has
+        an address keeps it.
         """
         ...
 
