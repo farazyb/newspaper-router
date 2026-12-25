@@ -102,15 +102,15 @@ class DaysScreenTest {
 
     @Test
     fun `shows a stop's newspapers, address, notes and new subscriber flag in that order`() {
-        val stop = almerePoortWithAddresses.stops.first().copy(
+        val stop = almerePoortWithAddresses.stops.last().copy(
             notes = listOf("achter het hek", "eerst bellen"),
             newSubscriber = true,
         )
         showScreen(FakeDaysRepository(listOf(almerePoort.copy(stops = listOf(stop)))))
 
         val tops = listOf(
-            "3 · HFD",
-            "Liselott Linsenhoffstraat 3, 1361CH Almere",
+            "1 A · AD",
+            "Audre Lordestraat 1A, 1349NC Almere",
             "achter het hek",
             "eerst bellen",
             "New subscriber",
