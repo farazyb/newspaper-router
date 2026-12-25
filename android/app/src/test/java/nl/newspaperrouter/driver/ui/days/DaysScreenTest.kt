@@ -58,7 +58,7 @@ class DaysScreenTest {
         composeRule.onNodeWithText("TESTSTRAAT").assertIsDisplayed()
         composeRule.onNodeWithText("307 · NRC").assertIsDisplayed()
         composeRule.onNodeWithText("317 · HFD, HP").assertIsDisplayed()
-        composeRule.onNodeWithText("TESTZICHT").assertIsDisplayed()
+        composeRule.onNodeWithText("TESTZICHT").performScrollTo().assertIsDisplayed()
     }
 
     @Test

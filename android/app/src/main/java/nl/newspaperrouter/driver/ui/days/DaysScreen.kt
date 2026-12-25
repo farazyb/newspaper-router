@@ -24,6 +24,7 @@ import nl.newspaperrouter.driver.data.days.Stop
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Spacing
+import nl.newspaperrouter.driver.ui.theme.WarningChip
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -55,7 +56,7 @@ fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit, onCheck: (Day, Stop
             LoadState.LOADED -> Unit
         }
         if (uiState.load == LoadState.LOADED || uiState.days.isNotEmpty()) {
-            DaysList(uiState, Modifier.weight(1f))
+            DaysList(uiState, onCheck, Modifier.weight(1f))
         }
         UploadNotice(uiState.upload)
         if (uiState.upload == UploadState.FAILED || uiState.upload == UploadState.ADDRESSES_UNAVAILABLE) {
@@ -81,7 +82,7 @@ private fun UploadNotice(upload: UploadState) {
 }
 
 @Composable
-private fun DaysList(uiState: DaysUiState, modifier: Modifier) {
+private fun DaysList(uiState: DaysUiState, onCheck: (Day, Stop) -> Unit, modifier: Modifier) {
     if (uiState.days.isEmpty()) {
         Text(stringResource(R.string.days_empty), color = DriverTheme.colors.mute, modifier = modifier)
         return
@@ -90,7 +91,7 @@ private fun DaysList(uiState: DaysUiState, modifier: Modifier) {
         val byDate = uiState.days.groupBy { it.deliveryDate }
         byDate.forEach { (date, days) ->
             item { DateHeading(date) }
-            items(days) { day -> DayCard(day) }
+            items(days) { day -> DayCard(day, onCheck) }
         }
     }
 }
@@ -105,7 +106,7 @@ private fun DateHeading(date: LocalDate) {
 }
 
 @Composable
-private fun DayCard(day: Day) {
+private fun DayCard(day: Day, onCheck: (Day, Stop) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
         Text("${day.districtCode} ${day.districtName}", style = DriverTheme.typography.bodyStrong)
         val count = day.stops.size
@@ -116,19 +117,20 @@ private fun DayCard(day: Day) {
                 street = stop.street
                 Text(stop.street, modifier = Modifier.padding(top = Spacing.s8))
             }
-            StopRow(stop)
+            StopRow(stop, onCheck = { onCheck(day, stop) })
         }
     }
 }
 
 @Composable
-private fun StopRow(stop: Stop) {
+private fun StopRow(stop: Stop, onCheck: () -> Unit) {
     val titles = stop.titles.joinToString(", ")
     Column {
         Text(stringResource(R.string.days_stop, stop.number, titles), color = DriverTheme.colors.mute)
         val point = stop.deliveryPoint
         if (point == null) {
             Text(stringResource(R.string.days_address_not_found), color = DriverTheme.colors.warn)
+            WarningChip(stringResource(R.string.address_check), onCheck)
         } else {
             Text(point.address(), color = DriverTheme.colors.mute)
         }
