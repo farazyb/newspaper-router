@@ -305,7 +305,9 @@ class MemoryDayRepository:
     def save_line(self, municipality: str, stop: Stop) -> Stop:
         point = stop.delivery_point
         if point is None:
-            return stop
+            house_number = read_house_number(stop.number)
+            mapped = self.find_delivery_point(municipality, stop.street, house_number)
+            return stop.model_copy(update={"delivery_point": mapped})
         kept = self.tables.delivery_points.setdefault(point.bag_address_id, point)
         house_number = read_house_number(stop.number)
         line = (municipality, stop.street, house_number.number, house_number.addition)
@@ -342,7 +344,6 @@ class MemoryDayRepository:
 
     def fix_line(
         self,
-        day_id: int,
         municipality: str,
         street: str,
         house_number: HouseNumber,
@@ -352,10 +353,9 @@ class MemoryDayRepository:
         line = (municipality, street, house_number.number, house_number.addition)
         mapped_id = self.tables.line_mappings.setdefault(line, point.bag_address_id)
         mapped = self.tables.delivery_points[mapped_id]
-        for key, known_id in self.tables.day_ids.items():
-            if known_id != day_id:
+        for key, route_list in self.tables.days.items():
+            if self.tables.municipalities[route_list.district_code] != municipality:
                 continue
-            route_list = self.tables.days[key]
             stops = [
                 stop.model_copy(update={"delivery_point": mapped})
                 if stop.delivery_point is None

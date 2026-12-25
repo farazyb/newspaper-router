@@ -22,7 +22,7 @@ def resolve_stop(
 ) -> Day:
     """Link the printed line of one of the driver's stops to the picked address.
 
-    The line is remembered for later route lists. Return the day as saved.
+    The line is remembered for every driver and for the days already saved. Return the day.
     Raise StopNotFoundError, AddressNotFoundError, DistrictNotFoundError or
     AddressRegisterUnavailableError, saving nothing.
     """
@@ -32,7 +32,7 @@ def resolve_stop(
         raise StopNotFoundError
     municipality = find_municipality(day, day_repository, address_register)
     point = find_picked_point(municipality, bag_address_id, day_repository, address_register)
-    day_repository.fix_line(day_id, municipality, street, house_number, point)
+    day_repository.fix_line(municipality, street, house_number, point)
     return find_own_day(driver_id, day_id, day_repository)
 
 

@@ -65,7 +65,6 @@ class SqliteDayRepository:
 
     def fix_line(
         self,
-        day_id: int,
         municipality: str,
         street: str,
         house_number: HouseNumber,
@@ -76,14 +75,16 @@ class SqliteDayRepository:
             map_line(connection, line, keep_point(connection, point))
             mapped_id = find_mapped_id(connection, line)
             stops = connection.execute(
-                "SELECT position, number FROM stops"
-                " WHERE day_id = ? AND street = ? AND delivery_point_id IS NULL",
-                (day_id, street),
+                "SELECT stops.day_id, position, number FROM stops"
+                " JOIN days ON days.id = stops.day_id"
+                " JOIN district_municipalities USING (district_code)"
+                " WHERE municipality = ? AND street = ? AND delivery_point_id IS NULL",
+                (municipality, street),
             ).fetchall()
             connection.executemany(
                 "UPDATE stops SET delivery_point_id = ? WHERE day_id = ? AND position = ?",
                 [
-                    (mapped_id, day_id, stop["position"])
+                    (mapped_id, stop["day_id"], stop["position"])
                     for stop in stops
                     if read_house_number(stop["number"]) == house_number
                 ],
@@ -121,13 +122,15 @@ class SqliteDayRepository:
     def save_line(
         self, connection: sqlite3.Connection, municipality: str, stop: Stop
     ) -> int | None:
-        """Keep the stop's delivery point and map its line to it; return the point's id."""
-        point = stop.delivery_point
-        if point is None:
-            return None
-        point_id = keep_point(connection, point)
+        """Keep the stop's delivery point and map its line to it; return the point's id.
+
+        For a stop without one, return the id its line is mapped to, or None.
+        """
         house_number = read_house_number(stop.number)
         line = (municipality, stop.street, house_number.number, house_number.addition)
+        if stop.delivery_point is None:
+            return find_mapped_id(connection, line)
+        point_id = keep_point(connection, stop.delivery_point)
         map_line(connection, line, point_id)
         return point_id
 
