@@ -1,3 +1,5 @@
+import re
+
 from pdfplumber.page import Page
 
 from backend.days.domain.stop import Stop
@@ -15,6 +17,8 @@ NOTE_OFFSET = 14
 NEWSPAPER_OFFSET = 48
 COPIES_MARK_OFFSET = 90
 NAME_OFFSET = 179
+
+COUNT = re.compile(r"([\dO]*)st\.")
 
 
 def read_stops(pages: list[Page]) -> list[Stop]:
@@ -89,10 +93,12 @@ def read_title(left: int, line: list[Word]) -> Title | None:
     if not code:
         return None
     copies = read_field(line, left, COPIES_MARK_OFFSET, NAME_OFFSET).removeprefix("LV")
-    count, mark, days = copies.rpartition("st.")
+    printed = COUNT.search(copies)
+    digits = "" if printed is None else printed.group(1)
+    days = copies if printed is None else copies[printed.end() :]
     return Title(
         code=code,
-        count=int(read_zero(count.strip())) if mark else None,
+        count=int(read_zero(digits)) if digits else None,
         days=days.strip(),
         name=read_field(line, left, NAME_OFFSET),
     )
