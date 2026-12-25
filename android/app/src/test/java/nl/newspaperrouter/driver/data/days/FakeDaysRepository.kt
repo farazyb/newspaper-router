@@ -34,8 +34,12 @@ class FakeDaysRepository(
     private val uploadResults: MutableList<UploadResult> = mutableListOf(UploadResult.UPLOADED),
 ) : DaysRepository {
     val uploads = mutableListOf<List<Byte>>()
+    var fetches = 0
 
-    override suspend fun fetchDays(): List<Day>? = days
+    override suspend fun fetchDays(): List<Day>? {
+        fetches += 1
+        return days
+    }
 
     override suspend fun upload(pdf: ByteArray): UploadResult {
         uploads += pdf.toList()

@@ -8,21 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import nl.newspaperrouter.driver.data.address.CheckedStop
-import nl.newspaperrouter.driver.ui.address.AddressScreen
-import nl.newspaperrouter.driver.ui.address.AddressViewModel
 import nl.newspaperrouter.driver.ui.app.AppState
-import nl.newspaperrouter.driver.ui.days.DaysScreen
-import nl.newspaperrouter.driver.ui.days.DaysViewModel
 import nl.newspaperrouter.driver.ui.days.sharedPdf
 import nl.newspaperrouter.driver.ui.days.sharedPdfOnLaunch
+import nl.newspaperrouter.driver.ui.home.HomeScreen
 import nl.newspaperrouter.driver.ui.join.JoinScreen
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.update.UpdateScreen
@@ -63,13 +58,11 @@ class MainActivity : ComponentActivity() {
                         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
                             file?.let(daysViewModel::upload)
                         }
-                        LaunchedEffect(sharedFile) {
-                            sharedFile?.let(daysViewModel::upload)
-                            sharedFile = null
-                        }
                         HomeScreen(
                             daysViewModel,
                             viewModel { container.createAddressViewModel() },
+                            sharedFile,
+                            onSharedFileTaken = { sharedFile = null },
                             onPick = { picker.launch(arrayOf("application/pdf")) },
                         )
                     }
@@ -83,18 +76,5 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         sharedFile = intent.sharedPdf()
-    }
-}
-
-/** Route lists, or the Check address screen in its place while a stop is being checked. */
-@Composable
-private fun HomeScreen(daysViewModel: DaysViewModel, addressViewModel: AddressViewModel, onPick: () -> Unit) {
-    val address by addressViewModel.uiState.collectAsStateWithLifecycle()
-    if (address == null) {
-        DaysScreen(daysViewModel, onPick) { day, stop ->
-            addressViewModel.open(CheckedStop(day.id, stop.street, stop.number, stop.titles))
-        }
-    } else {
-        AddressScreen(addressViewModel) { addressViewModel.close() }
     }
 }

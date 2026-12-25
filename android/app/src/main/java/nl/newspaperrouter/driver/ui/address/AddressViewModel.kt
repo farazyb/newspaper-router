@@ -52,6 +52,9 @@ class AddressViewModel(private val repository: AddressRepository, private val di
         if (state.canSearch) lookUp(state.stop, state.typed)
     }
 
+    /** Repeats the last lookup after one that failed. */
+    fun retry() = Unit
+
     /** Marks [suggestion] as the one to save. */
     fun select(suggestion: Suggestion) {
         mutableUiState.update { it?.copy(selected = suggestion) }

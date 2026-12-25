@@ -68,6 +68,9 @@ class DaysViewModel(
         mutableUiState.value = DaysUiState()
     }
 
+    /** Shows [notice] about the last address check, or none. */
+    fun showCheckNotice(notice: CheckNotice?) = Unit
+
     /** Uploads the file of the last failed upload again. */
     fun retryUpload() {
         lastPdf?.let { pdf -> viewModelScope.launch(dispatcher) { send(pdf) } }

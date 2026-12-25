@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.newspaperrouter.driver.data.address.FakeAddressRepository
+import nl.newspaperrouter.driver.data.address.SaveResult
 import nl.newspaperrouter.driver.data.address.SearchResult
 import nl.newspaperrouter.driver.data.address.audreLordestraat
 import nl.newspaperrouter.driver.data.address.audreLordestraatStop
@@ -93,5 +94,52 @@ class AddressViewModelTest {
 
         viewModel.type("a".repeat(401))
         assertEquals("a".repeat(400), viewModel.uiState.value?.typed)
+    }
+
+    @Test
+    fun `trying again repeats the lookup that failed, not what is typed since`() = runTest(dispatcher) {
+        val found = SearchResult.Found(audreLordestraat)
+        val repository = FakeAddressRepository(mutableListOf(found, SearchResult.Failed, found))
+        val viewModel = AddressViewModel(repository, dispatcher)
+        viewModel.open(audreLordestraatStop)
+        advanceUntilIdle()
+        viewModel.type("Audre Lordstraat 5")
+        viewModel.search()
+        advanceUntilIdle()
+        assertEquals(LookupProblem.FAILED, viewModel.uiState.value?.lookupProblem)
+        viewModel.type("Audre")
+
+        viewModel.retry()
+        advanceUntilIdle()
+
+        assertEquals(audreLordestraatStop to "Audre Lordstraat 5", repository.searches.last())
+        assertEquals(3, repository.searches.size)
+        assertNull(viewModel.uiState.value?.lookupProblem)
+        assertEquals(audreLordestraat, viewModel.uiState.value?.suggestions)
+    }
+
+    @Test
+    fun `a lookup told the stop is gone ends the check`() = runTest(dispatcher) {
+        val viewModel = AddressViewModel(FakeAddressRepository(mutableListOf(SearchResult.StopGone)), dispatcher)
+
+        viewModel.open(audreLordestraatStop)
+        advanceUntilIdle()
+
+        assertEquals(AddressOutcome.STOP_GONE, viewModel.uiState.value?.outcome)
+    }
+
+    @Test
+    fun `a save told the stop is gone or the line has an address ends the check`() = runTest(dispatcher) {
+        val outcomes = listOf(SaveResult.STOP_GONE, SaveResult.ALREADY_RESOLVED).map { result ->
+            val viewModel = AddressViewModel(FakeAddressRepository(saveResults = mutableListOf(result)), dispatcher)
+            viewModel.open(audreLordestraatStop)
+            advanceUntilIdle()
+            viewModel.select(audreLordestraat[1])
+            viewModel.save()
+            advanceUntilIdle()
+            viewModel.uiState.value?.outcome
+        }
+
+        assertEquals(listOf(AddressOutcome.STOP_GONE, AddressOutcome.ALREADY_RESOLVED), outcomes)
     }
 }

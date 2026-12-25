@@ -10,6 +10,12 @@ enum class AddressStatus {
     SAVING,
 }
 
+/** Why the lookup offers no addresses. */
+enum class LookupProblem { NONE_FOUND, ADDRESSES_UNAVAILABLE, FAILED }
+
+/** Why the picked address was not saved. */
+enum class SaveProblem { ADDRESSES_UNAVAILABLE, FAILED }
+
 /** How the Check address screen ended on its own. */
 enum class AddressOutcome { SAVED, ALREADY_RESOLVED, STOP_GONE }
 
@@ -20,6 +26,8 @@ data class AddressUiState(
     val status: AddressStatus = AddressStatus.LOOKING,
     val suggestions: List<Suggestion> = emptyList(),
     val selected: Suggestion? = null,
+    val lookupProblem: LookupProblem? = null,
+    val saveProblem: SaveProblem? = null,
     val outcome: AddressOutcome? = null,
 ) {
     /** Whether the typed address can be looked up now. */

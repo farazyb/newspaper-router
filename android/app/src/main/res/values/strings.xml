@@ -26,6 +26,12 @@
     <string name="address_looking">Looking up addresses…</string>
     <string name="address_type_another">Type another address</string>
     <string name="address_search">Search</string>
+    <string name="address_none_found">No addresses found. Type another address.</string>
+    <string name="address_load_failed">Could not load the addresses. Try again.</string>
+    <string name="address_save_failed">Could not save the address. Try again.</string>
+    <string name="address_back">Back</string>
+    <string name="days_line_already_resolved">This line already has an address. The saved address is shown.</string>
+    <string name="days_stop_gone">This stop is no longer on your route list.</string>
     <string name="address_save">Save address</string>
     <string name="address_saving">Saving address…</string>
     <string name="join_title">Join this phone</string>

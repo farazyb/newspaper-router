@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.Dispatchers
 import nl.newspaperrouter.driver.data.address.FakeAddressRepository
+import nl.newspaperrouter.driver.data.address.SaveResult
 import nl.newspaperrouter.driver.data.address.SearchResult
 import nl.newspaperrouter.driver.data.address.audreLordestraat
 import nl.newspaperrouter.driver.data.address.audreLordestraatStop
@@ -23,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 private const val SECOND = "Audre Lordestraat 1B, 1349NC Almere"
+private const val REGISTER_DOWN = "Could not look up the addresses. Nothing was saved. Try again later."
 
 /** The address check of issue #84. */
 @RunWith(RobolectricTestRunner::class)
@@ -96,6 +98,68 @@ class AddressScreenTest {
         composeRule.onNodeWithText("Type another address").performScrollTo().performTextInput("Audre Lordstraat 5")
         composeRule.onNodeWithText("Search").performScrollTo().assertIsNotEnabled()
         composeRule.onNodeWithText("Save address").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `says when no address matches, keeping the field to type another`() {
+        showScreen(FakeAddressRepository(mutableListOf(SearchResult.Found(emptyList()))))
+
+        composeRule.onNodeWithText("No addresses found. Type another address.").assertIsDisplayed()
+        composeRule.onNodeWithText("Type another address").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Closest addresses").assertDoesNotExist()
+        composeRule.onNodeWithText("Save address").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `an address register that is down says so and offers to try again`() {
+        showLookupThatFails(SearchResult.AddressesUnavailable)
+
+        composeRule.onNodeWithText(REGISTER_DOWN).assertIsDisplayed()
+        composeRule.onNodeWithText("Save address").assertDoesNotExist()
+        composeRule.onNodeWithText("Try again").assertIsEnabled().performClick()
+
+        composeRule.onNodeWithText(SECOND).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(REGISTER_DOWN).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a lookup that fails offers to try again`() {
+        showLookupThatFails(SearchResult.Failed)
+
+        composeRule.onNodeWithText("Could not load the addresses. Try again.").assertIsDisplayed()
+        composeRule.onNodeWithText("Try again").performClick()
+
+        composeRule.onNodeWithText(SECOND).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `a save that fails says so and save address tries again`() {
+        val repository = FakeAddressRepository(saveResults = mutableListOf(SaveResult.FAILED, SaveResult.SAVED))
+        showScreen(repository)
+        composeRule.onNodeWithText(SECOND).performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Save address").performClick()
+
+        composeRule.onNodeWithText("Could not save the address. Try again.").assertIsDisplayed()
+        composeRule.onNodeWithText("Save address").assertIsEnabled().performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(AddressOutcome.SAVED), outcomes)
+    }
+
+    @Test
+    fun `a save while the address register is down says nothing was saved`() {
+        showScreen(FakeAddressRepository(saveResults = mutableListOf(SaveResult.ADDRESSES_UNAVAILABLE)))
+        composeRule.onNodeWithText(SECOND).performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Save address").performClick()
+
+        composeRule.onNodeWithText(REGISTER_DOWN).assertIsDisplayed()
+        composeRule.onNodeWithText("Save address").assertIsEnabled()
+        composeRule.onNodeWithText(SECOND).assertIsSelected()
+    }
+
+    private fun showLookupThatFails(failure: SearchResult) {
+        showScreen(FakeAddressRepository(mutableListOf(failure, SearchResult.Found(audreLordestraat))))
     }
 
     private fun showScreen(repository: FakeAddressRepository): AddressViewModel {

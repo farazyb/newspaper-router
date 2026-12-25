@@ -8,6 +8,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 /** The address check of issue #84, against what the server answers. */
 class NetworkAddressRepositoryTest {
@@ -57,6 +58,58 @@ class NetworkAddressRepositoryTest {
         )
     }
 
-    private fun repository() =
-        NetworkAddressRepository(AddressApiClient(OkHttpClient(), server.url("/").toString().removeSuffix("/")))
+    @Test
+    fun `tells a stop gone and a register that is down apart from a failed call`() = runTest {
+        val answers = listOf(
+            refusal(404, "stop_not_found"),
+            refusal(503, "address_lookup_unavailable"),
+            refusal(500, "internal_error"),
+        )
+        answers.forEach(server::enqueue)
+        val repository = repository()
+
+        val searched = answers.map { repository.search(audreLordestraatStop, "AUDRE LORDESTR 1") }
+        answers.forEach(server::enqueue)
+        val saved = answers.map { repository.save(audreLordestraatStop, audreLordestraat[1]) }
+
+        assertEquals(listOf(SearchResult.StopGone, SearchResult.AddressesUnavailable, SearchResult.Failed), searched)
+        assertEquals(listOf(SaveResult.STOP_GONE, SaveResult.ADDRESSES_UNAVAILABLE, SaveResult.FAILED), saved)
+    }
+
+    @Test
+    fun `tells a line that already has an address apart from a refused address`() = runTest {
+        server.enqueue(refusal(409, "line_already_resolved"))
+        server.enqueue(refusal(422, "address_not_found"))
+        val repository = repository()
+
+        val fixed = repository.save(audreLordestraatStop, audreLordestraat[1])
+        val refused = repository.save(audreLordestraatStop, audreLordestraat[1])
+
+        assertEquals(listOf(SaveResult.ALREADY_RESOLVED, SaveResult.FAILED), listOf(fixed, refused))
+    }
+
+    @Test
+    fun `calls to a server that cannot be reached fail`() = runTest {
+        val repository = repository()
+        server.close()
+
+        assertEquals(SearchResult.Failed, repository.search(audreLordestraatStop, "AUDRE LORDESTR 1"))
+        assertEquals(SaveResult.FAILED, repository.save(audreLordestraatStop, audreLordestraat[1]))
+    }
+
+    @Test
+    fun `an address call waits longer than the app's other calls, for the address register`() = runTest {
+        server.enqueue(MockResponse.Builder().body("[]").headersDelay(500, TimeUnit.MILLISECONDS).build())
+        val impatient = OkHttpClient.Builder().readTimeout(100, TimeUnit.MILLISECONDS).build()
+
+        val result = repository(impatient).search(audreLordestraatStop, "AUDRE LORDESTR 1")
+
+        assertEquals(SearchResult.Found(emptyList()), result)
+    }
+
+    private fun refusal(status: Int, code: String) =
+        MockResponse.Builder().code(status).body("""{"status":$status,"code":"$code","detail":"Refused."}""").build()
+
+    private fun repository(client: OkHttpClient = OkHttpClient()) =
+        NetworkAddressRepository(AddressApiClient(client, server.url("/").toString().removeSuffix("/")))
 }
