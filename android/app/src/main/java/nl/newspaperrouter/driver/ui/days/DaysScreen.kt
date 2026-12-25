@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +38,12 @@ private val dateHeading = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale
  * address check of an unresolved stop.
  */
 @Composable
-fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit, onCheck: (Day, Stop) -> Unit = { _, _ -> }) {
+fun DaysScreen(
+    viewModel: DaysViewModel,
+    onPick: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    onCheck: (Day, Stop) -> Unit = { _, _ -> },
+) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = DriverTheme.colors
@@ -56,16 +63,28 @@ fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit, onCheck: (Day, Stop
             LoadState.LOADED -> Unit
         }
         if (uiState.load == LoadState.LOADED || uiState.days.isNotEmpty()) {
-            DaysList(uiState, onCheck, Modifier.weight(1f))
+            DaysList(uiState, listState, onCheck, Modifier.weight(1f))
         }
+        uiState.checkNotice?.let { Text(stringResource(it.words()), color = colors.mute) }
         UploadNotice(uiState.upload)
-        if (uiState.upload == UploadState.FAILED || uiState.upload == UploadState.ADDRESSES_UNAVAILABLE) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
-        } else if (uiState.load == LoadState.FAILED) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
-        }
+        TryAgainButton(uiState, viewModel)
         PrimaryButton(stringResource(R.string.days_pick), onPick, enabled = uiState.upload != UploadState.UPLOADING)
     }
+}
+
+@Composable
+private fun TryAgainButton(uiState: DaysUiState, viewModel: DaysViewModel) {
+    if (uiState.upload == UploadState.FAILED || uiState.upload == UploadState.ADDRESSES_UNAVAILABLE) {
+        PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
+    } else if (uiState.load == LoadState.FAILED) {
+        PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
+    }
+}
+
+@StringRes
+private fun CheckNotice.words(): Int = when (this) {
+    CheckNotice.LINE_ALREADY_RESOLVED -> R.string.days_line_already_resolved
+    CheckNotice.STOP_GONE -> R.string.days_stop_gone
 }
 
 @Composable
@@ -82,12 +101,17 @@ private fun UploadNotice(upload: UploadState) {
 }
 
 @Composable
-private fun DaysList(uiState: DaysUiState, onCheck: (Day, Stop) -> Unit, modifier: Modifier) {
+private fun DaysList(
+    uiState: DaysUiState,
+    listState: LazyListState,
+    onCheck: (Day, Stop) -> Unit,
+    modifier: Modifier,
+) {
     if (uiState.days.isEmpty()) {
         Text(stringResource(R.string.days_empty), color = DriverTheme.colors.mute, modifier = modifier)
         return
     }
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+    LazyColumn(modifier, listState, verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         val byDate = uiState.days.groupBy { it.deliveryDate }
         byDate.forEach { (date, days) ->
             item { DateHeading(date) }

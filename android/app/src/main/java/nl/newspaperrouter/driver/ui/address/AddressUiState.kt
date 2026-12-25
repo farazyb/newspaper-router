@@ -32,4 +32,9 @@ data class AddressUiState(
 ) {
     /** Whether the typed address can be looked up now. */
     val canSearch: Boolean get() = status == AddressStatus.LOOKED_UP && typed.isNotBlank()
+
+    /** Whether the lookup failed in a way that repeating it may help. */
+    val canRetry: Boolean
+        get() = status == AddressStatus.LOOKED_UP &&
+            (lookupProblem == LookupProblem.ADDRESSES_UNAVAILABLE || lookupProblem == LookupProblem.FAILED)
 }

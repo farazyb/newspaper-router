@@ -43,9 +43,11 @@ class MainActivity : ComponentActivity() {
 
                     AppState.JOIN, AppState.NO_ACCESS -> {
                         val daysViewModel = viewModel { container.createDaysViewModel() }
+                        val addressViewModel = viewModel { container.createAddressViewModel() }
                         LaunchedEffect(Unit) {
                             sharedFile = null
                             daysViewModel.reset()
+                            addressViewModel.close()
                         }
                         JoinScreen(
                             viewModel { container.createJoinViewModel() },

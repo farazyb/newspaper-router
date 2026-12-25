@@ -1,5 +1,7 @@
 package nl.newspaperrouter.driver.ui.address
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +38,7 @@ import nl.newspaperrouter.driver.R
 import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.data.address.Suggestion
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
+import nl.newspaperrouter.driver.ui.theme.LinkButton
 import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.SecondaryButton
@@ -49,6 +52,7 @@ fun AddressScreen(viewModel: AddressViewModel, onFinished: (AddressOutcome) -> U
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = uiState ?: return
     LaunchedEffect(state.outcome) { state.outcome?.let(onFinished) }
+    BackHandler(onBack = viewModel::close)
     AddressContent(state, viewModel)
 }
 
@@ -66,15 +70,21 @@ private fun AddressContent(state: AddressUiState, viewModel: AddressViewModel) {
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Spacing.s24),
         ) {
-            Text(stringResource(R.string.address_title), style = DriverTheme.typography.pageTitle)
+            Column {
+                LinkButton(stringResource(R.string.address_back), viewModel::close)
+                Text(stringResource(R.string.address_title), style = DriverTheme.typography.pageTitle)
+            }
             PrintedLine(state.stop)
             Suggestions(state, viewModel::select)
-            if (state.status == AddressStatus.LOOKING) {
-                Text(stringResource(R.string.address_looking), color = DriverTheme.colors.mute)
-            }
+            LookupMessage(state)
             OtherAddress(state, viewModel::type, viewModel::search)
         }
-        SaveButton(state, viewModel::save)
+        state.saveProblem?.let { Text(stringResource(it.words()), color = DriverTheme.colors.warn) }
+        if (state.canRetry) {
+            PrimaryButton(stringResource(R.string.days_try_again), viewModel::retry)
+        } else {
+            SaveButton(state, viewModel::save)
+        }
     }
 }
 
@@ -136,6 +146,27 @@ private fun SuggestionRow(suggestion: Suggestion, selected: Boolean, enabled: Bo
         )
         Text(suggestion.address.address())
     }
+}
+
+@Composable
+private fun LookupMessage(state: AddressUiState) {
+    if (state.status == AddressStatus.LOOKING) {
+        Text(stringResource(R.string.address_looking), color = DriverTheme.colors.mute)
+    }
+    state.lookupProblem?.let { Text(stringResource(it.words()), color = DriverTheme.colors.warn) }
+}
+
+@StringRes
+private fun LookupProblem.words(): Int = when (this) {
+    LookupProblem.NONE_FOUND -> R.string.address_none_found
+    LookupProblem.ADDRESSES_UNAVAILABLE -> R.string.days_addresses_unavailable
+    LookupProblem.FAILED -> R.string.address_load_failed
+}
+
+@StringRes
+private fun SaveProblem.words(): Int = when (this) {
+    SaveProblem.ADDRESSES_UNAVAILABLE -> R.string.days_addresses_unavailable
+    SaveProblem.FAILED -> R.string.address_save_failed
 }
 
 @Composable

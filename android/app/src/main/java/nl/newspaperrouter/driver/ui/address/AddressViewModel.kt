@@ -25,6 +25,7 @@ private const val MAX_SEARCH_LENGTH = 400
 class AddressViewModel(private val repository: AddressRepository, private val dispatcher: CoroutineDispatcher) :
     ViewModel() {
     private val mutableUiState = MutableStateFlow<AddressUiState?>(null)
+    private var lookedUp = ""
 
     /** Current screen state. */
     val uiState: StateFlow<AddressUiState?> = mutableUiState.asStateFlow()
@@ -53,35 +54,70 @@ class AddressViewModel(private val repository: AddressRepository, private val di
     }
 
     /** Repeats the last lookup after one that failed. */
-    fun retry() = Unit
+    fun retry() {
+        val state = mutableUiState.value ?: return
+        if (state.canRetry) lookUp(state.stop, lookedUp)
+    }
 
     /** Marks [suggestion] as the one to save. */
     fun select(suggestion: Suggestion) {
-        mutableUiState.update { it?.copy(selected = suggestion) }
+        mutableUiState.update { it?.copy(selected = suggestion, saveProblem = null) }
     }
 
     /** Saves the selected suggestion; does nothing without one or while a save is running. */
     fun save() {
         val state = mutableUiState.value?.takeIf { it.status != AddressStatus.SAVING } ?: return
         val picked = state.selected ?: return
-        mutableUiState.value = state.copy(status = AddressStatus.SAVING)
+        mutableUiState.value = state.copy(status = AddressStatus.SAVING, saveProblem = null)
         viewModelScope.launch(dispatcher) {
             val result = repository.save(state.stop, picked)
             ensureActive()
-            val outcome = AddressOutcome.SAVED.takeIf { result == SaveResult.SAVED }
-            mutableUiState.update { it?.copy(status = AddressStatus.LOOKED_UP, outcome = outcome) }
+            mutableUiState.update { it?.after(result) }
         }
     }
 
     private fun lookUp(stop: CheckedStop, text: String) {
+        lookedUp = text
         mutableUiState.update {
-            it?.copy(status = AddressStatus.LOOKING, suggestions = emptyList(), selected = null)
+            it?.copy(
+                status = AddressStatus.LOOKING,
+                suggestions = emptyList(),
+                selected = null,
+                lookupProblem = null,
+                saveProblem = null,
+            )
         }
         viewModelScope.launch(dispatcher) {
             val result = repository.search(stop, text)
             ensureActive()
-            val found = (result as? SearchResult.Found)?.suggestions.orEmpty()
-            mutableUiState.update { it?.copy(status = AddressStatus.LOOKED_UP, suggestions = found) }
+            mutableUiState.update { it?.after(result) }
         }
+    }
+}
+
+private fun AddressUiState.after(result: SearchResult): AddressUiState {
+    val lookedUp = copy(status = AddressStatus.LOOKED_UP)
+    return when (result) {
+        is SearchResult.Found -> lookedUp.copy(
+            suggestions = result.suggestions,
+            lookupProblem = LookupProblem.NONE_FOUND.takeIf { result.suggestions.isEmpty() },
+        )
+
+        SearchResult.StopGone -> lookedUp.copy(outcome = AddressOutcome.STOP_GONE)
+
+        SearchResult.AddressesUnavailable -> lookedUp.copy(lookupProblem = LookupProblem.ADDRESSES_UNAVAILABLE)
+
+        SearchResult.Failed -> lookedUp.copy(lookupProblem = LookupProblem.FAILED)
+    }
+}
+
+private fun AddressUiState.after(result: SaveResult): AddressUiState {
+    val answered = copy(status = AddressStatus.LOOKED_UP)
+    return when (result) {
+        SaveResult.SAVED -> answered.copy(outcome = AddressOutcome.SAVED)
+        SaveResult.ALREADY_RESOLVED -> answered.copy(outcome = AddressOutcome.ALREADY_RESOLVED)
+        SaveResult.STOP_GONE -> answered.copy(outcome = AddressOutcome.STOP_GONE)
+        SaveResult.ADDRESSES_UNAVAILABLE -> answered.copy(saveProblem = SaveProblem.ADDRESSES_UNAVAILABLE)
+        SaveResult.FAILED -> answered.copy(saveProblem = SaveProblem.FAILED)
     }
 }
