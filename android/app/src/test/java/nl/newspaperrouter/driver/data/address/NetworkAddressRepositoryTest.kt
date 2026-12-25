@@ -82,10 +82,10 @@ class NetworkAddressRepositoryTest {
         server.enqueue(refusal(422, "address_not_found"))
         val repository = repository()
 
-        val fixed = repository.save(audreLordestraatStop, audreLordestraat[1])
+        val alreadyResolved = repository.save(audreLordestraatStop, audreLordestraat[1])
         val refused = repository.save(audreLordestraatStop, audreLordestraat[1])
 
-        assertEquals(listOf(SaveResult.ALREADY_RESOLVED, SaveResult.FAILED), listOf(fixed, refused))
+        assertEquals(listOf(SaveResult.ALREADY_RESOLVED, SaveResult.FAILED), listOf(alreadyResolved, refused))
     }
 
     @Test

@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from backend.access.adapters.cli import main
@@ -342,19 +343,21 @@ class MemoryDayRepository:
                 return self.tables.delivery_points[mapped_id]
         return None
 
-    def fix_line(
+    def resolve_line(
         self,
+        district_code: str,
         municipality: str,
         street: str,
         house_number: HouseNumber,
         point: DeliveryPoint,
     ) -> DeliveryPoint:
+        self.tables.municipalities.setdefault(district_code, municipality)
         self.tables.delivery_points.setdefault(point.bag_address_id, point)
         line = (municipality, street, house_number.number, house_number.addition)
         mapped_id = self.tables.line_mappings.setdefault(line, point.bag_address_id)
         mapped = self.tables.delivery_points[mapped_id]
         for key, route_list in self.tables.days.items():
-            if self.tables.municipalities[route_list.district_code] != municipality:
+            if self.tables.municipalities.get(route_list.district_code) != municipality:
                 continue
             stops = [
                 stop.model_copy(update={"delivery_point": mapped})
@@ -403,6 +406,7 @@ class MemoryAddressRegister:
         self.is_down = False
         self.address_searches = 0
         self.district_searches = 0
+        self.id_lookups_meet: Barrier | None = None
 
     def find_districts(self, district_name: str) -> list[RegisterDistrict]:
         self.fail_when_down()
@@ -420,6 +424,8 @@ class MemoryAddressRegister:
 
     def find_address_by_id(self, municipality: str, bag_address_id: str) -> RegisterAddress | None:
         self.fail_when_down()
+        if self.id_lookups_meet is not None:
+            self.id_lookups_meet.wait()
         known = [*self.addresses.items()]
         known += [(key, one) for key, found in self.suggestions.items() for one in found]
         for (found_in, _), address in known:

@@ -30,8 +30,9 @@ class DayRepository(Protocol):
         maps to, or None."""
         ...
 
-    def fix_line(
+    def resolve_line(
         self,
+        district_code: str,
         municipality: str,
         street: str,
         house_number: HouseNumber,
@@ -39,9 +40,10 @@ class DayRepository(Protocol):
     ) -> DeliveryPoint:
         """Keep the delivery point and map the printed line to it unless it is mapped already.
 
-        Return the delivery point the line is mapped to, and give that address to every saved stop
-        with that line in `municipality` and no address, on every driver's days. A stop that has
-        an address keeps it.
+        Remember the district's municipality, which a day saved before it was kept lacks. Return
+        the delivery point the line is mapped to, and give that address to every saved stop with
+        that line in `municipality` and no address, on every driver's days. A stop that has an
+        address keeps it.
         """
         ...
 

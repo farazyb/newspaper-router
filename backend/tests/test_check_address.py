@@ -1,12 +1,16 @@
 """Checking the address of an unresolved stop (issue #84)."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from pathlib import Path
+from threading import Barrier
 from typing import Any
 
+from backend.database import transaction
 from backend.days.domain.route_list import RouteList
 from backend.days.domain.stop import Stop
 from backend.days.ports.day_repository import DayRepository
-from conftest import MemoryAddressRegister
+from conftest import MemoryAddressRegister, MemoryTables
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pdok_addresses import (
@@ -123,7 +127,7 @@ def test_another_drivers_day_is_not_found_and_stays_unresolved(
     assert delivery_points(anna.get("/api/days").json()[0]) == [None]
 
 
-def test_the_admin_cannot_fix_a_stop(app: FastAPI, logged_in_client: TestClient) -> None:
+def test_the_admin_cannot_resolve_a_stop(app: FastAPI, logged_in_client: TestClient) -> None:
     day_id = share_unresolved(join_phone(app, logged_in_client, "Anna"))
 
     searched = suggest(logged_in_client, day_id, "AUDRE LORDESTR 1")
@@ -217,9 +221,9 @@ def test_one_pick_fills_every_saved_stop_with_that_line_for_every_driver(
 
     pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
 
-    fixed = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
-    assert listed_points(anna) == [fixed, fixed]
-    assert listed_points(bram) == [fixed]
+    resolved = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+    assert listed_points(anna) == [resolved, resolved]
+    assert listed_points(bram) == [resolved]
 
 
 def test_a_route_list_shared_after_the_pick_is_not_asked_again(
@@ -236,7 +240,7 @@ def test_a_route_list_shared_after_the_pick_is_not_asked_again(
     assert address_register.address_searches == searches
 
 
-def test_one_line_twice_in_a_day_and_printed_with_a_space_is_fixed_everywhere(
+def test_one_line_twice_in_a_day_and_printed_with_a_space_is_resolved_everywhere(
     app: FastAPI, logged_in_client: TestClient
 ) -> None:
     anna = join_phone(app, logged_in_client, "Anna")
@@ -246,9 +250,9 @@ def test_one_line_twice_in_a_day_and_printed_with_a_space_is_fixed_everywhere(
 
     pick(anna, day["id"], AUDRE_LORDESTRAAT_1_B.bag_address_id, number="1 B")
 
-    fixed = delivery_point(AUDRE_LORDESTRAAT_1_B)
-    assert listed_points(anna) == [[fixed, None, fixed]]
-    assert listed_points(bram) == [[fixed]]
+    resolved = delivery_point(AUDRE_LORDESTRAAT_1_B)
+    assert listed_points(anna) == [[resolved, None, resolved]]
+    assert listed_points(bram) == [[resolved]]
 
 
 def test_the_same_printed_line_in_another_municipality_is_left_alone(
@@ -265,7 +269,7 @@ def test_the_same_printed_line_in_another_municipality_is_left_alone(
     assert listed_points(bram) == [[None]]
 
 
-def test_a_stop_that_has_an_address_keeps_it_when_its_line_is_fixed(
+def test_a_stop_that_has_an_address_keeps_it_when_its_line_is_resolved(
     app: FastAPI, logged_in_client: TestClient, day_repository: DayRepository
 ) -> None:
     anna = join_phone(app, logged_in_client, "Anna")
@@ -283,7 +287,7 @@ def test_a_stop_that_has_an_address_keeps_it_when_its_line_is_fixed(
     assert listed_points(bram) == [[delivery_point(LISELOTT_LINSENHOFFSTRAAT_3)]]
 
 
-def test_a_stop_saved_unresolved_after_its_line_was_fixed_takes_the_fixed_address(
+def test_a_stop_saved_unresolved_after_its_line_was_resolved_takes_that_address(
     app: FastAPI, logged_in_client: TestClient, day_repository: DayRepository
 ) -> None:
     anna = join_phone(app, logged_in_client, "Anna")
@@ -333,7 +337,7 @@ def test_a_bag_address_id_that_is_not_16_digits_is_refused(
     assert (status, body["code"]) == (422, "invalid_request")
 
 
-def test_a_different_pick_for_a_fixed_line_is_refused_and_the_first_one_stays(
+def test_a_different_pick_for_a_resolved_line_is_refused_and_the_first_one_stays(
     app: FastAPI, logged_in_client: TestClient
 ) -> None:
     anna = join_phone(app, logged_in_client, "Anna")
@@ -347,5 +351,54 @@ def test_a_different_pick_for_a_fixed_line_is_refused_and_the_first_one_stays(
 
     assert [by_bram[0], by_anna[0]] == [409, 409]
     assert by_bram[1]["code"] == "line_already_resolved"
-    fixed = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
-    assert listed_points(anna) == listed_points(bram) == [fixed]
+    resolved = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+    assert listed_points(anna) == listed_points(bram) == [resolved]
+
+
+def test_two_different_picks_sent_at_once_save_one_and_refuse_the_other(
+    app: FastAPI, logged_in_client: TestClient, address_register: MemoryAddressRegister
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    days = [share_unresolved(anna), share_unresolved(bram)]
+    picks = [AUDRE_LORDESTRAAT_1_B, AUDRE_LORDESTRAAT_1_A]
+    address_register.id_lookups_meet = Barrier(2, timeout=10)
+
+    with ThreadPoolExecutor(max_workers=2) as at_once:
+        answers = list(
+            at_once.map(pick, [anna, bram], days, [address.bag_address_id for address in picks])
+        )
+
+    statuses = [status for status, _ in answers]
+    assert sorted(statuses) == [200, 409]
+    saved = [delivery_point(picks[statuses.index(200)])]
+    assert listed_points(anna) == listed_points(bram) == [saved]
+
+
+def forget_municipalities(storage: str, database_path: Path, tables: MemoryTables) -> None:
+    """Leave the saved days as the release before delivery points saved them: no municipality."""
+    if storage == "memory":
+        tables.municipalities.clear()
+        return
+    with transaction(database_path) as connection:
+        connection.execute("DELETE FROM district_municipalities")
+
+
+def test_a_pick_fills_the_days_saved_before_their_municipality_was_remembered(
+    app: FastAPI,
+    logged_in_client: TestClient,
+    storage: str,
+    database_path: Path,
+    memory_tables: MemoryTables,
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    day_id = share_unresolved(anna)
+    share_unresolved(bram, date_text="3O-O5-2O26")
+    forget_municipalities(storage, database_path, memory_tables)
+
+    status, _ = pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
+
+    assert status == 200
+    saved = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+    assert listed_points(anna) == listed_points(bram) == [saved]

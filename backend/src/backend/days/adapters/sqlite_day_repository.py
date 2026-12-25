@@ -63,8 +63,9 @@ class SqliteDayRepository:
             ).fetchone()
         return None if row is None else read_delivery_point(row)
 
-    def fix_line(
+    def resolve_line(
         self,
+        district_code: str,
         municipality: str,
         street: str,
         house_number: HouseNumber,
@@ -72,6 +73,7 @@ class SqliteDayRepository:
     ) -> DeliveryPoint:
         line = (municipality, street, house_number.number, house_number.addition)
         with transaction(self.database_path) as connection:
+            remember_municipality(connection, district_code, municipality)
             map_line(connection, line, keep_point(connection, point))
             mapped_id = find_mapped_id(connection, line)
             stops = connection.execute(
@@ -96,11 +98,7 @@ class SqliteDayRepository:
 
     def save_day(self, driver_id: int, route_list: RouteList, municipality: str) -> Day:
         with transaction(self.database_path) as connection:
-            connection.execute(
-                "INSERT INTO district_municipalities (district_code, municipality) VALUES (?, ?)"
-                " ON CONFLICT (district_code) DO NOTHING",
-                (route_list.district_code, municipality),
-            )
+            remember_municipality(connection, route_list.district_code, municipality)
             day_id = connection.execute(
                 "INSERT INTO days (driver_id, district_code, district_name, delivery_date)"
                 " VALUES (?, ?, ?, ?)"
@@ -150,6 +148,17 @@ class SqliteDayRepository:
 
 Line = tuple[str, str, int, str]
 """Municipality, street as printed, house number and addition."""
+
+
+def remember_municipality(
+    connection: sqlite3.Connection, district_code: str, municipality: str
+) -> None:
+    """Keep the district's municipality unless one is remembered already."""
+    connection.execute(
+        "INSERT INTO district_municipalities (district_code, municipality) VALUES (?, ?)"
+        " ON CONFLICT (district_code) DO NOTHING",
+        (district_code, municipality),
+    )
 
 
 def keep_point(connection: sqlite3.Connection, point: DeliveryPoint) -> int:

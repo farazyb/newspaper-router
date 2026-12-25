@@ -37,7 +37,9 @@ def resolve_stop(
         raise StopNotFoundError
     municipality = find_municipality(day, day_repository, address_register)
     point = find_picked_point(municipality, bag_address_id, day_repository, address_register)
-    mapped = day_repository.fix_line(municipality, street, house_number, point)
+    mapped = day_repository.resolve_line(
+        day.district_code, municipality, street, house_number, point
+    )
     if mapped.bag_address_id != bag_address_id:
         raise LineAlreadyResolvedError
     return find_own_day(driver_id, day_id, day_repository)
