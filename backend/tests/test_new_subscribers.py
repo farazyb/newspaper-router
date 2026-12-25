@@ -72,6 +72,23 @@ def test_an_af_line_with_the_full_street_name_flags_the_stop_that_prints_it_cut_
     assert day["mutations"] == []
 
 
+def test_mutations_without_an_address_heading_are_all_listed(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    phone = join_phone(app, logged_in_client, "Anna")
+    pdf = build_route_list_pdf(
+        [[[Street("VOORBEELDWEG"), Line("8", "TEL")]]],
+        mutations=[Mutation("Voorbeeldweg 8, ALMERE")],
+        address_heading="Adresregel",
+    )
+
+    status, day = share(phone, pdf)
+
+    assert status == 200
+    assert day["mutations"] == ["AF · 23-05-2026 · TEL · 1 · ZA · Voorbeeldweg 8, ALMERE · Smit"]
+    assert [stop["new_subscriber"] for stop in day["stops"]] == [False]
+
+
 def test_sharing_a_sheet_again_replaces_its_notes_flags_and_mutations(
     app: FastAPI, logged_in_client: TestClient
 ) -> None:

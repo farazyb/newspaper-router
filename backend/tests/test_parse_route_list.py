@@ -224,6 +224,51 @@ def test_each_newspaper_carries_its_printed_count_delivery_days_and_name() -> No
     ]
 
 
+@pytest.mark.parametrize("count_offset", [112, 106.6], ids=["starts", "ends"])
+def test_a_count_of_two_digits_is_read_wherever_it_is_aligned(count_offset: float) -> None:
+    line = Line("70", "AD", days="DO-ZA", count=12, count_offset=count_offset)
+    pdf = build_route_list_pdf([[[Street("VOORBEELDWEG"), line]]])
+
+    assert parse_route_list(pdf)[0].stops[0].titles == [Title(code="AD", count=12, days="DO-ZA")]
+
+
+def test_a_numbered_line_without_a_newspaper_still_owns_the_lines_below_it() -> None:
+    pdf = build_route_list_pdf(
+        [
+            [
+                [
+                    Street("VOORBEELDWEG"),
+                    Line("8", "TEL"),
+                    Line("12", ""),
+                    Note("zonder adres"),
+                    Continuation("NRC"),
+                    Note("achter het hek"),
+                ]
+            ]
+        ]
+    )
+
+    assert parse_route_list(pdf)[0].stops == [
+        Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
+        Stop(
+            street="VOORBEELDWEG",
+            number="12",
+            titles=[Title(code="NRC")],
+            notes=["achter het hek"],
+        ),
+    ]
+
+
+def test_lines_below_a_bold_line_without_a_house_number_are_left_out() -> None:
+    pdf = build_route_list_pdf(
+        [[[Street("VOORBEELDWEG"), Line("8", "TEL"), Line("A", "VK"), Continuation("NRC")]]]
+    )
+
+    assert parse_route_list(pdf)[0].stops == [
+        Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")])
+    ]
+
+
 def test_a_name_printed_a_little_above_its_row_stays_with_its_newspaper() -> None:
     pdf = build_route_list_pdf(
         [[[Street("VOORBEELDWEG"), Line("101", "NRC", name="De Boer", name_rise=1.5)]]]

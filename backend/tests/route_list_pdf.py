@@ -29,6 +29,7 @@ class Line:
     name: str = ""
     count: int | None = None
     name_rise: float = 0
+    count_offset: float = 112
 
 
 @dataclass
@@ -88,11 +89,13 @@ def draw_totals(canvas: Canvas) -> None:
     draw_rule(canvas, 215, FULL_WIDTH_END, 141.7)
 
 
-def draw_mutations(canvas: Canvas, mutations: Sequence[Mutation]) -> float:
+def draw_mutations(
+    canvas: Canvas, mutations: Sequence[Mutation], address_heading: str
+) -> float:
     """Draw the mutation table and return the top of the full-width rule that closes it."""
     for x, heading in zip(
         (17, 162, 215, 281, 313, 363, 646),
-        ("Mutatie", "Datum", "Titel", "Aant", "Abovorm", "Adres", "Naam"),
+        ("Mutatie", "Datum", "Titel", "Aant", "Abovorm", address_heading, "Naam"),
         strict=True,
     ):
         draw_text(canvas, x, 151.1, heading, size=MUTATION_FONT_SIZE)
@@ -109,11 +112,13 @@ def draw_mutations(canvas: Canvas, mutations: Sequence[Mutation]) -> float:
     return upper
 
 
-def draw_newspaper(canvas: Canvas, item: Line | Continuation, x: int, top: float) -> None:
+def draw_newspaper(
+    canvas: Canvas, item: Line | Continuation, x: int, top: float, count_offset: float = 112
+) -> None:
     draw_text(canvas, x + 48, top, item.title)
     if item.count is not None:
         draw_text(canvas, x + 90, top, "LV")
-        draw_text(canvas, x + 112, top, f"{item.count}st.")
+        draw_text(canvas, x + count_offset, top, f"{item.count}st.")
     if item.days:
         draw_text(canvas, x + 136, top, item.days)
 
@@ -125,7 +130,7 @@ def draw_item(canvas: Canvas, item: Item, x: int, top: float) -> None:
             draw_rule(canvas, x, x + COLUMN_WIDTH, top + 10.2)
         case Line():
             draw_text(canvas, x, top, item.number, "Courier-Bold")
-            draw_newspaper(canvas, item, x, top)
+            draw_newspaper(canvas, item, x, top, item.count_offset)
             if item.name:
                 draw_text(canvas, x + 179, top - item.name_rise, item.name)
         case Continuation():
@@ -150,6 +155,7 @@ def build_route_list_pdf(
     name: str = "Almere Poort",
     date_text: str = "23-O5-2O26",
     mutations: Sequence[Mutation] = (),
+    address_heading: str = "Adres",
 ) -> bytes:
     """Build a route list PDF at the positions of the supplier's sheet.
 
@@ -163,7 +169,8 @@ def build_route_list_pdf(
         if page_number == 0:
             draw_header(canvas, code, name, date_text)
             draw_totals(canvas)
-            first_top = draw_mutations(canvas, mutations) + (187.05 - 164.6)
+            bottom = draw_mutations(canvas, mutations, address_heading)
+            first_top = bottom + (187.05 - 164.6)
         else:
             draw_page_frame(canvas, date_text, code)
             first_top = 46.8
