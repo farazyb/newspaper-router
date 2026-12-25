@@ -174,7 +174,7 @@ private fun StopRow(stop: Stop, onCheck: () -> Unit) {
         } else {
             Text(point.address(), color = DriverTheme.colors.mute)
         }
-        stop.notes.forEach { Text(it) }
+        stop.notes.forEach { Text(it, Modifier.padding(top = Spacing.s4)) }
         if (stop.newSubscriber) NewSubscriberFlag()
     }
 }
