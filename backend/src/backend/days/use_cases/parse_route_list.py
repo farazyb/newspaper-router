@@ -77,7 +77,7 @@ def read_stops(pages: list[Page]) -> list[Stop]:
     for page in pages:
         for line in read_lines(page):
             if is_street_header(line, page):
-                street = " ".join(word["text"] for word in line)
+                street = read_street(line)
             else:
                 stop = read_stop(street, line)
                 if stop is not None:
@@ -119,10 +119,14 @@ def is_bold(word: Word) -> bool:
 
 
 def is_street_header(line: list[Word], page: Page) -> bool:
-    first = line[0]
-    if not is_bold(first):
+    if not all(is_bold(word) for word in line):
         return False
-    return any(has_rule_below(first, rule) for rule in rules(page))
+    return any(has_rule_below(line[0], rule) for rule in rules(page))
+
+
+def read_street(line: list[Word]) -> str:
+    """Return the street a header names, without the city printed after its comma."""
+    return " ".join(word["text"] for word in line).split(",")[0]
 
 
 def rules(page: Page) -> list[Word]:
