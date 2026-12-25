@@ -27,9 +27,12 @@ from backend.app_version import (
 from backend.clock import Clock, utc_now
 from backend.database import database_path_from_env, migrate
 from backend.days.adapters.http import router as days_router
+from backend.days.adapters.pdok_address_register import PdokAddressRegister
 from backend.days.adapters.sqlite_day_repository import SqliteDayRepository
 from backend.drivers.adapters.http import router as drivers_router
 from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
+
+PDOK_URL = "https://api.pdok.nl/bzk/locatieserver/search/v3_1"
 
 
 class SinglePageApp(StaticFiles):
@@ -56,6 +59,7 @@ def create_app(
     frontend_dist: Path | None = None,
     clock: Clock = utc_now,
     min_app_version: int = 0,
+    pdok_url: str = PDOK_URL,
 ) -> FastAPI:
     """Create the API app; serve the built frontend from `frontend_dist` when given."""
 
@@ -75,6 +79,7 @@ def create_app(
     app.state.invite_repository = SqliteInviteRepository(database_path)
     app.state.device_repository = SqliteDeviceRepository(database_path)
     app.state.day_repository = SqliteDayRepository(database_path)
+    app.state.address_register = PdokAddressRegister(pdok_url)
     app.state.clock = clock
     app.state.wrong_passwords = WrongPasswords()
     add_error_handlers(app)
@@ -112,7 +117,13 @@ def frontend_dist_from_env() -> Path | None:
     return Path(frontend_dist) if frontend_dist else None
 
 
+def pdok_url_from_env() -> str:
+    """Return the PDOK Locatieserver search URL from `PDOK_URL`, or the public one."""
+    return os.environ.get("PDOK_URL", PDOK_URL)
+
+
 app = create_app(
+    pdok_url=pdok_url_from_env(),
     database_path=database_path_from_env(),
     frontend_dist=frontend_dist_from_env(),
     min_app_version=min_app_version_from_env(),

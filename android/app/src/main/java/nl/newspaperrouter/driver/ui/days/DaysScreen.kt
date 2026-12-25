@@ -55,7 +55,7 @@ fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit) {
             DaysList(uiState, Modifier.weight(1f))
         }
         UploadNotice(uiState.upload)
-        if (uiState.upload == UploadState.FAILED) {
+        if (uiState.upload == UploadState.FAILED || uiState.upload == UploadState.ADDRESSES_UNAVAILABLE) {
             PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
         } else if (uiState.load == LoadState.FAILED) {
             PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
@@ -70,6 +70,8 @@ private fun UploadNotice(upload: UploadState) {
         UploadState.IDLE -> null
         UploadState.UPLOADING -> R.string.days_uploading
         UploadState.NOT_A_ROUTE_LIST -> R.string.days_not_a_route_list
+        UploadState.DISTRICT_NOT_FOUND -> R.string.days_district_not_found
+        UploadState.ADDRESSES_UNAVAILABLE -> R.string.days_addresses_unavailable
         UploadState.FAILED -> R.string.days_upload_failed
     }
     words?.let { Text(stringResource(it), color = DriverTheme.colors.mute) }
@@ -119,5 +121,13 @@ private fun DayCard(day: Day) {
 @Composable
 private fun StopRow(stop: Stop) {
     val titles = stop.titles.joinToString(", ")
-    Text(stringResource(R.string.days_stop, stop.number, titles), color = DriverTheme.colors.mute)
+    Column {
+        Text(stringResource(R.string.days_stop, stop.number, titles), color = DriverTheme.colors.mute)
+        val point = stop.deliveryPoint
+        if (point == null) {
+            Text(stringResource(R.string.days_address_not_found), color = DriverTheme.colors.warn)
+        } else {
+            Text(point.address(), color = DriverTheme.colors.mute)
+        }
+    }
 }

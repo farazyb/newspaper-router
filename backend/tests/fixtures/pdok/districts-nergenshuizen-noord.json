@@ -1,0 +1,50 @@
+{
+  "response": {
+    "numFound": 126,
+    "start": 0,
+    "maxScore": 4.211196,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "weergavenaam": "Wijk 00 Kortgene Noord-Beveland",
+        "gemeentenaam": "Noord-Beveland"
+      },
+      {
+        "weergavenaam": "Wijk 01 Colijnsplaat Noord-Beveland",
+        "gemeentenaam": "Noord-Beveland"
+      },
+      {
+        "weergavenaam": "Wijk 02 Kats Noord-Beveland",
+        "gemeentenaam": "Noord-Beveland"
+      },
+      {
+        "weergavenaam": "Wijk 03 Kamperland Noord-Beveland",
+        "gemeentenaam": "Noord-Beveland"
+      },
+      {
+        "weergavenaam": "Wijk 04 Wissenkerke Noord-Beveland",
+        "gemeentenaam": "Noord-Beveland"
+      },
+      {
+        "weergavenaam": "Wijk 05 Geersdijk Noord-Beveland",
+        "gemeentenaam": "Noord-Beveland"
+      },
+      {
+        "weergavenaam": "Noord Apeldoorn",
+        "gemeentenaam": "Apeldoorn"
+      },
+      {
+        "weergavenaam": "Noord Eemsdelta",
+        "gemeentenaam": "Eemsdelta"
+      },
+      {
+        "weergavenaam": "Noord Gouda",
+        "gemeentenaam": "Gouda"
+      },
+      {
+        "weergavenaam": "Noord Rotterdam",
+        "gemeentenaam": "Rotterdam"
+      }
+    ]
+  }
+}

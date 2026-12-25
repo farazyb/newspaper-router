@@ -13,8 +13,8 @@ class NetworkDaysRepository(private val apiClient: DaysApiClient) : DaysReposito
     override suspend fun upload(pdf: ByteArray): UploadResult = try {
         apiClient.upload(pdf)
         UploadResult.UPLOADED
-    } catch (_: NotARouteListException) {
-        UploadResult.NOT_A_ROUTE_LIST
+    } catch (e: RefusedUploadException) {
+        uploadResultOf(e.code)
     } catch (_: IOException) {
         UploadResult.FAILED
     }

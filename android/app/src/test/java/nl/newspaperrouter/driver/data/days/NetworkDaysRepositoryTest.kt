@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 
 class NetworkDaysRepositoryTest {
     private val server = MockWebServer()
@@ -25,13 +26,16 @@ class NetworkDaysRepositoryTest {
     }
 
     @Test
-    fun `reads the days with their stops in the order the server sends them`() = runTest {
+    fun `reads the days with their stops and delivery points in server order`() = runTest {
         server.enqueue(
             MockResponse.Builder().body(
                 """[{"driver_code":"D001","district_code":"1315 900","district_name":"Almere Poort",
                 |"delivery_date":"2026-05-23","stops":[
-                |{"street":"TESTSTRAAT","number":"317","titles":["HFD","HP"]},
-                |{"street":"TESTSTRAAT","number":"307","titles":["NRC"]}]}]
+                |{"street":"MARKERKANT 12","number":"6 20","titles":["HFD","HP"],"delivery_point":
+                |{"bag_address_id":"0034200000043263","street":"Markerkant 12","number":6,"letter":"",
+                |"addition":"20","postcode":"1314AK","city":"Almere","latitude":52.38640144,
+                |"longitude":5.21572058}},
+                |{"street":"TESTSTRAAT","number":"307","titles":["NRC"],"delivery_point":null}]}]
                 """.trimMargin(),
             ).build(),
         )
@@ -45,7 +49,12 @@ class NetworkDaysRepositoryTest {
                     "Almere Poort",
                     LocalDate.of(2026, 5, 23),
                     listOf(
-                        Stop("TESTSTRAAT", "317", listOf("HFD", "HP")),
+                        Stop(
+                            "MARKERKANT 12",
+                            "6 20",
+                            listOf("HFD", "HP"),
+                            DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere"),
+                        ),
                         Stop("TESTSTRAAT", "307", listOf("NRC")),
                     ),
                 ),
@@ -84,6 +93,27 @@ class NetworkDaysRepositoryTest {
     }
 
     @Test
+    fun `reports a district the server does not find`() = runTest {
+        server.enqueue(MockResponse.Builder().code(422).body(errorAnswer("district_not_found")).build())
+
+        assertEquals(UploadResult.DISTRICT_NOT_FOUND, repository().upload(byteArrayOf(1)))
+    }
+
+    @Test
+    fun `reports that the server could not look up the addresses`() = runTest {
+        server.enqueue(MockResponse.Builder().code(503).body(errorAnswer("address_lookup_unavailable")).build())
+
+        assertEquals(UploadResult.ADDRESSES_UNAVAILABLE, repository().upload(byteArrayOf(1)))
+    }
+
+    @Test
+    fun `waits longer than the default ten seconds for the server to link the stops`() = runTest {
+        server.enqueue(MockResponse.Builder().headersDelay(SLOW_ANSWER_SECONDS, TimeUnit.SECONDS).build())
+
+        assertEquals(UploadResult.UPLOADED, repository().upload(byteArrayOf(1)))
+    }
+
+    @Test
     fun `reports another refusal as a failed upload`() = runTest {
         server.enqueue(MockResponse.Builder().code(422).body("""{"code":"validation_error"}""").build())
 
@@ -110,5 +140,8 @@ class NetworkDaysRepositoryTest {
 
     private companion object {
         const val NOT_A_ROUTE_LIST = """{"status":422,"code":"not_a_route_list","detail":"x"}"""
+        const val SLOW_ANSWER_SECONDS = 11L
+
+        fun errorAnswer(code: String) = """{"code":"$code","detail":"x"}"""
     }
 }

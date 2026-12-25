@@ -7,7 +7,7 @@ import nl.newspaperrouter.driver.data.driver.DriverCode
 enum class LoadState { LOADING, LOADED, FAILED }
 
 /** How the last upload went. */
-enum class UploadState { IDLE, UPLOADING, NOT_A_ROUTE_LIST, FAILED }
+enum class UploadState { IDLE, UPLOADING, NOT_A_ROUTE_LIST, DISTRICT_NOT_FOUND, ADDRESSES_UNAVAILABLE, FAILED }
 
 /** What the Route lists screen shows. */
 data class DaysUiState(

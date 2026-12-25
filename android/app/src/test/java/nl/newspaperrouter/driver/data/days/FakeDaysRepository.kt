@@ -13,6 +13,20 @@ val almerePoort = Day(
     ),
 )
 
+val almerePoortWithAddresses = almerePoort.copy(
+    stops = listOf(
+        Stop(
+            "LISELOTT LINSENHOFFSTR",
+            "3",
+            listOf("HFD"),
+            DeliveryPoint("Liselott Linsenhoffstraat", 3, "", "", "1361CH", "Almere"),
+        ),
+        Stop("LISELOTT LINSENHOFFSTR", "10", listOf("NRC")),
+        Stop("MARKERKANT 12", "6 20", listOf("TEL"), DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere")),
+        Stop("AUDRE LORDESTR", "1 A", listOf("AD"), DeliveryPoint("Audre Lordestraat", 1, "A", "", "1349NC", "Almere")),
+    ),
+)
+
 /** Serves [days] and answers each upload with the next of [uploadResults], remembering the uploaded files. */
 class FakeDaysRepository(
     private val days: List<Day>? = emptyList(),

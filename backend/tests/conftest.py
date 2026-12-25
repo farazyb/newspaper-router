@@ -23,10 +23,16 @@ from backend.access.ports.admin_repository import AdminRepository
 from backend.access.ports.device_repository import DeviceRepository
 from backend.access.ports.invite_repository import InviteRepository
 from backend.database import migrate
-from backend.days.adapters.http import get_day_repository
+from backend.days.adapters.http import get_address_register, get_day_repository
 from backend.days.adapters.sqlite_day_repository import SqliteDayRepository
+from backend.days.domain.address_register_unavailable_error import AddressRegisterUnavailableError
 from backend.days.domain.day import Day
+from backend.days.domain.delivery_point import DeliveryPoint
+from backend.days.domain.house_number import HouseNumber, read_house_number
+from backend.days.domain.register_address import RegisterAddress
+from backend.days.domain.register_district import RegisterDistrict
 from backend.days.domain.route_list import RouteList
+from backend.days.domain.stop import Stop
 from backend.days.ports.day_repository import DayRepository
 from backend.drivers.adapters.http import get_driver_repository
 from backend.drivers.adapters.sqlite_driver_repository import SqliteDriverRepository
@@ -39,6 +45,7 @@ from backend.drivers.ports.driver_repository import DriverRepository
 from backend.main import create_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pdok_addresses import RECORDED_ADDRESS_SEARCHES, RECORDED_DISTRICT_SEARCHES
 
 INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
 
@@ -131,6 +138,9 @@ class MemoryTables:
         self.devices: dict[str, MemoryDevice] = {}
         self.last_device_id = 0
         self.days: dict[tuple[int, str, date], RouteList] = {}
+        self.municipalities: dict[str, str] = {}
+        self.delivery_points: dict[str, DeliveryPoint] = {}
+        self.line_mappings: dict[tuple[str, str, int, str], str] = {}
 
     def driver(self, driver_id: int) -> MemoryDriver:
         return self.drivers[driver_id - 1]
@@ -267,10 +277,33 @@ class MemoryDayRepository:
     def __init__(self, tables: MemoryTables) -> None:
         self.tables = tables
 
-    def save_day(self, driver_id: int, route_list: RouteList) -> Day:
-        key = (driver_id, route_list.district_code, route_list.delivery_date)
-        self.tables.days[key] = route_list.model_copy(deep=True)
-        return self.to_day(driver_id, route_list)
+    def find_municipality(self, district_code: str) -> str | None:
+        return self.tables.municipalities.get(district_code)
+
+    def find_delivery_point(
+        self, municipality: str, street: str, house_number: HouseNumber
+    ) -> DeliveryPoint | None:
+        bag_address_id = self.tables.line_mappings.get(
+            (municipality, street, house_number.number, house_number.addition)
+        )
+        return None if bag_address_id is None else self.tables.delivery_points[bag_address_id]
+
+    def save_day(self, driver_id: int, route_list: RouteList, municipality: str) -> Day:
+        self.tables.municipalities.setdefault(route_list.district_code, municipality)
+        stops = [self.save_line(municipality, stop) for stop in route_list.stops]
+        saved = route_list.model_copy(update={"stops": stops}, deep=True)
+        self.tables.days[driver_id, route_list.district_code, route_list.delivery_date] = saved
+        return self.to_day(driver_id, saved)
+
+    def save_line(self, municipality: str, stop: Stop) -> Stop:
+        point = stop.delivery_point
+        if point is None:
+            return stop
+        kept = self.tables.delivery_points.setdefault(point.bag_address_id, point)
+        house_number = read_house_number(stop.number)
+        line = (municipality, stop.street, house_number.number, house_number.addition)
+        self.tables.line_mappings.setdefault(line, point.bag_address_id)
+        return stop.model_copy(update={"delivery_point": kept})
 
     def list_days(self, driver_id: int | None, limit: int) -> list[Day]:
         days = [
@@ -309,6 +342,31 @@ class MemoryDeviceRepository:
     def update_last_seen(self, session_hash: str, last_seen: datetime) -> None:
         joined = self.tables.devices[session_hash]
         joined.device = joined.device.model_copy(update={"last_seen": last_seen})
+
+
+class MemoryAddressRegister:
+    """Address register that answers from searches recorded from PDOK, and counts them."""
+
+    def __init__(self) -> None:
+        self.addresses: dict[tuple[str, str], RegisterAddress] = dict(RECORDED_ADDRESS_SEARCHES)
+        self.districts: dict[str, list[RegisterDistrict]] = dict(RECORDED_DISTRICT_SEARCHES)
+        self.is_down = False
+        self.address_searches = 0
+        self.district_searches = 0
+
+    def find_districts(self, district_name: str) -> list[RegisterDistrict]:
+        self.fail_when_down()
+        self.district_searches += 1
+        return self.districts.get(district_name, [])
+
+    def find_address(self, municipality: str, street: str, number: str) -> RegisterAddress | None:
+        self.fail_when_down()
+        self.address_searches += 1
+        return self.addresses.get((municipality, f"{street} {number}"))
+
+    def fail_when_down(self) -> None:
+        if self.is_down:
+            raise AddressRegisterUnavailableError
 
 
 @pytest.fixture
@@ -375,6 +433,11 @@ def day_repository(storage: str, database_path: Path, memory_tables: MemoryTable
 
 
 @pytest.fixture
+def address_register() -> MemoryAddressRegister:
+    return MemoryAddressRegister()
+
+
+@pytest.fixture
 def app(
     database_path: Path,
     clock: FakeClock,
@@ -383,6 +446,7 @@ def app(
     invite_repository: InviteRepository,
     device_repository: DeviceRepository,
     day_repository: DayRepository,
+    address_register: MemoryAddressRegister,
 ) -> FastAPI:
     app = create_app(database_path=database_path, clock=clock)
     app.dependency_overrides[get_admin_repository] = lambda: admin_repository
@@ -390,6 +454,7 @@ def app(
     app.dependency_overrides[get_invite_repository] = lambda: invite_repository
     app.dependency_overrides[get_device_repository] = lambda: device_repository
     app.dependency_overrides[get_day_repository] = lambda: day_repository
+    app.dependency_overrides[get_address_register] = lambda: address_register
     return app
 
 
