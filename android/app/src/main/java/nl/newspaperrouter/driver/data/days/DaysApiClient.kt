@@ -20,7 +20,8 @@ private const val ADDRESS_LOOKUP_UNAVAILABLE = "address_lookup_unavailable"
 private const val UPLOAD_WAIT_MINUTES = 2L
 
 @Serializable
-private data class DeliveryPointAnswer(
+internal data class DeliveryPointAnswer(
+    @SerialName("bag_address_id") val bagAddressId: String,
     val street: String,
     val number: Int,
     val letter: String,
@@ -89,7 +90,7 @@ fun uploadResultOf(code: String) = when (code) {
     else -> UploadResult.NOT_A_ROUTE_LIST
 }
 
-private fun toDeliveryPoint(answer: DeliveryPointAnswer) =
+internal fun toDeliveryPoint(answer: DeliveryPointAnswer) =
     DeliveryPoint(answer.street, answer.number, answer.letter, answer.addition, answer.postcode, answer.city)
 
 private fun toDay(answer: DayAnswer) = Day(

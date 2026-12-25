@@ -6,7 +6,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import nl.newspaperrouter.driver.data.api.lenientJson
 import nl.newspaperrouter.driver.data.api.parseErrorCode
-import nl.newspaperrouter.driver.data.days.DeliveryPoint
+import nl.newspaperrouter.driver.data.days.DeliveryPointAnswer
+import nl.newspaperrouter.driver.data.days.toDeliveryPoint
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -17,17 +18,6 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 private const val ADDRESS_WAIT_SECONDS = 15L
-
-@Serializable
-private data class SuggestionAnswer(
-    @SerialName("bag_address_id") val bagAddressId: String,
-    val street: String,
-    val number: Int,
-    val letter: String,
-    val addition: String,
-    val postcode: String,
-    val city: String,
-)
 
 @Serializable
 private data class PickedAddress(
@@ -56,7 +46,8 @@ class AddressApiClient(httpClient: OkHttpClient, private val baseUrl: String) {
         val url = addressesUrl(dayId).newBuilder().addQueryParameter("q", text).build()
         val answer = execute(Request.Builder().url(url).build())
         return try {
-            lenientJson.decodeFromString<List<SuggestionAnswer>>(answer).map(::toSuggestion)
+            lenientJson.decodeFromString<List<DeliveryPointAnswer>>(answer)
+                .map { Suggestion(it.bagAddressId, toDeliveryPoint(it)) }
         } catch (e: SerializationException) {
             throw IOException("Addresses reply is not a list of addresses", e)
         }
@@ -80,8 +71,3 @@ class AddressApiClient(httpClient: OkHttpClient, private val baseUrl: String) {
         text
     }
 }
-
-private fun toSuggestion(answer: SuggestionAnswer) = Suggestion(
-    answer.bagAddressId,
-    DeliveryPoint(answer.street, answer.number, answer.letter, answer.addition, answer.postcode, answer.city),
-)
