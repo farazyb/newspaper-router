@@ -1,6 +1,7 @@
 """Checking the address of an unresolved stop (issue #84)."""
 
 from datetime import date
+from typing import Any
 
 from backend.days.domain.route_list import RouteList
 from backend.days.domain.stop import Stop
@@ -35,7 +36,7 @@ def share_unresolved(phone: TestClient, date_text: str = "23-O5-2O26") -> object
     return day["id"]
 
 
-def suggest(phone: TestClient, day_id: object, text: str) -> tuple[int, object]:
+def suggest(phone: TestClient, day_id: object, text: str) -> tuple[int, Any]:
     response = phone.get(f"/api/days/{day_id}/addresses", params={"q": text})
     return response.status_code, response.json()
 
@@ -292,3 +293,59 @@ def test_a_stop_saved_unresolved_after_its_line_was_fixed_takes_the_fixed_addres
     day = saved_day(day_repository, 1, "Almere", read_before_the_pick)
 
     assert delivery_points(day) == [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+
+
+def test_typed_text_is_searched_without_the_spaces_around_it(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    phone = join_phone(app, logged_in_client, "Anna")
+    day_id = share_unresolved(phone)
+
+    status, suggestions = suggest(phone, day_id, "  Audre Lordstraat 5 ")
+
+    assert status == 200
+    assert suggestions[0] == delivery_point(AUDRE_LORDESTRAAT_5)
+
+
+def test_typed_text_of_400_characters_is_searched_and_401_or_only_spaces_are_refused(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    phone = join_phone(app, logged_in_client, "Anna")
+    day_id = share_unresolved(phone)
+
+    longest = suggest(phone, day_id, "a" * 400)
+    too_long = suggest(phone, day_id, "a" * 401)
+    blank = suggest(phone, day_id, "   ")
+
+    assert longest == (200, [])
+    assert [too_long[0], blank[0]] == [422, 422]
+    assert [too_long[1]["code"], blank[1]["code"]] == ["invalid_request", "invalid_request"]
+
+
+def test_a_bag_address_id_that_is_not_16_digits_is_refused(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    phone = join_phone(app, logged_in_client, "Anna")
+    day_id = share_unresolved(phone)
+
+    status, body = pick(phone, day_id, '1" OR type:adres')
+
+    assert (status, body["code"]) == (422, "invalid_request")
+
+
+def test_a_different_pick_for_a_fixed_line_is_refused_and_the_first_one_stays(
+    app: FastAPI, logged_in_client: TestClient
+) -> None:
+    anna = join_phone(app, logged_in_client, "Anna")
+    bram = join_phone(app, logged_in_client, "Bram")
+    anna_day = share_unresolved(anna)
+    bram_day = share_unresolved(bram)
+    pick(anna, anna_day, AUDRE_LORDESTRAAT_1_B.bag_address_id)
+
+    by_bram = pick(bram, bram_day, AUDRE_LORDESTRAAT_1_A.bag_address_id)
+    by_anna = pick(anna, anna_day, AUDRE_LORDESTRAAT_1_A.bag_address_id)
+
+    assert [by_bram[0], by_anna[0]] == [409, 409]
+    assert by_bram[1]["code"] == "line_already_resolved"
+    fixed = [delivery_point(AUDRE_LORDESTRAAT_1_B)]
+    assert listed_points(anna) == listed_points(bram) == [fixed]
