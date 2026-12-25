@@ -38,6 +38,7 @@ def test_sharing_a_route_list_returns_its_day_with_stops_in_pdf_order(
 
     assert status == 200
     assert day == {
+        "id": 1,
         "driver_code": "D001",
         "district_code": "1315 900",
         "district_name": "Almere Poort",

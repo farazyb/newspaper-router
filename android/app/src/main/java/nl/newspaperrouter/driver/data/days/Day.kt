@@ -30,5 +30,11 @@ data class Stop(
     val deliveryPoint: DeliveryPoint? = null,
 )
 
-/** One route list: the [stops] of a district on a delivery date, in PDF order. */
-data class Day(val districtCode: String, val districtName: String, val deliveryDate: LocalDate, val stops: List<Stop>)
+/** One route list: the [stops] of a district on a delivery date, in PDF order; [id] stays when it is shared again. */
+data class Day(
+    val districtCode: String,
+    val districtName: String,
+    val deliveryDate: LocalDate,
+    val stops: List<Stop>,
+    val id: Long,
+)

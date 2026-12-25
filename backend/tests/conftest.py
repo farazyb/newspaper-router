@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from threading import Barrier
 
 import pytest
 from backend.access.adapters.cli import main
@@ -45,7 +46,11 @@ from backend.drivers.ports.driver_repository import DriverRepository
 from backend.main import create_app
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pdok_addresses import RECORDED_ADDRESS_SEARCHES, RECORDED_DISTRICT_SEARCHES
+from pdok_addresses import (
+    RECORDED_ADDRESS_SEARCHES,
+    RECORDED_DISTRICT_SEARCHES,
+    RECORDED_SUGGESTION_SEARCHES,
+)
 
 INVITE_LINK = re.compile(r"https://testserver/join#(?P<code>[A-Za-z0-9_-]{22,})")
 
@@ -138,6 +143,7 @@ class MemoryTables:
         self.devices: dict[str, MemoryDevice] = {}
         self.last_device_id = 0
         self.days: dict[tuple[int, str, date], RouteList] = {}
+        self.day_ids: dict[tuple[int, str, date], int] = {}
         self.municipalities: dict[str, str] = {}
         self.delivery_points: dict[str, DeliveryPoint] = {}
         self.line_mappings: dict[tuple[str, str, int, str], str] = {}
@@ -292,13 +298,17 @@ class MemoryDayRepository:
         self.tables.municipalities.setdefault(route_list.district_code, municipality)
         stops = [self.save_line(municipality, stop) for stop in route_list.stops]
         saved = route_list.model_copy(update={"stops": stops}, deep=True)
-        self.tables.days[driver_id, route_list.district_code, route_list.delivery_date] = saved
-        return self.to_day(driver_id, saved)
+        key = (driver_id, route_list.district_code, route_list.delivery_date)
+        self.tables.days[key] = saved
+        self.tables.day_ids.setdefault(key, len(self.tables.day_ids) + 1)
+        return self.to_day(key)
 
     def save_line(self, municipality: str, stop: Stop) -> Stop:
         point = stop.delivery_point
         if point is None:
-            return stop
+            house_number = read_house_number(stop.number)
+            mapped = self.find_delivery_point(municipality, stop.street, house_number)
+            return stop.model_copy(update={"delivery_point": mapped})
         kept = self.tables.delivery_points.setdefault(point.bag_address_id, point)
         house_number = read_house_number(stop.number)
         line = (municipality, stop.street, house_number.number, house_number.addition)
@@ -307,18 +317,58 @@ class MemoryDayRepository:
 
     def list_days(self, driver_id: int | None, limit: int) -> list[Day]:
         days = [
-            self.to_day(key_driver_id, route_list)
-            for (key_driver_id, _, _), route_list in self.tables.days.items()
-            if driver_id is None or key_driver_id == driver_id
+            self.to_day(key) for key in self.tables.days if driver_id is None or key[0] == driver_id
         ]
         return sorted(
             days,
             key=lambda day: (-day.delivery_date.toordinal(), day.district_code, day.driver_code),
         )[:limit]
 
-    def to_day(self, driver_id: int, route_list: RouteList) -> Day:
-        driver = self.tables.driver(driver_id)
-        return Day(**route_list.model_dump(), driver_code=driver.code)
+    def to_day(self, key: tuple[int, str, date]) -> Day:
+        driver = self.tables.driver(key[0])
+        fields = self.tables.days[key].model_dump()
+        return Day(**fields, id=self.tables.day_ids[key], driver_code=driver.code)
+
+    def find_day(self, driver_id: int, day_id: int) -> Day | None:
+        for key, known_id in self.tables.day_ids.items():
+            if known_id == day_id and key[0] == driver_id:
+                return self.to_day(key)
+        return None
+
+    def find_mapped_delivery_point(
+        self, municipality: str, bag_address_id: str
+    ) -> DeliveryPoint | None:
+        for line, mapped_id in self.tables.line_mappings.items():
+            if line[0] == municipality and mapped_id == bag_address_id:
+                return self.tables.delivery_points[mapped_id]
+        return None
+
+    def resolve_line(
+        self,
+        district_code: str,
+        municipality: str,
+        street: str,
+        house_number: HouseNumber,
+        point: DeliveryPoint,
+    ) -> DeliveryPoint:
+        self.tables.municipalities.setdefault(district_code, municipality)
+        self.tables.delivery_points.setdefault(point.bag_address_id, point)
+        line = (municipality, street, house_number.number, house_number.addition)
+        mapped_id = self.tables.line_mappings.setdefault(line, point.bag_address_id)
+        mapped = self.tables.delivery_points[mapped_id]
+        for key, route_list in self.tables.days.items():
+            if self.tables.municipalities.get(route_list.district_code) != municipality:
+                continue
+            stops = [
+                stop.model_copy(update={"delivery_point": mapped})
+                if stop.delivery_point is None
+                and stop.street == street
+                and read_house_number(stop.number) == house_number
+                else stop
+                for stop in route_list.stops
+            ]
+            self.tables.days[key] = route_list.model_copy(update={"stops": stops})
+        return mapped
 
 
 class MemoryDeviceRepository:
@@ -350,9 +400,13 @@ class MemoryAddressRegister:
     def __init__(self) -> None:
         self.addresses: dict[tuple[str, str], RegisterAddress] = dict(RECORDED_ADDRESS_SEARCHES)
         self.districts: dict[str, list[RegisterDistrict]] = dict(RECORDED_DISTRICT_SEARCHES)
+        self.suggestions: dict[tuple[str, str], list[RegisterAddress]] = dict(
+            RECORDED_SUGGESTION_SEARCHES
+        )
         self.is_down = False
         self.address_searches = 0
         self.district_searches = 0
+        self.id_lookups_meet: Barrier | None = None
 
     def find_districts(self, district_name: str) -> list[RegisterDistrict]:
         self.fail_when_down()
@@ -363,6 +417,21 @@ class MemoryAddressRegister:
         self.fail_when_down()
         self.address_searches += 1
         return self.addresses.get((municipality, f"{street} {number}"))
+
+    def search_addresses(self, municipality: str, text: str, limit: int) -> list[RegisterAddress]:
+        self.fail_when_down()
+        return self.suggestions.get((municipality, text), [])[:limit]
+
+    def find_address_by_id(self, municipality: str, bag_address_id: str) -> RegisterAddress | None:
+        self.fail_when_down()
+        if self.id_lookups_meet is not None:
+            self.id_lookups_meet.wait()
+        known = [*self.addresses.items()]
+        known += [(key, one) for key, found in self.suggestions.items() for one in found]
+        for (found_in, _), address in known:
+            if found_in == municipality and address.bag_address_id == bag_address_id:
+                return address
+        return None
 
     def fail_when_down(self) -> None:
         if self.is_down:

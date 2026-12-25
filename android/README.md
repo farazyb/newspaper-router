@@ -91,7 +91,7 @@ Phone not listed right?
 
 ## Device test
 
-Needs steps 1 to 3 of every session. The test logs in as admin and creates a driver named "Device test" (deleted again at the end), so it needs your admin password. Runs on every connected device, then uninstalls the app (step 4 brings it back):
+Needs steps 1 to 3 of every session. The tests log in as admin and create drivers, deleted again at the end, so they need your admin password. Runs on every connected device, then uninstalls the app (step 4 brings it back):
 
 ```powershell
 $env:DEVICE_TEST_ADMIN_PASSWORD = Read-Host -MaskInput 'Admin password'
@@ -101,4 +101,4 @@ $env:DEVICE_TEST_ADMIN_PASSWORD = Read-Host -MaskInput 'Admin password'
 npx nx run android:device-test
 ```
 
-The backend looks the test's addresses up in real PDOK. CI runs it on an emulator against a fresh backend that asks a fake PDOK (`backend/tests/fake_pdok.py`) instead, set with `PDOK_URL`.
+The backend looks the tests' addresses up in real PDOK. The address test picks an address for the line `AUDRE LORDESTR 1`, which the backend then remembers, so a second run needs a fresh database. CI runs it on an emulator against a fresh backend that asks a fake PDOK (`backend/tests/fake_pdok.py`) instead, set with `PDOK_URL`.

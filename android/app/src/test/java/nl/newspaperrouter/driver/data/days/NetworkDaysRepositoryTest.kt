@@ -29,7 +29,7 @@ class NetworkDaysRepositoryTest {
     fun `reads the days with their stops and delivery points in server order`() = runTest {
         server.enqueue(
             MockResponse.Builder().body(
-                """[{"driver_code":"D001","district_code":"1315 900","district_name":"Almere Poort",
+                """[{"id":7,"driver_code":"D001","district_code":"1315 900","district_name":"Almere Poort",
                 |"delivery_date":"2026-05-23","stops":[
                 |{"street":"MARKERKANT 12","number":"6 20","titles":["HFD","HP"],"delivery_point":
                 |{"bag_address_id":"0034200000043263","street":"Markerkant 12","number":6,"letter":"",
@@ -57,6 +57,7 @@ class NetworkDaysRepositoryTest {
                         ),
                         Stop("TESTSTRAAT", "307", listOf("NRC")),
                     ),
+                    id = 7,
                 ),
             ),
             days,

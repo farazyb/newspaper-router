@@ -53,6 +53,10 @@ def to_register_address(doc: PdokAddress) -> RegisterAddress:
     )
 
 
+def address_filters(municipality: str) -> list[str]:
+    return [f'gemeentenaam:"{municipality}"', "type:adres"]
+
+
 class PdokAddressRegister:
     """Address register on the PDOK Locatieserver search API at `base_url`."""
 
@@ -64,9 +68,16 @@ class PdokAddressRegister:
         return [RegisterDistrict(name=d.weergavenaam, municipality=d.gemeentenaam) for d in docs]
 
     def find_address(self, municipality: str, street: str, number: str) -> RegisterAddress | None:
-        docs = self.search(
-            PdokAddress, f"{street} {number}", [f'gemeentenaam:"{municipality}"', "type:adres"], 1
-        )
+        docs = self.search(PdokAddress, f"{street} {number}", address_filters(municipality), 1)
+        return to_register_address(docs[0]) if docs else None
+
+    def search_addresses(self, municipality: str, text: str, limit: int) -> list[RegisterAddress]:
+        docs = self.search(PdokAddress, text, address_filters(municipality), limit)
+        return [to_register_address(doc) for doc in docs]
+
+    def find_address_by_id(self, municipality: str, bag_address_id: str) -> RegisterAddress | None:
+        filters = [f'nummeraanduiding_id:"{bag_address_id}"', *address_filters(municipality)]
+        docs = self.search(PdokAddress, "*:*", filters, 1)
         return to_register_address(docs[0]) if docs else None
 
     def search[Doc: BaseModel](

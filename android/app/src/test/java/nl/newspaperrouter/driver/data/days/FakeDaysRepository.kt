@@ -11,6 +11,7 @@ val almerePoort = Day(
         Stop("TESTSTRAAT", "317", listOf("HFD", "HP")),
         Stop("TESTZICHT", "5", listOf("AD")),
     ),
+    id = 1,
 )
 
 val almerePoortWithAddresses = almerePoort.copy(
@@ -33,8 +34,12 @@ class FakeDaysRepository(
     private val uploadResults: MutableList<UploadResult> = mutableListOf(UploadResult.UPLOADED),
 ) : DaysRepository {
     val uploads = mutableListOf<List<Byte>>()
+    var fetches = 0
 
-    override suspend fun fetchDays(): List<Day>? = days
+    override suspend fun fetchDays(): List<Day>? {
+        fetches += 1
+        return days
+    }
 
     override suspend fun upload(pdf: ByteArray): UploadResult {
         uploads += pdf.toList()

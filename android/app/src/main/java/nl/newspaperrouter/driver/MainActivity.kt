@@ -15,9 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.newspaperrouter.driver.ui.app.AppState
-import nl.newspaperrouter.driver.ui.days.DaysScreen
 import nl.newspaperrouter.driver.ui.days.sharedPdf
 import nl.newspaperrouter.driver.ui.days.sharedPdfOnLaunch
+import nl.newspaperrouter.driver.ui.home.HomeScreen
 import nl.newspaperrouter.driver.ui.join.JoinScreen
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.update.UpdateScreen
@@ -43,9 +43,11 @@ class MainActivity : ComponentActivity() {
 
                     AppState.JOIN, AppState.NO_ACCESS -> {
                         val daysViewModel = viewModel { container.createDaysViewModel() }
+                        val addressViewModel = viewModel { container.createAddressViewModel() }
                         LaunchedEffect(Unit) {
                             sharedFile = null
                             daysViewModel.reset()
+                            addressViewModel.close()
                         }
                         JoinScreen(
                             viewModel { container.createJoinViewModel() },
@@ -58,11 +60,13 @@ class MainActivity : ComponentActivity() {
                         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
                             file?.let(daysViewModel::upload)
                         }
-                        LaunchedEffect(sharedFile) {
-                            sharedFile?.let(daysViewModel::upload)
-                            sharedFile = null
-                        }
-                        DaysScreen(daysViewModel, onPick = { picker.launch(arrayOf("application/pdf")) })
+                        HomeScreen(
+                            daysViewModel,
+                            viewModel { container.createAddressViewModel() },
+                            sharedFile,
+                            onSharedFileTaken = { sharedFile = null },
+                            onPick = { picker.launch(arrayOf("application/pdf")) },
+                        )
                     }
 
                     AppState.TOO_OLD -> UpdateScreen()

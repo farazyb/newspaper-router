@@ -82,3 +82,46 @@ def test_a_register_that_fails_or_times_out_is_unavailable(
 
     with pytest.raises(AddressRegisterUnavailableError):
         PdokAddressRegister(PDOK_URL).find_districts("Almere Poort")
+
+
+@respx.mock
+def test_suggestions_are_the_top_addresses_of_the_municipality_in_pdoks_order() -> None:
+    search = respx.get(
+        f"{PDOK_URL}/free",
+        params={
+            "q": "AUDRE LORDESTR 1",
+            "fq": ['gemeentenaam:"Almere"', "type:adres"],
+            "rows": "5",
+        },
+    ).mock(return_value=recorded("suggestions-audre-lordestr-1"))
+
+    found = PdokAddressRegister(PDOK_URL).search_addresses("Almere", "AUDRE LORDESTR 1", 5)
+
+    assert search.called
+    assert [(one.number, one.letter) for one in found] == [
+        (1, "A"),
+        (1, "B"),
+        (2, ""),
+        (4, ""),
+        (5, ""),
+    ]
+
+
+@respx.mock
+def test_an_address_is_read_by_its_bag_address_id_within_the_municipality() -> None:
+    search = respx.get(
+        f"{PDOK_URL}/free",
+        params={
+            "q": "*:*",
+            "fq": [
+                'nummeraanduiding_id:"0034200000111452"',
+                'gemeentenaam:"Almere"',
+                "type:adres",
+            ],
+        },
+    ).mock(return_value=recorded("address-id-0034200000111452"))
+
+    address = PdokAddressRegister(PDOK_URL).find_address_by_id("Almere", "0034200000111452")
+
+    assert search.called
+    assert address == AUDRE_LORDESTRAAT_1_A

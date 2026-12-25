@@ -19,6 +19,21 @@
         <item quantity="one">%d stop</item>
         <item quantity="other">%d stops</item>
     </plurals>
+    <string name="address_check">Check address</string>
+    <string name="address_title">Check address</string>
+    <string name="address_on_route_list">On the route list</string>
+    <string name="address_closest">Closest addresses</string>
+    <string name="address_looking">Looking up addresses…</string>
+    <string name="address_type_another">Type another address</string>
+    <string name="address_search">Search</string>
+    <string name="address_none_found">No addresses found. Type another address.</string>
+    <string name="address_load_failed">Could not load the addresses. Try again.</string>
+    <string name="address_save_failed">Could not save the address. Try again.</string>
+    <string name="address_back">Back</string>
+    <string name="days_line_already_resolved">This line already has an address. The saved address is shown.</string>
+    <string name="days_stop_gone">This stop is no longer on your route list.</string>
+    <string name="address_save">Save address</string>
+    <string name="address_saving">Saving address…</string>
     <string name="join_title">Join this phone</string>
     <string name="join_invite_link">Paste your invite link</string>
     <string name="join_button">Join</string>

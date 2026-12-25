@@ -5,6 +5,8 @@ import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.Dispatchers
+import nl.newspaperrouter.driver.data.address.AddressApiClient
+import nl.newspaperrouter.driver.data.address.NetworkAddressRepository
 import nl.newspaperrouter.driver.data.api.ApiHeaderInterceptor
 import nl.newspaperrouter.driver.data.api.AppTooOldInterceptor
 import nl.newspaperrouter.driver.data.api.DeviceSessionAuthenticator
@@ -21,6 +23,7 @@ import nl.newspaperrouter.driver.data.session.DEVICE_SESSION_FILE
 import nl.newspaperrouter.driver.data.session.DataStoreDeviceSessionRepository
 import nl.newspaperrouter.driver.data.session.DeviceSessionRepository
 import nl.newspaperrouter.driver.data.version.AppVersionRepository
+import nl.newspaperrouter.driver.ui.address.AddressViewModel
 import nl.newspaperrouter.driver.ui.app.AppViewModel
 import nl.newspaperrouter.driver.ui.days.DaysViewModel
 import nl.newspaperrouter.driver.ui.join.JoinViewModel
@@ -55,6 +58,11 @@ class AppContainer(context: Context) {
     fun createJoinViewModel(): JoinViewModel = JoinViewModel(joinRepository, Dispatchers.IO)
 
     private val daysRepository = NetworkDaysRepository(DaysApiClient(httpClient, BuildConfig.API_BASE_URL))
+
+    private val addressRepository = NetworkAddressRepository(AddressApiClient(httpClient, BuildConfig.API_BASE_URL))
+
+    /** Creates the view model of the Check address screen. */
+    fun createAddressViewModel(): AddressViewModel = AddressViewModel(addressRepository, Dispatchers.IO)
 
     private val contentResolver = context.contentResolver
 

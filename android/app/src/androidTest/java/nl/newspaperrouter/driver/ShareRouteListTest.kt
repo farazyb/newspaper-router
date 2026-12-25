@@ -16,6 +16,8 @@ import java.io.File
 
 private const val WAIT_MILLIS = 30_000L
 
+private const val PICKED = "Audre Lordestraat 1A, 1349NC Almere"
+
 /**
  * Shares a small route list PDF to the joined real app and sees its district, stops and their BAG addresses on
  * Route lists, against the real backend, see [BackendAdmin], which looks the addresses up in PDOK.
@@ -32,7 +34,7 @@ class ShareRouteListTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { join(driver) }
 
-            ActivityScenario.launch<MainActivity>(sharePdf()).use {
+            ActivityScenario.launch<MainActivity>(sharePdf("route-list.pdf")).use {
                 waitForText("1315 900 Almere Poort")
                 composeRule.onNodeWithText("Saturday 23 May 2026").assertIsDisplayed()
                 composeRule.onNodeWithText("2 stops").assertIsDisplayed()
@@ -47,9 +49,35 @@ class ShareRouteListTest {
         }
     }
 
-    private fun sharePdf(): Intent {
-        val file = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "route-list.pdf")
-        InstrumentationRegistry.getInstrumentation().context.assets.open("route-list.pdf").use { input ->
+    /**
+     * The line `AUDRE LORDESTR 1` matches no address exactly. The backend remembers the pick for every driver, so
+     * this needs one that has not saved that line before.
+     */
+    @Test
+    fun aPickedSuggestionGivesTheUnresolvedStopItsAddress() {
+        val driver = backend.createDriver("Address test")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { join(driver) }
+
+            ActivityScenario.launch<MainActivity>(sharePdf("unresolved-route-list.pdf")).use {
+                waitForText("Check address")
+                composeRule.onNodeWithText("Check address").performClick()
+                waitForText(PICKED)
+                composeRule.onNodeWithText(PICKED).performClick()
+                composeRule.onNodeWithText("Save address").performClick()
+
+                composeRule.waitUntil(WAIT_MILLIS) { !isShown("Check address") && isShown(PICKED) }
+                composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+                composeRule.onNodeWithText("Address not found").assertDoesNotExist()
+            }
+        } finally {
+            backend.deleteDriver(driver.code)
+        }
+    }
+
+    private fun sharePdf(asset: String): Intent {
+        val file = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, asset)
+        InstrumentationRegistry.getInstrumentation().context.assets.open(asset).use { input ->
             file.outputStream().use { input.copyTo(it) }
         }
         return Intent(Intent.ACTION_SEND)
@@ -66,6 +94,8 @@ class ShareRouteListTest {
     }
 
     private fun waitForText(text: String) {
-        composeRule.waitUntil(WAIT_MILLIS) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(WAIT_MILLIS) { isShown(text) }
     }
+
+    private fun isShown(text: String): Boolean = composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 }

@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,15 +26,24 @@ import nl.newspaperrouter.driver.data.days.Stop
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Spacing
+import nl.newspaperrouter.driver.ui.theme.WarningChip
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val dateHeading = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
 
-/** Route lists screen, showing the state held by [viewModel]; [onPick] opens the file picker. */
+/**
+ * Route lists screen, showing the state held by [viewModel]; [onPick] opens the file picker and [onCheck] the
+ * address check of an unresolved stop.
+ */
 @Composable
-fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit) {
+fun DaysScreen(
+    viewModel: DaysViewModel,
+    onPick: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    onCheck: (Day, Stop) -> Unit = { _, _ -> },
+) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = DriverTheme.colors
@@ -52,16 +63,28 @@ fun DaysScreen(viewModel: DaysViewModel, onPick: () -> Unit) {
             LoadState.LOADED -> Unit
         }
         if (uiState.load == LoadState.LOADED || uiState.days.isNotEmpty()) {
-            DaysList(uiState, Modifier.weight(1f))
+            DaysList(uiState, listState, onCheck, Modifier.weight(1f))
         }
+        uiState.checkNotice?.let { Text(stringResource(it.words()), color = colors.mute) }
         UploadNotice(uiState.upload)
-        if (uiState.upload == UploadState.FAILED || uiState.upload == UploadState.ADDRESSES_UNAVAILABLE) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
-        } else if (uiState.load == LoadState.FAILED) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
-        }
+        TryAgainButton(uiState, viewModel)
         PrimaryButton(stringResource(R.string.days_pick), onPick, enabled = uiState.upload != UploadState.UPLOADING)
     }
+}
+
+@Composable
+private fun TryAgainButton(uiState: DaysUiState, viewModel: DaysViewModel) {
+    if (uiState.upload == UploadState.FAILED || uiState.upload == UploadState.ADDRESSES_UNAVAILABLE) {
+        PrimaryButton(stringResource(R.string.days_try_again), viewModel::retryUpload)
+    } else if (uiState.load == LoadState.FAILED) {
+        PrimaryButton(stringResource(R.string.days_try_again), viewModel::refresh)
+    }
+}
+
+@StringRes
+private fun CheckNotice.words(): Int = when (this) {
+    CheckNotice.LINE_ALREADY_RESOLVED -> R.string.days_line_already_resolved
+    CheckNotice.STOP_GONE -> R.string.days_stop_gone
 }
 
 @Composable
@@ -78,16 +101,21 @@ private fun UploadNotice(upload: UploadState) {
 }
 
 @Composable
-private fun DaysList(uiState: DaysUiState, modifier: Modifier) {
+private fun DaysList(
+    uiState: DaysUiState,
+    listState: LazyListState,
+    onCheck: (Day, Stop) -> Unit,
+    modifier: Modifier,
+) {
     if (uiState.days.isEmpty()) {
         Text(stringResource(R.string.days_empty), color = DriverTheme.colors.mute, modifier = modifier)
         return
     }
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+    LazyColumn(modifier, listState, verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
         val byDate = uiState.days.groupBy { it.deliveryDate }
         byDate.forEach { (date, days) ->
             item { DateHeading(date) }
-            items(days) { day -> DayCard(day) }
+            items(days) { day -> DayCard(day, onCheck) }
         }
     }
 }
@@ -102,7 +130,7 @@ private fun DateHeading(date: LocalDate) {
 }
 
 @Composable
-private fun DayCard(day: Day) {
+private fun DayCard(day: Day, onCheck: (Day, Stop) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
         Text("${day.districtCode} ${day.districtName}", style = DriverTheme.typography.bodyStrong)
         val count = day.stops.size
@@ -113,19 +141,20 @@ private fun DayCard(day: Day) {
                 street = stop.street
                 Text(stop.street, modifier = Modifier.padding(top = Spacing.s8))
             }
-            StopRow(stop)
+            StopRow(stop, onCheck = { onCheck(day, stop) })
         }
     }
 }
 
 @Composable
-private fun StopRow(stop: Stop) {
+private fun StopRow(stop: Stop, onCheck: () -> Unit) {
     val titles = stop.titles.joinToString(", ")
     Column {
         Text(stringResource(R.string.days_stop, stop.number, titles), color = DriverTheme.colors.mute)
         val point = stop.deliveryPoint
         if (point == null) {
             Text(stringResource(R.string.days_address_not_found), color = DriverTheme.colors.warn)
+            WarningChip(stringResource(R.string.address_check), onCheck)
         } else {
             Text(point.address(), color = DriverTheme.colors.mute)
         }

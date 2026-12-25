@@ -68,6 +68,11 @@ class DaysViewModel(
         mutableUiState.value = DaysUiState()
     }
 
+    /** Shows [notice] about the last address check, or none. */
+    fun showCheckNotice(notice: CheckNotice?) {
+        mutableUiState.update { it.copy(checkNotice = notice) }
+    }
+
     /** Uploads the file of the last failed upload again. */
     fun retryUpload() {
         lastPdf?.let { pdf -> viewModelScope.launch(dispatcher) { send(pdf) } }
@@ -88,7 +93,7 @@ class DaysViewModel(
     private suspend fun send(pdf: ByteArray) {
         uploading.withLock {
             lastPdf = pdf
-            mutableUiState.update { it.copy(upload = UploadState.UPLOADING) }
+            mutableUiState.update { it.copy(upload = UploadState.UPLOADING, checkNotice = null) }
             val result = repository.upload(pdf)
             mutableUiState.update { it.copy(upload = result.toUploadState()) }
             if (result == UploadResult.UPLOADED) load()
