@@ -142,6 +142,7 @@ class MemoryTables:
         self.devices: dict[str, MemoryDevice] = {}
         self.last_device_id = 0
         self.days: dict[tuple[int, str, date], RouteList] = {}
+        self.day_ids: dict[tuple[int, str, date], int] = {}
         self.municipalities: dict[str, str] = {}
         self.delivery_points: dict[str, DeliveryPoint] = {}
         self.line_mappings: dict[tuple[str, str, int, str], str] = {}
@@ -296,8 +297,10 @@ class MemoryDayRepository:
         self.tables.municipalities.setdefault(route_list.district_code, municipality)
         stops = [self.save_line(municipality, stop) for stop in route_list.stops]
         saved = route_list.model_copy(update={"stops": stops}, deep=True)
-        self.tables.days[driver_id, route_list.district_code, route_list.delivery_date] = saved
-        return self.to_day(driver_id, saved)
+        key = (driver_id, route_list.district_code, route_list.delivery_date)
+        self.tables.days[key] = saved
+        self.tables.day_ids.setdefault(key, len(self.tables.day_ids) + 1)
+        return self.to_day(key)
 
     def save_line(self, municipality: str, stop: Stop) -> Stop:
         point = stop.delivery_point
@@ -311,18 +314,57 @@ class MemoryDayRepository:
 
     def list_days(self, driver_id: int | None, limit: int) -> list[Day]:
         days = [
-            self.to_day(key_driver_id, route_list)
-            for (key_driver_id, _, _), route_list in self.tables.days.items()
-            if driver_id is None or key_driver_id == driver_id
+            self.to_day(key) for key in self.tables.days if driver_id is None or key[0] == driver_id
         ]
         return sorted(
             days,
             key=lambda day: (-day.delivery_date.toordinal(), day.district_code, day.driver_code),
         )[:limit]
 
-    def to_day(self, driver_id: int, route_list: RouteList) -> Day:
-        driver = self.tables.driver(driver_id)
-        return Day(**route_list.model_dump(), driver_code=driver.code)
+    def to_day(self, key: tuple[int, str, date]) -> Day:
+        driver = self.tables.driver(key[0])
+        fields = self.tables.days[key].model_dump()
+        return Day(**fields, id=self.tables.day_ids[key], driver_code=driver.code)
+
+    def find_day(self, driver_id: int, day_id: int) -> Day | None:
+        for key, known_id in self.tables.day_ids.items():
+            if known_id == day_id and key[0] == driver_id:
+                return self.to_day(key)
+        return None
+
+    def find_mapped_delivery_point(
+        self, municipality: str, bag_address_id: str
+    ) -> DeliveryPoint | None:
+        for line, mapped_id in self.tables.line_mappings.items():
+            if line[0] == municipality and mapped_id == bag_address_id:
+                return self.tables.delivery_points[mapped_id]
+        return None
+
+    def fix_line(
+        self,
+        day_id: int,
+        municipality: str,
+        street: str,
+        house_number: HouseNumber,
+        point: DeliveryPoint,
+    ) -> None:
+        self.tables.delivery_points.setdefault(point.bag_address_id, point)
+        line = (municipality, street, house_number.number, house_number.addition)
+        mapped_id = self.tables.line_mappings.setdefault(line, point.bag_address_id)
+        mapped = self.tables.delivery_points[mapped_id]
+        for key, known_id in self.tables.day_ids.items():
+            if known_id != day_id:
+                continue
+            route_list = self.tables.days[key]
+            stops = [
+                stop.model_copy(update={"delivery_point": mapped})
+                if stop.delivery_point is None
+                and stop.street == street
+                and read_house_number(stop.number) == house_number
+                else stop
+                for stop in route_list.stops
+            ]
+            self.tables.days[key] = route_list.model_copy(update={"stops": stops})
 
 
 class MemoryDeviceRepository:

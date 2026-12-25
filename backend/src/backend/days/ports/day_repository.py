@@ -19,6 +19,29 @@ class DayRepository(Protocol):
         """Return the delivery point of the line mapping for this printed line, or None."""
         ...
 
+    def find_day(self, driver_id: int, day_id: int) -> Day | None:
+        """Return the driver's day with this id, or None."""
+        ...
+
+    def find_mapped_delivery_point(
+        self, municipality: str, bag_address_id: str
+    ) -> DeliveryPoint | None:
+        """Return the delivery point with this BAG address id that a line in `municipality`
+        maps to, or None."""
+        ...
+
+    def fix_line(
+        self,
+        day_id: int,
+        municipality: str,
+        street: str,
+        house_number: HouseNumber,
+        point: DeliveryPoint,
+    ) -> None:
+        """Keep the delivery point, map the printed line to it unless the line is mapped
+        already, and give the line's address to the day's stops with that line and none."""
+        ...
+
     def save_day(self, driver_id: int, route_list: RouteList, municipality: str) -> Day:
         """Add the driver's day, or replace the stops of the one for this district and date.
 

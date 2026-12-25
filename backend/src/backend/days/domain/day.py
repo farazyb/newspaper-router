@@ -4,4 +4,7 @@ MAX_LISTED_DAYS = 14
 
 
 class Day(RouteList):
+    """A saved route list of one driver. Its `id` stays when the list is shared again."""
+
+    id: int
     driver_code: str
