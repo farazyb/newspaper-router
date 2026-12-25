@@ -23,6 +23,9 @@
     <string name="address_title">Check address</string>
     <string name="address_on_route_list">On the route list</string>
     <string name="address_closest">Closest addresses</string>
+    <string name="address_looking">Looking up addresses…</string>
+    <string name="address_type_another">Type another address</string>
+    <string name="address_search">Search</string>
     <string name="address_save">Save address</string>
     <string name="address_saving">Saving address…</string>
     <string name="join_title">Join this phone</string>

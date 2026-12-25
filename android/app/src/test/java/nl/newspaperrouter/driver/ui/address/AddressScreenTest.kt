@@ -8,8 +8,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.Dispatchers
 import nl.newspaperrouter.driver.data.address.FakeAddressRepository
+import nl.newspaperrouter.driver.data.address.SearchResult
 import nl.newspaperrouter.driver.data.address.audreLordestraat
 import nl.newspaperrouter.driver.data.address.audreLordestraatStop
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
@@ -69,6 +71,31 @@ class AddressScreenTest {
         composeRule.onNodeWithText("Save address").performClick()
 
         composeRule.onNodeWithText("Saving address…").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `search is off until an address is typed and shows what it finds`() {
+        val found = SearchResult.Found(audreLordestraat.drop(2))
+        showScreen(FakeAddressRepository(mutableListOf(SearchResult.Found(audreLordestraat.take(2)), found)))
+        composeRule.onNodeWithText("Search").performScrollTo().assertIsNotEnabled()
+
+        composeRule.onNodeWithText("Type another address").performScrollTo().performTextInput("Audre Lordstraat 5")
+        composeRule.onNodeWithText("Search").performScrollTo().assertIsEnabled().performClick()
+
+        composeRule.onNodeWithText("Audre Lordestraat 5, 1349NC Almere").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Closest addresses").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(SECOND).assertDoesNotExist()
+        composeRule.onNodeWithText("Save address").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `says it is looking up addresses, with search and save off, while a lookup runs`() {
+        showScreen(FakeAddressRepository(mutableListOf(null)))
+
+        composeRule.onNodeWithText("Looking up addresses…").assertIsDisplayed()
+        composeRule.onNodeWithText("Type another address").performScrollTo().performTextInput("Audre Lordstraat 5")
+        composeRule.onNodeWithText("Search").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Save address").assertIsNotEnabled()
     }
 
     private fun showScreen(repository: FakeAddressRepository): AddressViewModel {

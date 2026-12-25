@@ -16,6 +16,7 @@ enum class AddressOutcome { SAVED, ALREADY_RESOLVED, STOP_GONE }
 /** What the Check address screen shows for [stop]; [outcome] is set once the screen has nothing left to do. */
 data class AddressUiState(
     val stop: CheckedStop,
+    val typed: String = "",
     val status: AddressStatus = AddressStatus.LOOKING,
     val suggestions: List<Suggestion> = emptyList(),
     val selected: Suggestion? = null,

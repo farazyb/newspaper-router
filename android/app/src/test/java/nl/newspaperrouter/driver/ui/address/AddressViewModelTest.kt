@@ -8,10 +8,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import nl.newspaperrouter.driver.data.address.FakeAddressRepository
+import nl.newspaperrouter.driver.data.address.SearchResult
 import nl.newspaperrouter.driver.data.address.audreLordestraat
 import nl.newspaperrouter.driver.data.address.audreLordestraatStop
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -56,5 +58,40 @@ class AddressViewModelTest {
 
         assertEquals(listOf(audreLordestraatStop to audreLordestraat[1]), repository.saves)
         assertEquals(AddressOutcome.SAVED, viewModel.uiState.value?.outcome)
+    }
+
+    @Test
+    fun `typed text is searched and replaces the closest addresses and the pick`() = runTest(dispatcher) {
+        val found = SearchResult.Found(audreLordestraat.drop(2))
+        val repository = FakeAddressRepository(mutableListOf(SearchResult.Found(audreLordestraat), found))
+        val viewModel = AddressViewModel(repository, dispatcher)
+        viewModel.open(audreLordestraatStop)
+        advanceUntilIdle()
+        viewModel.select(audreLordestraat[1])
+
+        viewModel.type("Audre Lordstraat 5")
+        viewModel.search()
+
+        val looking = viewModel.uiState.value
+        assertEquals(AddressStatus.LOOKING, looking?.status)
+        assertEquals(emptyList<Any>(), looking?.suggestions)
+        assertNull(looking?.selected)
+        advanceUntilIdle()
+        assertEquals(audreLordestraatStop to "Audre Lordstraat 5", repository.searches.last())
+        assertEquals(found.suggestions, viewModel.uiState.value?.suggestions)
+    }
+
+    @Test
+    fun `blank text is not searched and typed text stops at 400 characters`() = runTest(dispatcher) {
+        viewModel.open(audreLordestraatStop)
+        advanceUntilIdle()
+
+        viewModel.type("   ")
+        viewModel.search()
+        advanceUntilIdle()
+        assertEquals(1, repository.searches.size)
+
+        viewModel.type("a".repeat(401))
+        assertEquals("a".repeat(400), viewModel.uiState.value?.typed)
     }
 }

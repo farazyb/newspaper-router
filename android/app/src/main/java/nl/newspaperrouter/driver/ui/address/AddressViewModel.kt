@@ -44,6 +44,12 @@ class AddressViewModel(private val repository: AddressRepository, private val di
         mutableUiState.value = null
     }
 
+    /** Keeps the first 400 characters of what the driver typed as another address. */
+    fun type(text: String) = Unit
+
+    /** Looks up the typed address; does nothing while it is blank or a call is running. */
+    fun search() = Unit
+
     /** Marks [suggestion] as the one to save. */
     fun select(suggestion: Suggestion) {
         mutableUiState.update { it?.copy(selected = suggestion) }
