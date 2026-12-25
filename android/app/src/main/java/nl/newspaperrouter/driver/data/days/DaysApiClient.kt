@@ -31,10 +31,15 @@ internal data class DeliveryPointAnswer(
 )
 
 @Serializable
+private data class TitleAnswer(val code: String, val count: Int?, val days: String, val name: String)
+
+@Serializable
 private data class StopAnswer(
     val street: String,
     val number: String,
-    val titles: List<String>,
+    val titles: List<TitleAnswer>,
+    val notes: List<String>,
+    @SerialName("new_subscriber") val newSubscriber: Boolean,
     @SerialName("delivery_point") val deliveryPoint: DeliveryPointAnswer? = null,
 )
 
@@ -45,6 +50,7 @@ private data class DayAnswer(
     @SerialName("district_name") val districtName: String,
     @SerialName("delivery_date") val deliveryDate: String,
     val stops: List<StopAnswer>,
+    val mutations: List<String>,
 )
 
 /** The server refused the uploaded route list with error [code], saving nothing. */
@@ -93,12 +99,22 @@ fun uploadResultOf(code: String) = when (code) {
 internal fun toDeliveryPoint(answer: DeliveryPointAnswer) =
     DeliveryPoint(answer.street, answer.number, answer.letter, answer.addition, answer.postcode, answer.city)
 
+private fun toStop(answer: StopAnswer) = Stop(
+    street = answer.street,
+    number = answer.number,
+    titles = answer.titles.map { Title(it.code, it.count, it.days, it.name) },
+    deliveryPoint = answer.deliveryPoint?.let(::toDeliveryPoint),
+    notes = answer.notes,
+    newSubscriber = answer.newSubscriber,
+)
+
 private fun toDay(answer: DayAnswer) = Day(
     districtCode = answer.districtCode,
     districtName = answer.districtName,
     deliveryDate = LocalDate.parse(answer.deliveryDate),
-    stops = answer.stops.map { Stop(it.street, it.number, it.titles.map(::Title), it.deliveryPoint?.let(::toDeliveryPoint)) },
+    stops = answer.stops.map(::toStop),
     id = answer.id,
+    mutations = answer.mutations,
 )
 
 private fun parseDays(text: String): List<Day> = try {

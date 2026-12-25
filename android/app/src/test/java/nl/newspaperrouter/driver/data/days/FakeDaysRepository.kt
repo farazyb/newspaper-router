@@ -23,8 +23,18 @@ val almerePoortWithAddresses = almerePoort.copy(
             DeliveryPoint("Liselott Linsenhoffstraat", 3, "", "", "1361CH", "Almere"),
         ),
         Stop("LISELOTT LINSENHOFFSTR", "10", listOf(Title("NRC"))),
-        Stop("MARKERKANT 12", "6 20", listOf(Title("TEL")), DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere")),
-        Stop("AUDRE LORDESTR", "1 A", listOf(Title("AD")), DeliveryPoint("Audre Lordestraat", 1, "A", "", "1349NC", "Almere")),
+        Stop(
+            "MARKERKANT 12",
+            "6 20",
+            listOf(Title("TEL")),
+            DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere"),
+        ),
+        Stop(
+            "AUDRE LORDESTR",
+            "1 A",
+            listOf(Title("AD")),
+            DeliveryPoint("Audre Lordestraat", 1, "A", "", "1349NC", "Almere"),
+        ),
     ),
 )
 
