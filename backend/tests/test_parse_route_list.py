@@ -5,7 +5,14 @@ from backend.days.domain.not_a_route_list_error import NotARouteListError
 from backend.days.domain.stop import Stop
 from backend.days.domain.title import Title
 from backend.days.use_cases.parse_route_list import parse_route_list
-from route_list_pdf import Line, Note, Street, build_route_list_pdf
+from route_list_pdf import (
+    Continuation,
+    EndOfList,
+    Line,
+    Note,
+    Street,
+    build_route_list_pdf,
+)
 
 
 def test_header_gives_district_and_date_with_letter_o_read_as_zero() -> None:
@@ -79,14 +86,6 @@ def test_repeated_street_header_at_a_column_top_continues_the_street() -> None:
     )
 
     assert [stop.street for stop in parse_route_list(pdf).stops] == ["VOORBEELDWEG", "VOORBEELDWEG"]
-
-
-def test_lines_without_a_number_are_left_out_and_the_file_is_still_accepted() -> None:
-    pdf = build_route_list_pdf(
-        [[[Street("VOORBEELDWEG"), Line("8", "TEL"), Note("DUIN"), Line("12", "VK")]]]
-    )
-
-    assert [stop.number for stop in parse_route_list(pdf).stops] == ["8", "12"]
 
 
 def test_same_street_and_number_on_neighbouring_lines_merge_into_one_stop() -> None:
@@ -186,3 +185,133 @@ def test_a_street_header_is_read_without_the_city_printed_after_it() -> None:
     pdf = build_route_list_pdf([[[Street("TESTLAAN, ALMERE"), Line("36", "NRC")]]])
 
     assert [stop.street for stop in parse_route_list(pdf).stops] == ["TESTLAAN"]
+
+
+def test_each_newspaper_carries_its_printed_count_delivery_days_and_name() -> None:
+    pdf = build_route_list_pdf(
+        [
+            [
+                [
+                    Street("VOORBEELDWEG"),
+                    Line("70", "AD", name="Winkel Voorbeeld-", count=3),
+                    Line("72", "HP", count=1),
+                    Line("74", "NRC", days="DO-ZA", name="De Boer"),
+                ]
+            ]
+        ]
+    )
+
+    assert [stop.titles for stop in parse_route_list(pdf).stops] == [
+        [Title(code="AD", count=3, name="Winkel Voorbeeld-")],
+        [Title(code="HP", count=1)],
+        [Title(code="NRC", days="DO-ZA", name="De Boer")],
+    ]
+
+
+def test_a_name_printed_a_little_above_its_row_stays_with_its_newspaper() -> None:
+    pdf = build_route_list_pdf(
+        [[[Street("VOORBEELDWEG"), Line("101", "NRC", name="De Boer", name_rise=1.5)]]]
+    )
+
+    assert parse_route_list(pdf).stops[0].titles == [Title(code="NRC", name="De Boer")]
+
+
+def test_a_line_without_a_number_adds_its_newspaper_to_the_stop_above() -> None:
+    pdf = build_route_list_pdf(
+        [[[Street("VOORBEELDWEG"), Line("70", "AD"), Continuation("TEL", "ZA", "Jansen", 2)]]]
+    )
+
+    assert parse_route_list(pdf).stops == [
+        Stop(
+            street="VOORBEELDWEG",
+            number="70",
+            titles=[Title(code="AD"), Title(code="TEL", count=2, days="ZA", name="Jansen")],
+        )
+    ]
+
+
+def test_notes_stay_as_printed_with_the_stop_above_and_newspapers_around_them_too() -> None:
+    pdf = build_route_list_pdf(
+        [
+            [
+                [
+                    Street("VOORBEELDWEG"),
+                    Line("70", "AD"),
+                    Note("achter het hek"),
+                    Continuation("TEL"),
+                    Note("bel 2O6, niet 208."),
+                ]
+            ]
+        ]
+    )
+
+    assert parse_route_list(pdf).stops == [
+        Stop(
+            street="VOORBEELDWEG",
+            number="70",
+            titles=[Title(code="AD"), Title(code="TEL")],
+            notes=["achter het hek", "bel 2O6, niet 208."],
+        )
+    ]
+
+
+def test_a_stop_that_continues_in_the_next_column_and_page_stays_one_stop() -> None:
+    pdf = build_route_list_pdf(
+        [
+            [
+                [Street("VOORBEELDWEG"), Line("24", "NRC")],
+                [Street("VOORBEELDWEG"), Line("24", "VK"), Note("achter het hek")],
+            ],
+            [[Continuation("TEL")]],
+        ]
+    )
+
+    assert parse_route_list(pdf).stops == [
+        Stop(
+            street="VOORBEELDWEG",
+            number="24",
+            titles=[Title(code="NRC"), Title(code="VK"), Title(code="TEL")],
+            notes=["achter het hek"],
+        )
+    ]
+
+
+def test_a_note_or_line_without_a_number_under_a_new_street_header_is_skipped() -> None:
+    pdf = build_route_list_pdf(
+        [
+            [
+                [
+                    Note("boven de eerste straat"),
+                    Street("VOORBEELDWEG"),
+                    Line("8", "TEL"),
+                    Street("PROEFLAAN"),
+                    Note("zonder adres"),
+                    Continuation("VK"),
+                    Line("5", "AD"),
+                ]
+            ]
+        ]
+    )
+
+    assert parse_route_list(pdf).stops == [
+        Stop(street="VOORBEELDWEG", number="8", titles=[Title(code="TEL")]),
+        Stop(street="PROEFLAAN", number="5", titles=[Title(code="AD")]),
+    ]
+
+
+def test_tables_page_headers_footers_and_the_end_line_are_not_read() -> None:
+    pdf = build_route_list_pdf(
+        [
+            [[Street("VOORBEELDWEG"), Line("8", "TEL")], [Line("12", "VK")]],
+            [[Line("14", "AD"), EndOfList()], [Line("16", "HP")]],
+        ]
+    )
+
+    stops = parse_route_list(pdf).stops
+
+    assert [(stop.number, [title.code for title in stop.titles], stop.notes) for stop in stops] == [
+        ("8", ["TEL"], []),
+        ("12", ["VK"], []),
+        ("14", ["AD"], []),
+        ("16", ["HP"], []),
+    ]

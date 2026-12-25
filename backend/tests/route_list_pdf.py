@@ -45,6 +45,11 @@ class Note:
 
 
 @dataclass
+class EndOfList:
+    pass
+
+
+@dataclass
 class Mutation:
     address: str
     code: str = "AF"
@@ -52,7 +57,7 @@ class Mutation:
     name: str = "Smit"
 
 
-Item = Street | Line | Continuation | Note
+Item = Street | Line | Continuation | Note | EndOfList
 Page = list[list[Item]]
 
 
@@ -129,6 +134,8 @@ def draw_item(canvas: Canvas, item: Item, x: int, top: float) -> None:
                 draw_text(canvas, x + 179, top, item.name)
         case Note(text):
             draw_text(canvas, x + 14, top, text)
+        case EndOfList():
+            draw_text(canvas, x + 96, top, "EINDE WIJKLIJST")
 
 
 def draw_page_frame(canvas: Canvas, date_text: str, code: str) -> None:
@@ -164,7 +171,7 @@ def build_route_list_pdf(
             for row, item in enumerate(items):
                 draw_item(canvas, item, x, first_top + row * ROW_HEIGHT)
         draw_rule(canvas, 14, FULL_WIDTH_END, FOOTER_RULE_TOP)
-        draw_text(canvas, 14, 574.1, "Gedrukt op 22-O5-2O26")
+        draw_text(canvas, 28, 574.1, "Gedrukt op 22-O5-2O26")
         canvas.showPage()
     canvas.save()
     return buffer.getvalue()
