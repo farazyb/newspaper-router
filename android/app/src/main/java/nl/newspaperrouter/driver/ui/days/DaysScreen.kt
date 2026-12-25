@@ -165,7 +165,7 @@ private fun Mutations(lines: List<String>) {
 
 @Composable
 private fun StopRow(stop: Stop, onCheck: () -> Unit) {
-    Column {
+    Column(Modifier.padding(bottom = Spacing.s4)) {
         stop.titles.forEach { Text(newspaperLine(stop.number, it), color = DriverTheme.colors.mute) }
         val point = stop.deliveryPoint
         if (point == null) {
