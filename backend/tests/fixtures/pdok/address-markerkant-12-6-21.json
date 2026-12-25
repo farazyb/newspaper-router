@@ -1,18 +1,20 @@
 {
-  "response":{
-    "numFound":5615,
-    "start":0,
-    "maxScore":16.306227,
-    "numFoundExact":true,
-    "docs":[{
-      "woonplaatsnaam":"Almere",
-      "huisnummertoevoeging":"21",
-      "straatnaam_verkort":"Markerkant 12",
-      "postcode":"1314AK",
-      "centroide_ll":"POINT(5.21568621 52.38634296)",
-      "nummeraanduiding_id":"0034200000043264",
-      "huisnummer":6,
-      "straatnaam":"Markerkant 12"
-    }]
+  "response": {
+    "numFound": 5615,
+    "start": 0,
+    "maxScore": 16.306227,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "woonplaatsnaam": "Almere",
+        "huisnummertoevoeging": "21",
+        "straatnaam_verkort": "Markerkant 12",
+        "postcode": "1314AK",
+        "centroide_ll": "POINT(5.21568621 52.38634296)",
+        "nummeraanduiding_id": "0034200000043264",
+        "huisnummer": 6,
+        "straatnaam": "Markerkant 12"
+      }
+    ]
   }
 }

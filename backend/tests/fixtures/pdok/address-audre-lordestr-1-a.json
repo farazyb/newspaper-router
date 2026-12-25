@@ -1,18 +1,20 @@
 {
-  "response":{
-    "numFound":3343,
-    "start":0,
-    "maxScore":17.642792,
-    "numFoundExact":true,
-    "docs":[{
-      "woonplaatsnaam":"Almere",
-      "straatnaam_verkort":"Audre Lordestr",
-      "huisletter":"A",
-      "postcode":"1349NC",
-      "centroide_ll":"POINT(5.34083228 52.33741382)",
-      "nummeraanduiding_id":"0034200000111452",
-      "huisnummer":1,
-      "straatnaam":"Audre Lordestraat"
-    }]
+  "response": {
+    "numFound": 3343,
+    "start": 0,
+    "maxScore": 17.642792,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "woonplaatsnaam": "Almere",
+        "straatnaam_verkort": "Audre Lordestr",
+        "huisletter": "A",
+        "postcode": "1349NC",
+        "centroide_ll": "POINT(5.34083228 52.33741382)",
+        "nummeraanduiding_id": "0034200000111452",
+        "huisnummer": 1,
+        "straatnaam": "Audre Lordestraat"
+      }
+    ]
   }
 }
