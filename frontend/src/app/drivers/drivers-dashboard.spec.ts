@@ -383,6 +383,11 @@ describe('DriversDashboard', () => {
     expect(readErrors(page)).toEqual([
       'Could not revoke the device. Try again.',
     ]);
+    getButton(page, 'Cancel').click();
+    await settle();
+    getButton(page, 'Revoke').click();
+    await settle();
+    expect(readErrors(page)).toEqual([]);
   });
 
   it('asks to confirm before deleting a driver and can be cancelled', async () => {

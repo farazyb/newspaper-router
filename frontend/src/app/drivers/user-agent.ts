@@ -43,3 +43,8 @@ export function describeUserAgent(userAgent: string): string {
   const known = names.filter((name) => name !== undefined);
   return known.length > 0 ? known.join(' · ') : 'Unknown device';
 }
+
+/** Name a device in a sentence: the driver app's phone model, else its description. */
+export function nameDevice(userAgent: string): string {
+  return findPhoneModel(userAgent) ?? describeUserAgent(userAgent);
+}

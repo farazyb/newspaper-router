@@ -44,8 +44,9 @@
             </div>
             <app-revoke-device-button
               [driverCode]="driver.code"
+              [driverName]="driver.name"
               [deviceId]="device.id"
-              [deviceName]="describeUserAgent(device.user_agent)"
+              [userAgent]="device.user_agent"
               [position]="$index + 1"
               (revoked)="driverChanged.emit()"
             />
