@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   findButton,
   getButton,
+  readErrors,
   settle,
   typeInto,
 } from '../testing/page-actions';
@@ -140,7 +141,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 401, statusText: 'Unauthorized' });
     await settle();
 
-    expect(page.textContent).toContain('Wrong password. Try again.');
+    expect(readErrors(page)).toEqual(['Wrong password. Try again.']);
   });
 
   it('tells the admin to run admin-password when no password is set', async () => {
@@ -157,9 +158,9 @@ describe('AdminPage', () => {
       .flush(null, { status: 409, statusText: 'Conflict' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'No admin password is set. Run admin-password in the pod terminal.',
-    );
+    ]);
   });
 
   it('tells the admin to wait after too many wrong passwords', async () => {
@@ -176,9 +177,9 @@ describe('AdminPage', () => {
       .flush(null, { status: 429, statusText: 'Too Many Requests' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Too many wrong passwords. Wait up to 15 minutes and try again.',
-    );
+    ]);
   });
 
   it('tells the admin when login fails for another reason', async () => {
@@ -195,7 +196,7 @@ describe('AdminPage', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain('Could not log in. Try again.');
+    expect(readErrors(page)).toEqual(['Could not log in. Try again.']);
   });
 
   it('disables the login button while logging in', async () => {

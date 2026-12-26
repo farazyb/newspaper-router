@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   findButton,
   getButton,
+  readErrors,
   settle,
   typeInto,
 } from '../testing/page-actions';
@@ -138,10 +139,46 @@ describe('DriversDashboard', () => {
     ]);
   });
 
-  it('says so when there are no drivers yet', async () => {
+  it('tells how to add the first driver when there are none', async () => {
     const { page } = await renderDashboard([]);
 
-    expect(page.textContent).toContain('No drivers yet.');
+    expect(page.textContent).toContain(
+      'No drivers yet. Type a name under New driver to make the first invite link.',
+    );
+  });
+
+  it('says the drivers are loading until the list arrives', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(DriversDashboard);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Loading drivers…',
+    );
+  });
+
+  it('says the drivers could not load and loads them again on Try again', async () => {
+    const { page, http } = await renderDashboard([]);
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush({ code: 'D001', name: 'Anna', invite_link: INVITE_LINK });
+    TestBed.inject(ApplicationRef).tick();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(readErrors(page)).toEqual([
+      'Could not load the drivers. Try again.',
+    ]);
+    getButton(page, 'Try again').click();
+    await reloadDrivers(http, [withoutDevices('D001', 'Anna')]);
+    expect(page.textContent).toContain('Anna');
+    expect(readErrors(page)).toEqual([]);
   });
 
   it('keeps Create driver disabled until a name is typed', async () => {
@@ -162,9 +199,9 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not create the driver. Try again.',
-    );
+    ]);
   });
 
   it('creates a driver, shows its invite link and lists it', async () => {
@@ -241,7 +278,7 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain('Could not make a new link. Try again.');
+    expect(readErrors(page)).toEqual(['Could not make a new link. Try again.']);
     expect(getButton(page, 'New link').disabled).toBe(false);
   });
 
@@ -286,9 +323,9 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not revoke the device. Try again.',
-    );
+    ]);
   });
 
   it('asks to confirm before deleting a driver and can be cancelled', async () => {
@@ -343,9 +380,9 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not delete the driver. Try again.',
-    );
+    ]);
   });
 
   it('renames a driver from their current name', async () => {
@@ -392,8 +429,8 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not rename the driver. Try again.',
-    );
+    ]);
   });
 });
