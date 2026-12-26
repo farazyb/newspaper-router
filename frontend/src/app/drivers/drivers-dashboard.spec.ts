@@ -60,6 +60,12 @@ function readDevices(page: HTMLElement): string[][] {
   );
 }
 
+function flushNoRouteLists(http: HttpTestingController): void {
+  for (const request of http.match('/api/days')) {
+    request.flush([]);
+  }
+}
+
 async function renderDashboard(drivers: DriverOverview[]) {
   TestBed.configureTestingModule({
     providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -68,6 +74,7 @@ async function renderDashboard(drivers: DriverOverview[]) {
   fixture.detectChanges();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne('/api/admin/drivers').flush(drivers);
+  flushNoRouteLists(http);
   await settle();
   return { page: fixture.nativeElement as HTMLElement, http };
 }

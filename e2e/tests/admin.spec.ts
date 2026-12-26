@@ -1,11 +1,37 @@
 import { type Request, expect, test } from '@playwright/test';
 import { logInOnAdminPage } from '../fixtures/admin';
+import { createDriver, shareRouteList } from '../fixtures/driver';
 
 test('admin logs in and sees the dashboard @smoke', async ({ page }) => {
   await logInOnAdminPage(page);
 
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   await expect(page.getByLabel('Password')).toBeHidden();
+});
+
+test('admin sees the route lists drivers shared, with the addresses left to check', async ({
+  page,
+  request,
+}) => {
+  const complete = await createDriver(request, 'Joris Voorbeeld');
+  await shareRouteList(request, complete.invite_link, 'route-list.pdf');
+  const toCheck = await createDriver(request, 'Mina Testman');
+  await shareRouteList(
+    request,
+    toCheck.invite_link,
+    'unresolved-route-list.pdf',
+  );
+
+  await logInOnAdminPage(page);
+
+  const routeLists = page.getByRole('list', { name: 'Route lists' });
+  const rows = routeLists.getByRole('listitem');
+  await expect(rows.filter({ hasText: 'Joris Voorbeeld' })).toContainText(
+    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 2.*All found/s,
+  );
+  await expect(rows.filter({ hasText: 'Mina Testman' })).toContainText(
+    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 1.*1 to check/s,
+  );
 });
 
 test.describe('light mode', () => {

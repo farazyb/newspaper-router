@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const isCi = Boolean(process.env['CI']);
 const baseUrl = 'http://localhost:8100';
+const pdokPort = 8101;
 process.env['E2E_DATABASE_PATH'] ??= path.join(
   mkdtempSync(path.join(os.tmpdir(), 'newspaper-router-e2e-')),
   'app.db',
@@ -34,15 +35,27 @@ export default defineConfig({
       testMatch: /(admin|join|layout)\.spec\.ts/,
     },
   ],
-  webServer: {
-    command: 'uv run uvicorn backend.main:app --port 8100',
-    cwd: path.join(import.meta.dirname, '..'),
-    url: `${baseUrl}/api/health`,
-    env: {
-      DATABASE_PATH: process.env['E2E_DATABASE_PATH'],
-      FRONTEND_DIST: path.join(import.meta.dirname, '../dist/frontend/browser'),
+  webServer: [
+    {
+      command: `uv run python backend/tests/fake_pdok.py ${String(pdokPort)}`,
+      cwd: path.join(import.meta.dirname, '..'),
+      port: pdokPort,
+      reuseExistingServer: false,
     },
-    reuseExistingServer: false,
-    timeout: 120 * 1000,
-  },
+    {
+      command: 'uv run uvicorn backend.main:app --port 8100',
+      cwd: path.join(import.meta.dirname, '..'),
+      url: `${baseUrl}/api/health`,
+      env: {
+        DATABASE_PATH: process.env['E2E_DATABASE_PATH'],
+        FRONTEND_DIST: path.join(
+          import.meta.dirname,
+          '../dist/frontend/browser',
+        ),
+        PDOK_URL: `http://127.0.0.1:${String(pdokPort)}`,
+      },
+      reuseExistingServer: false,
+      timeout: 120 * 1000,
+    },
+  ],
 });
