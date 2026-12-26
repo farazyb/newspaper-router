@@ -33,7 +33,7 @@
         <ul class="flex flex-col gap-2">
           @for (device of driver.devices; track device.id) {
           <li class="flex flex-wrap items-center gap-x-3">
-            <div class="min-w-0 flex-1">
+            <div class="min-w-48 flex-1">
               <p class="wrap-anywhere">
                 {{ describeUserAgent(device.user_agent) }}
               </p>
