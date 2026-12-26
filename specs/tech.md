@@ -31,7 +31,7 @@ Android phone                            Browser (owner: laptop or phone)
 ## Admin web: `frontend/`
 
 - **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22). Built as static files; FastAPI serves them + `/api` from one origin.
-- Screens: admin dashboard `/admin` (dashboard-first) and driver web pages: welcome, join, ask admin (phone-first). Server failure (not `401`): "Could not reach the server" + Try again, never login form or welcome.
+- Screens: admin dashboard `/admin` (dashboard-first; its Route lists card reads `GET /api/days`: date, driver, district, stops, addresses left to check; read only, no subscriber names or notes) and driver web pages: welcome, join, ask admin (phone-first). Server failure (not `401`): "Could not reach the server" + Try again, never login form or welcome.
 - **Responsive web.** Every screen works at every width, 320px to 1920px. Layout rules: `specs/standards/angular.md` Layout.
 - **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. One breakpoint system so resizing never breaks a page.
 - **Geist** self-hosted from npm `@fontsource/geist` (OFL-1.1), bundled at build. No runtime call to a font service.

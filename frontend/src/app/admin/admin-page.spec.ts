@@ -34,6 +34,9 @@ async function flushEmptyDashboard(http: HttpTestingController): Promise<void> {
     http.expectOne('/api/admin/drivers').flush([]);
   });
   http.expectOne('/api/health').flush({ backend: 'ok', agent: 'ok' });
+  for (const request of http.match('/api/days')) {
+    request.flush([]);
+  }
 }
 
 describe('AdminPage', () => {
