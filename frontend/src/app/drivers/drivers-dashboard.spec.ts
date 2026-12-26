@@ -54,9 +54,9 @@ function readDevices(page: HTMLElement): string[][] {
   return Array.from(
     page.querySelectorAll('ul[aria-label="Drivers"] ul > li'),
   ).map((device) =>
-    Array.from(device.children)
-      .filter((line) => line.tagName !== 'APP-REVOKE-DEVICE-BUTTON')
-      .map((line) => line.textContent.trim()),
+    Array.from(device.querySelectorAll(':scope > div > p')).map((line) =>
+      line.textContent.trim(),
+    ),
   );
 }
 
@@ -131,7 +131,7 @@ describe('DriversDashboard', () => {
   it('shows when the driver was last active and no days, tokens or cost', async () => {
     const { page } = await renderDashboard([withDevices([ANDROID_CHROME])]);
 
-    expect(readDriverRows(page)[0]?.[3]).toBe('8 Dec 2026');
+    expect(readDriverRows(page)[0]?.slice(-1)).toEqual(['8 Dec 2026']);
     expect(page.textContent).toContain('Last active');
     expect(page.textContent).not.toMatch(/Days|Tokens|Cost|€/);
   });

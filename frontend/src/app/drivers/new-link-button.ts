@@ -9,7 +9,7 @@ import { PendingAction } from './pending-action';
   template: `
     <button
       type="button"
-      class="button button-secondary whitespace-nowrap"
+      class="button button-secondary w-full whitespace-nowrap lg:h-auto lg:min-h-11 lg:w-auto lg:bg-transparent lg:p-0 lg:text-secondary lg:text-mute lg:underline lg:underline-offset-3"
       [attr.aria-label]="'New link for ' + driverCode()"
       [disabled]="newLink.isRunning()"
       (click)="makeNewLink()"
@@ -17,10 +17,12 @@ import { PendingAction } from './pending-action';
       New link
     </button>
     @if (newLink.errorMessage()) {
-      <app-error-message>{{ newLink.errorMessage() }}</app-error-message>
+      <app-error-message class="order-last w-0 min-w-full lg:justify-end">{{
+        newLink.errorMessage()
+      }}</app-error-message>
     }
   `,
-  host: { class: 'flex flex-col gap-2 lg:items-end lg:text-right' },
+  host: { class: 'contents' },
 })
 export class NewLinkButton {
   private readonly drivers = inject(Drivers);
