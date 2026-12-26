@@ -9,12 +9,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField, pattern } from '@angular/forms/signals';
+import { ErrorMessage } from '../messages/error-message';
 import { Driver, Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-rename-driver-form',
-  imports: [FormField],
+  imports: [ErrorMessage, FormField],
   template: `
     <form (submit)="renameDriver($event)">
       <label [for]="'driver-name-' + driver().code">
@@ -41,7 +42,7 @@ import { PendingAction } from './pending-action';
         </button>
       </div>
       @if (rename.errorMessage()) {
-        <p class="error" role="alert">{{ rename.errorMessage() }}</p>
+        <app-error-message>{{ rename.errorMessage() }}</app-error-message>
       }
     </form>
   `,

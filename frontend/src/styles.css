@@ -175,7 +175,5 @@
 }
 
 @utility grid-cols-drivers {
-  grid-template-columns:
-    auto minmax(0, 1fr) minmax(0, 2fr)
-    auto auto auto auto auto;
+  grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 2.6fr) auto auto;
 }

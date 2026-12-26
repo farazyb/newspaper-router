@@ -31,7 +31,7 @@ Android phone                            Browser (owner: laptop or phone)
 ## Admin web: `frontend/`
 
 - **Angular 22** (major pinned; `specs/standards/angular.md` assumes v22). Built as static files; FastAPI serves them + `/api` from one origin.
-- Screens: admin dashboard `/admin` (dashboard-first) and driver web pages: welcome, join, ask admin (phone-first).
+- Screens: admin dashboard `/admin` (dashboard-first) and driver web pages: welcome, join, ask admin (phone-first). Server failure (not `401`): "Could not reach the server" + Try again, never login form or welcome.
 - **Responsive web.** Every screen works at every width, 320px to 1920px. Layout rules: `specs/standards/angular.md` Layout.
 - **Tailwind CSS v4** (`tailwindcss` + `@tailwindcss/postcss`, via Angular build's PostCSS): all layout and styling. Brand tokens in `@theme`. One breakpoint system so resizing never breaks a page.
 - **Geist** self-hosted from npm `@fontsource/geist` (OFL-1.1), bundled at build. No runtime call to a font service.
@@ -68,7 +68,7 @@ ADR 0002, 0003. Terms in `GLOSSARY.md`. Server URL is public; only drivers the o
 - Browser `/join` joins on tap of "Join on this browser", never on open; page hints "Using the Android app? Copy this link and paste it in the app." Link tapped in a chat app stays unused for the app. Link with no code after `#`: "Link not valid" at once, no button, no server call.
 - Joining swaps invite for long-lived **device session** cookie `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`), **400 days**, renewed on every use. Device = one app install or one browser (`GLOSSARY.md`).
 - **Driver app** (ADR 0005): driver pastes invite link; app takes code after `#` (no code: "This is not an invite link.", no server call). `POST /api/app/join` `{"code"}` → `200 {"device_session"}`, no cookie; same `join` use case + errors as `POST /api/join`. Device session in app-private DataStore, left out of cloud backup + device transfer (`dataExtractionRules`), no extra encryption. Every app call: `Authorization: Bearer <device session>` (once joined) + `User-Agent: NewspaperRouter/<versionName> (Android <release>; <model>)`. `current_user()`: bearer present → only bearer counts (bad bearer = `401 not_signed_in`, even with valid cookie); same checks as cookie, renewed via last seen, no cookie set. Any `401` on an app call: app drops device session, join screen with "This phone has no access anymore. Ask your admin for a new link."
-- Admin actions per driver: New link (old unused invite dies, devices stay), revoke device, rename, delete driver (final, after confirm). Device list: created, last seen, user agent.
+- Admin actions per driver: New link (old unused invite dies, devices stay), revoke device (after confirm), rename, delete driver (final, after confirm). Device list: created, last seen, user agent (driver app: `Android app · <model>` from its user agent).
 - **Admin:** one password, hashed with stdlib `hashlib.scrypt`, set/reset by `uv run admin-password` (asks twice, hidden input; reset ends all admin sessions). Admin session cookie `__Host-admin-session`, **30 days**, renewed on use. Login: 5 wrong passwords in 15 min → `429` (in-memory counter).
 - All routes get caller from one dependency `current_user()` (driver or admin). Driver queries scoped to own driver; admin reads every driver's data. No valid session → `401`.
 - `/api/health` public (deploy checks).

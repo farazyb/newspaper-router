@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
+import { ErrorMessage } from '../messages/error-message';
 import { AdminAccess } from './admin-access';
 
 const LOGIN_ERRORS: Partial<Record<number, string>> = {
@@ -13,7 +14,7 @@ const OTHER_LOGIN_ERROR = 'Could not log in. Try again.';
 
 @Component({
   selector: 'app-admin-login',
-  imports: [FormField],
+  imports: [ErrorMessage, FormField],
   templateUrl: './admin-login.html',
   host: { class: 'block max-w-md' },
 })

@@ -7,7 +7,7 @@
     [formField]="loginForm.password"
   />
   @if (errorMessage()) {
-  <p class="error" role="alert">{{ errorMessage() }}</p>
+  <app-error-message>{{ errorMessage() }}</app-error-message>
   }
   <button
     type="submit"

@@ -22,8 +22,18 @@ test('admin revokes a device and it is asked for a new invite link', async ({
     name: `Revoke device 1 (Android · Chrome) of ${driver.code}`,
   });
   await revoke.click();
+  await expect(
+    page.getByText(
+      'Revoke Android · Chrome of Lost phone? This device loses access at once.',
+    ),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Revoke device', exact: true })
+    .click();
 
-  await expect(revoke).toBeHidden();
+  await expect(
+    page.getByRole('listitem').filter({ hasText: driver.code }),
+  ).toContainText('No devices. Send a new link.');
   await expectAskForInviteLink(phone);
 });
 

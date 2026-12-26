@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
-import { currentUserResource } from '../access/current-user';
+import { currentUserResource, isServerFailure } from '../access/current-user';
+import { ServerFailure } from '../access/server-failure';
 import { DriversDashboard } from '../drivers/drivers-dashboard';
 import { StatusPanel } from '../status/status-panel';
 import { AdminAccess } from './admin-access';
@@ -7,11 +8,9 @@ import { AdminLogin } from './admin-login';
 
 @Component({
   selector: 'app-admin-page',
-  imports: [AdminLogin, DriversDashboard, StatusPanel],
+  imports: [AdminLogin, DriversDashboard, ServerFailure, StatusPanel],
   templateUrl: './admin-page.html',
-  host: {
-    class: 'mx-auto block w-full max-w-6xl px-5 py-6 lg:px-8 lg:py-12',
-  },
+  host: { class: 'block' },
 })
 export class AdminPage {
   private readonly adminAccess = inject(AdminAccess);
@@ -20,6 +19,10 @@ export class AdminPage {
   protected readonly isAdmin = computed(
     () =>
       this.currentUser.hasValue() && this.currentUser.value().role === 'admin',
+  );
+
+  protected readonly hasServerFailed = computed(() =>
+    isServerFailure(this.currentUser.error()),
   );
 
   protected logOut(): void {

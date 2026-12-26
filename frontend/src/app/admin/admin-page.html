@@ -1,15 +1,21 @@
-<header class="mb-6 flex items-center justify-between gap-4">
-  <h1 class="mb-0">Admin</h1>
+@if (hasServerFailed()) {
+<app-server-failure (retried)="currentUser.reload()" />
+} @else {
+<div class="mx-auto w-full max-w-6xl px-5 py-6 lg:px-8 lg:py-12">
+  <header class="mb-6 flex items-center justify-between gap-4">
+    <h1 class="mb-0">Admin</h1>
+    @if (isAdmin()) {
+    <button type="button" class="button button-secondary" (click)="logOut()">
+      Log out
+    </button>
+    }
+  </header>
   @if (isAdmin()) {
-  <button type="button" class="button button-secondary" (click)="logOut()">
-    Log out
-  </button>
+  <app-drivers-dashboard>
+    <app-status-panel />
+  </app-drivers-dashboard>
+  } @else if (!currentUser.isLoading()) {
+  <app-admin-login (loggedIn)="currentUser.reload()" />
   }
-</header>
-@if (isAdmin()) {
-<app-drivers-dashboard>
-  <app-status-panel />
-</app-drivers-dashboard>
-} @else if (!currentUser.isLoading()) {
-<app-admin-login (loggedIn)="currentUser.reload()" />
+</div>
 }

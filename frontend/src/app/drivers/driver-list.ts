@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { DriverActions } from './driver-actions';
 import { DriverInviteLink, DriverOverview } from './drivers';
@@ -7,13 +7,7 @@ import { describeUserAgent } from './user-agent';
 
 @Component({
   selector: 'app-driver-list',
-  imports: [
-    CurrencyPipe,
-    DatePipe,
-    DecimalPipe,
-    DriverActions,
-    RevokeDeviceButton,
-  ],
+  imports: [DatePipe, DriverActions, RevokeDeviceButton],
   templateUrl: './driver-list.html',
   host: { class: 'block' },
 })
