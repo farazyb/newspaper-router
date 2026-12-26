@@ -17,6 +17,7 @@ const SAME_ROW_MAX_OFFSET = 56;
 const COLUMNS_FROM_WIDTH = 1024;
 const SAME_LINE_MAX_OFFSET = 1;
 const LONG_NAME = 'Annemarie van den Berg-Hoogendoorn de Vries';
+const SAMSUNG_APP = 'NewspaperRouter/0.1.0 (Android 16; SM-A546B)';
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const IPHONE_SAFARI =
@@ -434,4 +435,24 @@ test('each date of a device stays on one line on a phone', async ({
       .poll(() => linesOfPhrase(dates, /Last seen \d+ \w+ \d{4}/))
       .toBe(1);
   }
+});
+
+test('a phone model code stays on one line on a 320px phone', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const driver = await createDriver(request, LONG_NAME);
+  await joinByApi(playwright, baseURL, driver.invite_link, SAMSUNG_APP);
+  await logInOnAdminPage(page);
+  await page.setViewportSize({ width: 320, height: 900 });
+
+  const model = page
+    .getByRole('listitem')
+    .filter({ hasText: driver.code })
+    .locator('p')
+    .filter({ hasText: 'SM-A546B' });
+
+  await expect.poll(() => linesOfPhrase(model, /SM-A546B/)).toBe(1);
 });
