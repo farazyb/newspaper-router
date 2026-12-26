@@ -393,3 +393,45 @@ test('a driver list that could not load fits every width', async ({ page }) => {
 
   await expectNoSidewaysScrollAtEveryWidth(page);
 });
+
+async function linesOfPhrase(paragraph: Locator, phrase: RegExp) {
+  return paragraph.evaluate((element, source) => {
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const match = new RegExp(source).exec(text.textContent ?? '');
+      if (match) {
+        const range = document.createRange();
+        range.setStart(text, match.index);
+        range.setEnd(text, match.index + match[0].length);
+        return range.getClientRects().length;
+      }
+    }
+    return 0;
+  }, phrase.source);
+}
+
+test('each date of a device stays on one line on a phone', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const driverCode = await addDriverWithTwoPhones(request, playwright, baseURL);
+  await logInOnAdminPage(page);
+  const dates = page
+    .getByRole('listitem')
+    .filter({ hasText: driverCode })
+    .locator('p')
+    .filter({ hasText: 'Last seen' })
+    .first();
+
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => linesOfPhrase(dates, /Joined \d+ \w+ \d{4}/))
+      .toBe(1);
+    await expect
+      .poll(() => linesOfPhrase(dates, /Last seen \d+ \w+ \d{4}/))
+      .toBe(1);
+  }
+});
