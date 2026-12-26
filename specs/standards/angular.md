@@ -37,7 +37,7 @@ Every screen right at every width, 320px to 1920px. "Mobile-first" (driver pages
 - **Never:** page-level sideways scroll; fixed layout width (`min-width` on boxes); phone layout stretched across monitor.
 - **Driver pages** (welcome, join, ask admin): phone full width, side padding 20, message + action at bottom (thumb). From `sm`: column max 512px, content grouped in middle of screen (horizontal + vertical), action right under content. Never phone layout with content pinned to screen bottom on wide screens.
 - **Admin page:** centered, max 1152px. Side padding 20, 32 from `lg`. Login form max 448px.
-- **Dashboard grid:** one column below `lg`. Card order: New driver, Status, Invite link (when shown), Drivers. From `lg` New driver beside Status; Invite link and Drivers each a full row.
+- **Dashboard grid:** one column below `lg`. Card order: New driver, Status, Invite link (when shown), Drivers, Route lists. From `lg` New driver beside Status; Invite link, Drivers and Route lists each a full row.
 - **Invite link panel:** QR above details below `sm`, side by side from `sm`. Long link wraps.
 - **Lists of records** (e.g. drivers): one markup. Below `lg` each record a stacked block, values with visible labels, action full width. From `lg` aligned columns, one header row; per-value labels visually hidden, screen reader keeps them. No sideways-scrolling tables.
 - **Main buttons:** full width below `sm` on driver pages; own width from `sm`. Record actions full width while record stacked (below `lg`).

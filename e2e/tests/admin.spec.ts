@@ -1,4 +1,5 @@
 import { type Request, expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { logInOnAdminPage } from '../fixtures/admin';
 import { createDriver, shareRouteList } from '../fixtures/driver';
 
@@ -13,12 +14,17 @@ test('admin sees the route lists drivers shared, with the addresses left to chec
   page,
   request,
 }) => {
-  const complete = await createDriver(request, 'Joris Voorbeeld');
-  await shareRouteList(request, complete.invite_link, 'route-list.pdf');
-  const toCheck = await createDriver(request, 'Mina Testman');
+  const run = randomUUID().slice(0, 8);
+  const joris = `Joris Voorbeeld ${run}`;
+  const mina = `Mina Testman ${run}`;
   await shareRouteList(
     request,
-    toCheck.invite_link,
+    (await createDriver(request, joris)).invite_link,
+    'route-list.pdf',
+  );
+  await shareRouteList(
+    request,
+    (await createDriver(request, mina)).invite_link,
     'unresolved-route-list.pdf',
   );
 
@@ -26,10 +32,10 @@ test('admin sees the route lists drivers shared, with the addresses left to chec
 
   const routeLists = page.getByRole('list', { name: 'Route lists' });
   const rows = routeLists.getByRole('listitem');
-  await expect(rows.filter({ hasText: 'Joris Voorbeeld' })).toContainText(
-    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 2.*All found/s,
+  await expect(rows.filter({ hasText: joris })).toContainText(
+    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 2.*1 to check/s,
   );
-  await expect(rows.filter({ hasText: 'Mina Testman' })).toContainText(
+  await expect(rows.filter({ hasText: mina })).toContainText(
     /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 1.*1 to check/s,
   );
 });

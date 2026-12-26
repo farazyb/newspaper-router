@@ -1,0 +1,61 @@
+<section class="card flex flex-col gap-6" aria-labelledby="route-lists-title">
+  <h2 id="route-lists-title">Route lists</h2>
+  @if (routeLists.hasValue()) { @if (rows().length === 0) {
+  <p class="text-mute">No route lists yet.</p>
+  } @else {
+  <div class="lg:grid lg:grid-cols-route-lists lg:gap-x-5">
+    <div
+      aria-hidden="true"
+      class="hidden pb-2 field-label lg:col-span-full lg:grid lg:grid-cols-subgrid"
+    >
+      <span>Date</span>
+      <span>Driver</span>
+      <span>District</span>
+      <span>Stops</span>
+      <span>Addresses</span>
+    </div>
+    <ul
+      aria-label="Route lists"
+      class="divide-y divide-hair border-t border-hair lg:col-span-full lg:grid lg:grid-cols-subgrid"
+    >
+      @for (row of rows(); track row.id) {
+      <li
+        class="flex flex-col gap-1 py-4 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-x-5"
+      >
+        <p class="font-semibold">
+          <span class="sr-only">Date</span>
+          {{ row.date | date: 'EEE d MMM y' }}
+        </p>
+        <p class="wrap-anywhere">
+          <span class="sr-only">Driver</span>
+          {{ row.driver }}
+        </p>
+        <p class="wrap-anywhere">
+          <span class="sr-only">District</span>
+          {{ row.district }}
+        </p>
+        <p>
+          <span class="field-label lg:sr-only">Stops</span>
+          {{ row.stops }}
+        </p>
+        <p class="flex items-baseline gap-2">
+          <span class="sr-only">Addresses</span>
+          <span
+            class="status-dot self-center"
+            [attr.data-tone]="row.toCheck > 0 ? 'warn' : 'ok'"
+            aria-hidden="true"
+          ></span>
+          {{ row.toCheck > 0 ? row.toCheck + ' to check' : 'All found' }}
+        </p>
+      </li>
+      }
+    </ul>
+  </div>
+  } } @else if (routeLists.isLoading()) {
+  <p role="status" class="text-mute">Loading route lists…</p>
+  } @else {
+  <app-load-failure (retried)="routeLists.reload()">
+    Could not load the route lists. Try again.
+  </app-load-failure>
+  }
+</section>

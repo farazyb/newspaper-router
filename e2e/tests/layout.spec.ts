@@ -6,6 +6,7 @@ import {
   expect,
   test,
 } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { logInOnAdminPage } from '../fixtures/admin';
 import {
   createDriver,
@@ -403,7 +404,8 @@ test('route lists come after Drivers, stacked below 1024px and in columns from 1
   page,
   request,
 }) => {
-  const driver = await createDriver(request, LONG_NAME);
+  const name = `${LONG_NAME} ${randomUUID().slice(0, 8)}`;
+  const driver = await createDriver(request, name);
   await shareRouteList(
     request,
     driver.invite_link,
@@ -413,8 +415,7 @@ test('route lists come after Drivers, stacked below 1024px and in columns from 1
   const row = page
     .getByRole('list', { name: 'Route lists' })
     .getByRole('listitem')
-    .filter({ hasText: LONG_NAME })
-    .first();
+    .filter({ hasText: name });
   const date = row.getByText('Sat 23 May 2026');
   const toCheck = row.getByText('1 to check');
 

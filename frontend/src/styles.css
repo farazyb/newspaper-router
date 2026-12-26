@@ -154,6 +154,23 @@
     background: var(--color-card);
   }
 
+  .status-dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-hair);
+  }
+
+  .status-dot[data-tone='ok'] {
+    background: var(--color-ok);
+  }
+
+  .status-dot[data-tone='warn'] {
+    background: var(--color-warn);
+  }
+
   .error {
     color: var(--color-warn);
     font-size: var(--text-secondary);
@@ -176,4 +193,11 @@
 
 @utility grid-cols-drivers {
   grid-template-columns: minmax(7.5rem, 1fr) minmax(0, 2.6fr) auto auto;
+}
+
+@utility grid-cols-route-lists {
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr) auto minmax(
+      6.5rem,
+      auto
+    );
 }
