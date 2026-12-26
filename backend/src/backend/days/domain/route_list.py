@@ -10,3 +10,4 @@ class RouteList(BaseModel):
     district_name: str
     delivery_date: date
     stops: list[Stop]
+    mutations: list[str] = []

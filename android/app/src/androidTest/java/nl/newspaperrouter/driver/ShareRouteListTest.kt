@@ -2,11 +2,13 @@ package nl.newspaperrouter.driver
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,8 +21,9 @@ private const val WAIT_MILLIS = 30_000L
 private const val PICKED = "Audre Lordestraat 1A, 1349NC Almere"
 
 /**
- * Shares a small route list PDF to the joined real app and sees its district, stops and their BAG addresses on
- * Route lists, against the real backend, see [BackendAdmin], which looks the addresses up in PDOK.
+ * Shares a small route list PDF to the joined real app and sees its stops with their newspaper lines, BAG address,
+ * note and new subscriber flag, and its mutations, on Route lists, against the real backend, see [BackendAdmin],
+ * which looks the addresses up in PDOK.
  */
 class ShareRouteListTest {
     @get:Rule
@@ -29,20 +32,30 @@ class ShareRouteListTest {
     private val backend = BackendAdmin()
 
     @Test
-    fun sharedRouteListShowsItsDistrictStopsAndAddressesOnRouteLists() {
+    fun sharedRouteListShowsItsStopsDetailsAndMutationsOnRouteLists() {
         val driver = backend.createDriver("Share test")
         try {
             ActivityScenario.launch(MainActivity::class.java).use { join(driver) }
 
             ActivityScenario.launch<MainActivity>(sharePdf("route-list.pdf")).use {
                 waitForText("1315 900 Almere Poort")
-                composeRule.onNodeWithText("Saturday 23 May 2026").assertIsDisplayed()
-                composeRule.onNodeWithText("2 stops").assertIsDisplayed()
-                composeRule.onNodeWithText("LISELOTT LINSENHOFFSTR").assertIsDisplayed()
-                composeRule.onNodeWithText("3 · NRC").assertIsDisplayed()
-                composeRule.onNodeWithText("Liselott Linsenhoffstraat 3, 1361CH Almere").assertIsDisplayed()
-                composeRule.onNodeWithText("10 · HFD, HP").assertIsDisplayed()
-                composeRule.onNodeWithText("Address not found").assertIsDisplayed()
+                listOf(
+                    "Saturday 23 May 2026",
+                    "3 stops",
+                    "Mutations",
+                    "XX · 23-05-2026 · TEL · 1 · ZA · Testlaan 8, ALMERE · Smit",
+                    "AUDRE LORDESTR",
+                    "1 A · TEL · ZA · Bakker",
+                    "Audre Lordestraat 1A, 1349NC Almere",
+                    "New subscriber",
+                    "3 · NRC · DO-ZA · De Boer",
+                    "3 · HP ×3 · Winkel Voorbeeld",
+                    "3 · TEL ×2",
+                    "achter het hek",
+                    "VOORBEELDWEG",
+                    "26 · TEL · ZA · Jansen",
+                ).forEach { composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+                composeRule.onAllNodesWithText("Address not found").assertCountEquals(2)
             }
         } finally {
             backend.deleteDriver(driver.code)

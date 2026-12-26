@@ -12,8 +12,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "pdok"
 
 SAVED_ANSWERS = {
     "Almere Poort": "districts-almere-poort",
-    "LISELOTT LINSENHOFFSTR 3": "address-liselott-linsenhoffstr-3",
-    "LISELOTT LINSENHOFFSTR 10": "address-liselott-linsenhoffstr-10",
+    "AUDRE LORDESTR 1 A": "address-audre-lordestr-1-a",
     "AUDRE LORDESTR 1": "suggestions-audre-lordestr-1",
     'nummeraanduiding_id:"0034200000111452"': "address-id-0034200000111452",
 }

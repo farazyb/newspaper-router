@@ -3,10 +3,14 @@ package nl.newspaperrouter.driver.ui.days
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -14,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -23,8 +28,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
 import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.Stop
+import nl.newspaperrouter.driver.data.days.Title
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.PrimaryButton
+import nl.newspaperrouter.driver.ui.theme.Radius
+import nl.newspaperrouter.driver.ui.theme.Sizes
 import nl.newspaperrouter.driver.ui.theme.Spacing
 import nl.newspaperrouter.driver.ui.theme.WarningChip
 import java.time.LocalDate
@@ -135,6 +143,7 @@ private fun DayCard(day: Day, onCheck: (Day, Stop) -> Unit) {
         Text("${day.districtCode} ${day.districtName}", style = DriverTheme.typography.bodyStrong)
         val count = day.stops.size
         Text(pluralStringResource(R.plurals.days_stops, count, count), color = DriverTheme.colors.mute)
+        if (day.mutations.isNotEmpty()) Mutations(day.mutations)
         var street: String? = null
         day.stops.forEach { stop ->
             if (stop.street != street) {
@@ -147,10 +156,17 @@ private fun DayCard(day: Day, onCheck: (Day, Stop) -> Unit) {
 }
 
 @Composable
+private fun Mutations(lines: List<String>) {
+    Column(Modifier.padding(top = Spacing.s8), verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        Text(stringResource(R.string.days_mutations))
+        lines.forEach { Text(it, color = DriverTheme.colors.mute) }
+    }
+}
+
+@Composable
 private fun StopRow(stop: Stop, onCheck: () -> Unit) {
-    val titles = stop.titles.joinToString(", ")
-    Column {
-        Text(stringResource(R.string.days_stop, stop.number, titles), color = DriverTheme.colors.mute)
+    Column(Modifier.padding(bottom = Spacing.s4)) {
+        stop.titles.forEach { Text(newspaperLine(stop.number, it), color = DriverTheme.colors.mute) }
         val point = stop.deliveryPoint
         if (point == null) {
             Text(stringResource(R.string.days_address_not_found), color = DriverTheme.colors.warn)
@@ -158,5 +174,31 @@ private fun StopRow(stop: Stop, onCheck: () -> Unit) {
         } else {
             Text(point.address(), color = DriverTheme.colors.mute)
         }
+        stop.notes.forEach { Text(it, Modifier.padding(top = Spacing.s4)) }
+        if (stop.newSubscriber) NewSubscriberFlag()
+    }
+}
+
+@Composable
+private fun newspaperLine(number: String, title: Title): String {
+    val code = title.count?.let { stringResource(R.string.days_title_count, title.code, it) } ?: title.code
+    return listOf(number, code, title.days, title.name)
+        .filter { it.isNotEmpty() }
+        .joinToString(stringResource(R.string.days_separator))
+}
+
+@Composable
+private fun NewSubscriberFlag() {
+    Row(
+        modifier = Modifier
+            .padding(top = Spacing.s4)
+            .heightIn(min = Sizes.chip)
+            .background(DriverTheme.colors.alt, Radius.pill)
+            .padding(horizontal = Spacing.s12),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(Sizes.statusDot).background(DriverTheme.colors.ok, Radius.pill))
+        Text(stringResource(R.string.days_new_subscriber), style = DriverTheme.typography.label)
     }
 }
