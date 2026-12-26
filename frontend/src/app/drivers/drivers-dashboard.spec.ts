@@ -301,12 +301,48 @@ describe('DriversDashboard', () => {
     expect(getButton(page, 'New link').disabled).toBe(false);
   });
 
-  it('revokes one device and shows the list without it', async () => {
+  it('asks before revoking a device and goes back to Revoke on Cancel', async () => {
+    const { page, http } = await renderDashboard([
+      withDevices(['NewspaperRouter/0.1.0 (Android 16; Pixel 9)']),
+    ]);
+    document.body.append(page);
+
+    getButton(page, 'Revoke').click();
+    await settle();
+
+    http.expectNone('/api/admin/drivers/D001/devices/1');
+    expect(document.activeElement?.textContent.trim()).toBe(
+      'Revoke Pixel 9 of Anna? This device loses access at once.',
+    );
+    getButton(page, 'Cancel').click();
+    await settle();
+    expect(page.textContent).not.toContain('loses access at once');
+    expect(document.activeElement?.textContent.trim()).toBe('Revoke');
+    page.remove();
+  });
+
+  it('keeps Revoke device disabled while the device is being revoked', async () => {
+    const { page, http } = await renderDashboard([
+      withDevices([ANDROID_CHROME]),
+    ]);
+    getButton(page, 'Revoke').click();
+    await settle();
+
+    getButton(page, 'Revoke device').click();
+    TestBed.inject(ApplicationRef).tick();
+
+    http.expectOne('/api/admin/drivers/D001/devices/1');
+    expect(getButton(page, 'Revoking…').disabled).toBe(true);
+  });
+
+  it('revokes one device after the confirm step and shows the list without it', async () => {
     const { page, http } = await renderDashboard([
       withDevices([ANDROID_CHROME, IPHONE_SAFARI]),
     ]);
 
     getButton(page, 'Revoke').click();
+    await settle();
+    getButton(page, 'Revoke device').click();
     const revoke = http.expectOne('/api/admin/drivers/D001/devices/1');
     expect(revoke.request.method).toBe('DELETE');
     revoke.flush(null, { status: 204, statusText: 'No Content' });
@@ -337,6 +373,8 @@ describe('DriversDashboard', () => {
     ]);
 
     getButton(page, 'Revoke').click();
+    await settle();
+    getButton(page, 'Revoke device').click();
     http
       .expectOne('/api/admin/drivers/D001/devices/1')
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
