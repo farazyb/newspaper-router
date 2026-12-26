@@ -4,6 +4,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -120,6 +121,7 @@ describe('JoinPage', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
     expect(TestBed.inject(Location).path(true)).toBe('');
+    TestBed.inject(ApplicationRef).tick();
     http.expectOne('/api/me');
   });
 
