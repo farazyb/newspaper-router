@@ -38,8 +38,13 @@
                 {{ describeUserAgent(device.user_agent) }}
               </p>
               <p class="text-secondary text-mute">
-                Joined {{ device.created | date: 'd MMM y' }} · Last seen {{
-                device.last_seen | date: 'd MMM y' }}
+                <span class="whitespace-nowrap"
+                  >Joined {{ device.created | date: 'd MMM y' }}</span
+                >
+                ·
+                <span class="whitespace-nowrap"
+                  >Last seen {{ device.last_seen | date: 'd MMM y' }}</span
+                >
               </p>
             </div>
             <app-revoke-device-button
