@@ -3,8 +3,9 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { settle } from '../testing/page-actions';
+import { getButton, settle } from '../testing/page-actions';
 import { HomePage } from './home-page';
 
 function renderHomePage(): {
@@ -36,17 +37,31 @@ describe('HomePage', () => {
     );
   });
 
-  it('welcomes a joined device without checking the server status', async () => {
+  it('tells a joined driver to use the Android app, without checking the server status', async () => {
     const { page, http } = renderHomePage();
 
     http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
     await settle();
 
     expect(page.querySelector('h1')?.textContent).toBe('Welcome');
+    expect(page.querySelector('[role="status"]')?.textContent).toBe(
+      'You are joined as D001. Use the Android app for your route lists.',
+    );
     http.expectNone('/api/health');
   });
 
-  it('welcomes, not asks for an invite link, when the server cannot be reached', async () => {
+  it('keeps the general welcome for the admin, who has no driver code', async () => {
+    const { page, http } = renderHomePage();
+
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await settle();
+
+    expect(page.querySelector('[role="status"]')?.textContent).toBe(
+      'Your route tools will show up here.',
+    );
+  });
+
+  it('says the server cannot be reached, not Welcome, and tries again', async () => {
     const { page, http } = renderHomePage();
 
     http
@@ -54,6 +69,17 @@ describe('HomePage', () => {
       .flush(null, { status: 0, statusText: 'Unknown Error' });
     await settle();
 
+    expect(page.querySelector('h1')?.textContent).toBe(
+      'Could not reach the server',
+    );
+    expect(page.querySelector('[role="status"]')?.textContent).toBe(
+      'Check your connection and try again.',
+    );
+
+    getButton(page, 'Try again').click();
+    TestBed.inject(ApplicationRef).tick();
+    http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
+    await settle();
     expect(page.querySelector('h1')?.textContent).toBe('Welcome');
   });
 

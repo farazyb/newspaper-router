@@ -58,6 +58,28 @@ describe('AdminPage', () => {
     expect(findButton(page, 'Log out')).toBeUndefined();
   });
 
+  it('says the server cannot be reached, with Try again, instead of the login form', async () => {
+    const { page, http } = renderAdminPage();
+
+    http
+      .expectOne('/api/me')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(page.querySelector('h1')?.textContent).toBe(
+      'Could not reach the server',
+    );
+    expect(page.textContent).toContain('Check your connection and try again.');
+    expect(page.querySelector('input[type="password"]')).toBeNull();
+
+    getButton(page, 'Try again').click();
+    TestBed.inject(ApplicationRef).tick();
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await flushEmptyDashboard(http);
+    await settle();
+    expect(findButton(page, 'Log out')).toBeDefined();
+  });
+
   it('shows the drivers dashboard with Log out when logged in', async () => {
     const { page, http } = renderAdminPage();
 
