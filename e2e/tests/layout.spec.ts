@@ -14,6 +14,8 @@ const DRIVER_COLUMN_MAX_WIDTH = 512;
 const MESSAGE_MAX_GAP_TO_BOTTOM = 96;
 const MESSAGE_MAX_OFFSET_FROM_MIDDLE = 8;
 const SAME_ROW_MAX_OFFSET = 56;
+const COLUMNS_FROM_WIDTH = 1024;
+const SAME_LINE_MAX_OFFSET = 1;
 const LONG_NAME = 'Annemarie van den Berg-Hoogendoorn de Vries';
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
@@ -206,6 +208,24 @@ joinedPhoneTest(
   },
 );
 
+for (const path of ['/', '/admin']) {
+  test(`server failure screen on ${path} fits every width, sits at the bottom on a phone and in the middle from 640px`, async ({
+    page,
+  }) => {
+    await page.route('**/api/me', (route) => route.abort());
+    await page.goto(path);
+    const heading = page.getByRole('heading', {
+      name: 'Could not reach the server',
+    });
+    const tryAgain = page.getByRole('button', { name: 'Try again' });
+    await expect(heading).toBeVisible();
+
+    await expectNoSidewaysScrollAtEveryWidth(page);
+    await expectMessageAtBottomBelowSm(page, heading, tryAgain);
+    await expectMessageInMiddleFromSm(page, heading, tryAgain);
+  });
+}
+
 test('admin login fits every width', async ({ page }) => {
   await page.goto('/admin');
   await expect(page.getByLabel('Password')).toBeVisible();
@@ -294,4 +314,82 @@ test('a failed new link message fits a 320px phone', async ({
     page.getByText('Could not make a new link. Try again.'),
   ).toBeVisible();
   await expectNoSidewaysScroll(page, 320);
+});
+
+async function offsetBetweenCenters(first: Locator, second: Locator) {
+  const [firstBox, secondBox] = await boxesOf(first, second);
+  return Math.abs(
+    firstBox.y + firstBox.height / 2 - (secondBox.y + secondBox.height / 2),
+  );
+}
+
+test('driver actions are one line from 1024px and New link is full width while stacked', async ({
+  page,
+  request,
+}) => {
+  const driver = await createDriver(request, LONG_NAME);
+  await logInOnAdminPage(page);
+  const row = page.getByRole('listitem').filter({ hasText: driver.code });
+  const newLink = row.getByRole('button', {
+    name: `New link for ${driver.code}`,
+  });
+  const rename = row.getByRole('button', { name: `Rename ${driver.code}` });
+  const deleteDriver = row.getByRole('button', {
+    name: `Delete driver ${driver.code}`,
+  });
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    const message = `actions are laid out wrongly at ${String(width)}px`;
+    if (width < COLUMNS_FROM_WIDTH) {
+      await expect
+        .poll(
+          async () => {
+            const [rowBox, linkBox] = await boxesOf(row, newLink);
+            return rowBox.width - linkBox.width;
+          },
+          { message },
+        )
+        .toBe(0);
+    } else {
+      await expect
+        .poll(() => offsetBetweenCenters(newLink, rename), { message })
+        .toBeLessThanOrEqual(SAME_LINE_MAX_OFFSET);
+      await expect
+        .poll(() => offsetBetweenCenters(newLink, deleteDriver), { message })
+        .toBeLessThanOrEqual(SAME_LINE_MAX_OFFSET);
+    }
+  }
+});
+
+test('the question before revoking a device fits every width', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const driverCode = await addDriverWithTwoPhones(request, playwright, baseURL);
+  await logInOnAdminPage(page);
+  await page
+    .getByRole('button', {
+      name: `Revoke device 1 (Android · Chrome) of ${driverCode}`,
+    })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Revoke device', exact: true }),
+  ).toBeVisible();
+
+  await expectNoSidewaysScrollAtEveryWidth(page);
+});
+
+test('a driver list that could not load fits every width', async ({ page }) => {
+  await page.route('**/api/admin/drivers', (route) =>
+    route.fulfill({ status: 500 }),
+  );
+  await logInOnAdminPage(page);
+  await expect(
+    page.getByText('Could not load the drivers. Try again.'),
+  ).toBeVisible();
+
+  await expectNoSidewaysScrollAtEveryWidth(page);
 });
