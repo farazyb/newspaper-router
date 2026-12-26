@@ -122,6 +122,28 @@ describe('DriversDashboard', () => {
     ]);
   });
 
+  it('shows the driver app as Android app with the phone model', async () => {
+    const { page } = await renderDashboard([
+      withDevices([
+        'NewspaperRouter/0.1.0 (Android 16; Pixel 9)',
+        'NewspaperRouter/0.1.0 (Android 14; moto g(7) power)',
+      ]),
+    ]);
+
+    expect(readDevices(page).map(([device]) => device)).toEqual([
+      'Android app · Pixel 9',
+      'Android app · moto g(7) power',
+    ]);
+  });
+
+  it('shows only Android app when the phone model is not known', async () => {
+    const { page } = await renderDashboard([
+      withDevices(['NewspaperRouter/0.1.0 (Android 16; unknown)']),
+    ]);
+
+    expect(readDevices(page)[0]?.[0]).toBe('Android app');
+  });
+
   it('calls a device it cannot read an unknown device', async () => {
     const { page } = await renderDashboard([withDevices(['curl/8.5.0'])]);
 
