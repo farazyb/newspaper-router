@@ -43,9 +43,9 @@ function withDevices(userAgents: string[]): DriverOverview {
     })),
     usage: {
       last_active: '2026-12-08T11:00:00Z',
-      days: 3,
-      tokens: 12500,
-      cost: 0.42,
+      days: 0,
+      tokens: 0,
+      cost: 0,
     },
   };
 }
@@ -83,9 +83,9 @@ function getCreateButton(page: HTMLElement): HTMLButtonElement {
 function readDriverRows(page: HTMLElement): string[][] {
   return Array.from(page.querySelectorAll('ul[aria-label="Drivers"] > li')).map(
     (row) =>
-      Array.from(row.children)
-        .filter((cell) => cell.tagName !== 'APP-DRIVER-ACTIONS')
-        .map((cell) => (cell.lastElementChild ?? cell).textContent.trim()),
+      Array.from(row.querySelectorAll('p'))
+        .filter((line) => !line.closest('app-driver-actions'))
+        .map((line) => line.textContent.trim()),
   );
 }
 
@@ -99,15 +99,15 @@ async function reloadDrivers(
 }
 
 describe('DriversDashboard', () => {
-  it('lists drivers by driver code and name', async () => {
+  it('lists each driver by name over driver code', async () => {
     const { page } = await renderDashboard([
       withoutDevices('D001', 'Anna'),
       withoutDevices('D002', 'Bram'),
     ]);
 
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00'],
-      ['D002', 'Bram', 'No devices', 'Never', '0', '0', '€0.00'],
+      ['Anna', 'D001', 'No devices. Send a new link.', 'Never'],
+      ['Bram', 'D002', 'No devices. Send a new link.', 'Never'],
     ]);
   });
 
@@ -128,15 +128,12 @@ describe('DriversDashboard', () => {
     expect(readDevices(page)[0]?.[0]).toBe('Unknown device');
   });
 
-  it('shows when the driver was last active and their days, tokens and cost', async () => {
+  it('shows when the driver was last active and no days, tokens or cost', async () => {
     const { page } = await renderDashboard([withDevices([ANDROID_CHROME])]);
 
-    expect(readDriverRows(page)[0]?.slice(3, 7)).toEqual([
-      '8 Dec 2026',
-      '3',
-      '12,500',
-      '€0.42',
-    ]);
+    expect(readDriverRows(page)[0]?.[3]).toBe('8 Dec 2026');
+    expect(page.textContent).toContain('Last active');
+    expect(page.textContent).not.toMatch(/Days|Tokens|Cost|€/);
   });
 
   it('tells how to add the first driver when there are none', async () => {
@@ -221,7 +218,7 @@ describe('DriversDashboard', () => {
 
     expect(page.textContent).toContain(INVITE_LINK);
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00'],
+      ['Anna', 'D001', 'No devices. Send a new link.', 'Never'],
     ]);
     expect(page.querySelector<HTMLInputElement>('#driver-name')?.value).toBe(
       '',
@@ -403,7 +400,7 @@ describe('DriversDashboard', () => {
     rename.flush({ code: 'D001', name: 'Anne' });
     await reloadDrivers(http, [withoutDevices('D001', 'Anne')]);
 
-    expect(readDriverRows(page)[0]?.slice(0, 2)).toEqual(['D001', 'Anne']);
+    expect(readDriverRows(page)[0]?.slice(0, 2)).toEqual(['Anne', 'D001']);
   });
 
   it('keeps Save name disabled while the new name is blank', async () => {
