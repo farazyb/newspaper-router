@@ -1,11 +1,12 @@
 import { Component, inject, output, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
+import { ErrorMessage } from '../messages/error-message';
 import { DriverInviteLink, Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-create-driver-form',
-  imports: [FormField],
+  imports: [ErrorMessage, FormField],
   templateUrl: './create-driver-form.html',
 })
 export class CreateDriverForm {

@@ -20,5 +20,16 @@
     (driverChanged)="driverList.reload()"
     (deleted)="forgetDriver($event)"
   />
+  } @else if (driverList.isLoading()) {
+  <p role="status" class="text-mute">Loading drivers…</p>
+  } @else {
+  <app-error-message>Could not load the drivers. Try again.</app-error-message>
+  <button
+    type="button"
+    class="button button-secondary self-start"
+    (click)="driverList.reload()"
+  >
+    Try again
+  </button>
   }
 </section>

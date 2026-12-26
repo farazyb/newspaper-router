@@ -1,9 +1,11 @@
 import { Component, computed, inject, input, output } from '@angular/core';
+import { ErrorMessage } from '../messages/error-message';
 import { Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-revoke-device-button',
+  imports: [ErrorMessage],
   template: `
     <button
       type="button"
@@ -15,7 +17,7 @@ import { PendingAction } from './pending-action';
       Revoke
     </button>
     @if (revoke.errorMessage()) {
-      <p class="error" role="alert">{{ revoke.errorMessage() }}</p>
+      <app-error-message>{{ revoke.errorMessage() }}</app-error-message>
     }
   `,
   host: { class: 'flex flex-col items-start' },

@@ -7,11 +7,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { ErrorMessage } from '../messages/error-message';
 import { Driver, Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-delete-driver-confirm',
+  imports: [ErrorMessage],
   template: `
     <p #question tabindex="-1">
       Delete {{ driver().name }} ({{ driver().code }})? Their devices lose
@@ -31,7 +33,7 @@ import { PendingAction } from './pending-action';
       </button>
     </div>
     @if (deletion.errorMessage()) {
-      <p class="error" role="alert">{{ deletion.errorMessage() }}</p>
+      <app-error-message>{{ deletion.errorMessage() }}</app-error-message>
     }
   `,
   host: { class: 'flex flex-col gap-3' },

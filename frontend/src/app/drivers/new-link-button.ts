@@ -1,9 +1,11 @@
 import { Component, inject, input, output } from '@angular/core';
+import { ErrorMessage } from '../messages/error-message';
 import { DriverInviteLink, Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-new-link-button',
+  imports: [ErrorMessage],
   template: `
     <button
       type="button"
@@ -15,7 +17,7 @@ import { PendingAction } from './pending-action';
       New link
     </button>
     @if (newLink.errorMessage()) {
-      <p class="error" role="alert">{{ newLink.errorMessage() }}</p>
+      <app-error-message>{{ newLink.errorMessage() }}</app-error-message>
     }
   `,
   host: { class: 'flex flex-col gap-2 lg:items-end lg:text-right' },
