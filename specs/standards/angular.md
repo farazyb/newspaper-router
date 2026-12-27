@@ -19,6 +19,7 @@
 
 - **No duplicate code.** Search for an existing component, service or function before writing one. Same logic in two places: extract it.
 - Headings and buttons: sentence case (`specs/brand.md`), not Title Case from web-design-guidelines.
+- **Waiting:** every load or send that waits shows `app-spinner`: with its words (`app-loading-message`), inside its button, or in place of a status dot.
 - **Styling: Tailwind.** Layout, spacing, type as Tailwind utilities in templates. No component `.css` files. Brand tokens in `@theme` in `src/styles.css`. Pieces used in several components (button, card, input, focus ring) once in `src/styles.css` `@layer components`.
 - **Responsive.** Tailwind breakpoints only (`sm`, `md`, `lg`, `xl`, `2xl`); no own `@media` width query. Every screen checked at the widths in Layout below.
 - **Brand look** (`specs/brand.md`) in CSS:

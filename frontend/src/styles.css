@@ -105,6 +105,10 @@
   }
 
   .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     height: 56px;
     padding: 0 24px;
     border-radius: 999px;

@@ -5,8 +5,16 @@
   <header class="mb-6 flex items-center justify-between gap-4">
     <h1 class="mb-0">Admin</h1>
     @if (isAdmin()) {
-    <button type="button" class="button button-secondary" (click)="logOut()">
-      Log out
+    <button
+      type="button"
+      class="button button-secondary"
+      [disabled]="isLeaving()"
+      (click)="logOut()"
+    >
+      @if (isLeaving()) {
+      <app-spinner class="absolute" />
+      }
+      <span [class.opacity-0]="isLeaving()">Log out</span>
     </button>
     }
   </header>
@@ -14,7 +22,11 @@
   <app-drivers-dashboard>
     <app-status-panel />
   </app-drivers-dashboard>
-  } @else if (!currentUser.isLoading()) {
+  } @else if (currentUser.isLoading()) {
+  <app-loading-message class="justify-center">
+    <span class="sr-only">Loading…</span>
+  </app-loading-message>
+  } @else {
   <app-admin-login (loggedIn)="currentUser.reload()" />
   }
 </div>

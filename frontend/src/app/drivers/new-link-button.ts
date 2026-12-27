@@ -1,11 +1,12 @@
 import { Component, inject, input, output } from '@angular/core';
 import { ErrorMessage } from '../messages/error-message';
+import { Spinner } from '../messages/spinner';
 import { DriverInviteLink, Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-new-link-button',
-  imports: [ErrorMessage],
+  imports: [ErrorMessage, Spinner],
   template: `
     <button
       type="button"
@@ -14,7 +15,10 @@ import { PendingAction } from './pending-action';
       [disabled]="newLink.isRunning()"
       (click)="makeNewLink()"
     >
-      New link
+      @if (newLink.isRunning()) {
+        <app-spinner class="absolute" />
+      }
+      <span [class.opacity-0]="newLink.isRunning()">New link</span>
     </button>
     @if (newLink.errorMessage()) {
       <app-error-message class="order-last w-0 min-w-full lg:justify-end">{{

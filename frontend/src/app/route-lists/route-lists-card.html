@@ -52,7 +52,7 @@
     </ul>
   </div>
   } } @else if (routeLists.isLoading()) {
-  <p role="status" class="text-mute">Loading route lists…</p>
+  <app-loading-message>Loading route lists…</app-loading-message>
   } @else {
   <app-load-failure (retried)="routeLists.reload()">
     Could not load the route lists. Try again.

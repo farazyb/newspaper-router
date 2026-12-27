@@ -3,6 +3,7 @@ import { Component, inject, output, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { finalize } from 'rxjs';
 import { ErrorMessage } from '../messages/error-message';
+import { Spinner } from '../messages/spinner';
 import { AdminAccess } from './admin-access';
 
 const LOGIN_ERRORS: Partial<Record<number, string>> = {
@@ -14,7 +15,7 @@ const OTHER_LOGIN_ERROR = 'Could not log in. Try again.';
 
 @Component({
   selector: 'app-admin-login',
-  imports: [ErrorMessage, FormField],
+  imports: [ErrorMessage, FormField, Spinner],
   templateUrl: './admin-login.html',
   host: { class: 'block max-w-md' },
 })

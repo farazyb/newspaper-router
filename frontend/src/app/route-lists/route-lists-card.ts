@@ -3,11 +3,12 @@ import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Driver } from '../drivers/drivers';
 import { LoadFailure } from '../messages/load-failure';
+import { LoadingMessage } from '../messages/loading-message';
 import { RouteLists } from './route-lists';
 
 @Component({
   selector: 'app-route-lists-card',
-  imports: [DatePipe, LoadFailure],
+  imports: [DatePipe, LoadFailure, LoadingMessage],
   templateUrl: './route-lists-card.html',
   host: { class: 'block' },
 })

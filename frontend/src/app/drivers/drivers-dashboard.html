@@ -12,7 +12,12 @@
   class="card flex flex-col gap-6 lg:col-span-2"
   aria-labelledby="drivers-title"
 >
-  <h2 id="drivers-title">Drivers</h2>
+  <div class="flex items-center gap-3">
+    <h2 id="drivers-title">Drivers</h2>
+    @if (driverList.hasValue() && driverList.isLoading()) {
+    <app-spinner class="text-mute" />
+    }
+  </div>
   @if (driverList.hasValue()) {
   <app-driver-list
     [drivers]="driverList.value()"
@@ -21,7 +26,7 @@
     (deleted)="forgetDriver($event)"
   />
   } @else if (driverList.isLoading()) {
-  <p role="status" class="text-mute">Loading drivers…</p>
+  <app-loading-message>Loading drivers…</app-loading-message>
   } @else {
   <app-load-failure (retried)="driverList.reload()">
     Could not load the drivers. Try again.

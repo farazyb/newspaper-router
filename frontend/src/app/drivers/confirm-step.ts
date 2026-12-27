@@ -7,12 +7,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { ErrorMessage } from '../messages/error-message';
+import { Spinner } from '../messages/spinner';
 import { PendingAction } from './pending-action';
 
 /** A question that takes the focus, with its confirm button and Cancel, before an action that cannot be undone. */
 @Component({
   selector: 'app-confirm-step',
-  imports: [ErrorMessage],
+  imports: [ErrorMessage, Spinner],
   template: `
     <p #questionText tabindex="-1" class="wrap-anywhere">{{ question() }}</p>
     <div class="flex flex-wrap items-center gap-3">
@@ -22,6 +23,9 @@ import { PendingAction } from './pending-action';
         [disabled]="action().isRunning()"
         (click)="confirmed.emit()"
       >
+        @if (action().isRunning()) {
+          <app-spinner />
+        }
         {{ action().isRunning() ? pendingLabel() : confirmLabel() }}
       </button>
       <button type="button" class="text-button" (click)="cancelled.emit()">
