@@ -26,24 +26,32 @@ class AddressViewModel(private val repository: AddressRepository, private val di
     ViewModel() {
     private val mutableUiState = MutableStateFlow<AddressUiState?>(null)
     private var lookedUp = ""
+    private var walk = emptyList<CheckedStop>()
 
     /** Current screen state. */
     val uiState: StateFlow<AddressUiState?> = mutableUiState.asStateFlow()
 
-    /** Opens the screen for the first of [stops] and looks up its printed line. */
+    /** Opens the screen for the first of [stops], the walk, and looks up its printed line. */
     fun open(stops: List<CheckedStop>) {
-        val stop = stops.first()
-        mutableUiState.value = AddressUiState(stop)
-        lookUp(stop, stop.printedLine)
+        walk = stops
+        show(0, notice = null)
     }
 
-    /** Leaves this stop for later. */
-    fun skip() = Unit
+    /** Leaves this stop for later and opens the next one of the walk. */
+    fun skip() {
+        next(isStillOpen = { true }, notice = null)
+    }
 
-    /** Moves on to the next stop that [isStillOpen]. */
+    /**
+     * Opens the next stop of the walk that [isStillOpen], carrying [notice] about the one left. Closes the screen
+     * and returns `false` when there is none.
+     */
     fun next(isStillOpen: (CheckedStop) -> Boolean, notice: AddressOutcome?): Boolean {
+        val position = uiState.value?.position ?: return false
+        val index = (position until walk.size).firstOrNull { isStillOpen(walk[it]) }
         close()
-        return false
+        index?.let { show(it, notice) }
+        return index != null
     }
 
     /** Closes the screen and drops a lookup or save still waiting for its answer. */
@@ -60,13 +68,13 @@ class AddressViewModel(private val repository: AddressRepository, private val di
     /** Looks up the typed address; does nothing while it is blank or a call is running. */
     fun search() {
         val state = mutableUiState.value ?: return
-        if (state.canSearch) lookUp(state.stop, state.typed)
+        if (state.canSearch) lookUp(state.stop, state.typed, LookupFrom.SEARCH)
     }
 
     /** Repeats the last lookup after one that failed. */
     fun retry() {
         val state = mutableUiState.value ?: return
-        if (state.canRetry) lookUp(state.stop, lookedUp)
+        if (state.canRetry) lookUp(state.stop, lookedUp, LookupFrom.RETRY)
     }
 
     /** Marks [suggestion] as the one to save. */
@@ -86,11 +94,18 @@ class AddressViewModel(private val repository: AddressRepository, private val di
         }
     }
 
-    private fun lookUp(stop: CheckedStop, text: String) {
+    private fun show(index: Int, notice: AddressOutcome?) {
+        val stop = walk[index]
+        mutableUiState.value = AddressUiState(stop, position = index + 1, total = walk.size, notice = notice)
+        lookUp(stop, stop.printedLine, LookupFrom.OPENING)
+    }
+
+    private fun lookUp(stop: CheckedStop, text: String, from: LookupFrom) {
         lookedUp = text
         mutableUiState.update {
             it?.copy(
                 status = AddressStatus.LOOKING,
+                lookupFrom = from,
                 suggestions = emptyList(),
                 selected = null,
                 lookupProblem = null,
@@ -124,7 +139,7 @@ private fun AddressUiState.after(result: SearchResult): AddressUiState {
 private fun AddressUiState.after(result: SaveResult): AddressUiState {
     val answered = copy(status = AddressStatus.LOOKED_UP)
     return when (result) {
-        is SaveResult.Saved -> answered.copy(outcome = AddressOutcome.SAVED)
+        is SaveResult.Saved -> answered.copy(outcome = AddressOutcome.SAVED, savedDay = result.day)
         SaveResult.AlreadyResolved -> answered.copy(outcome = AddressOutcome.ALREADY_RESOLVED)
         SaveResult.StopGone -> answered.copy(outcome = AddressOutcome.STOP_GONE)
         SaveResult.AddressesUnavailable -> answered.copy(saveProblem = SaveProblem.ADDRESSES_UNAVAILABLE)

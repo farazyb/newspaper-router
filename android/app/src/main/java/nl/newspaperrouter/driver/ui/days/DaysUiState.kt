@@ -35,6 +35,8 @@ data class DaysUiState(
     val isRetryingLoad: Boolean = false,
     /** How many uploads have opened their day, so the screen starts each one at its top. */
     val openedUploads: Int = 0,
+    /** The stops the driver picked an address for, which stays shown on their row. */
+    val picked: Set<CheckedStop> = emptySet(),
 ) {
     /** The delivery dates there are route lists for, newest first. */
     val dates: List<LocalDate> get() = days.map { it.deliveryDate }.distinct().sortedDescending()

@@ -64,13 +64,11 @@ class DaysViewModel(
     }
 
     /**
-     * Uploads the shared PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing
-     * for or cannot read, such as one above the size limit or one the sender withdrew, is shown as not a route list.
+     * Uploads the PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing for or
+     * cannot read, such as one above the size limit or one the sender withdrew, is shown as not a route list.
+     * [isPicked] says the file came from the picker, so the button that opened it shows the upload.
      */
-    fun upload(file: Uri) = send(button = null) { readPdf.orNull(file) }
-
-    /** Uploads the PDF the file picker gave, as [upload] does. */
-    fun uploadPicked(file: Uri) = send(pickButton) { readPdf.orNull(file) }
+    fun upload(file: Uri, isPicked: Boolean = false) = send(pickButton.takeIf { isPicked }) { readPdf.orNull(file) }
 
     /** Uploads the file of the last failed upload again, or else loads the days again. */
     fun tryAgain() {
@@ -80,6 +78,15 @@ class DaysViewModel(
         } else {
             mutableUiState.update { it.copy(isRetryingLoad = true) }
             refresh()
+        }
+    }
+
+    /** Shows the [day] the server answered with after an address was saved for [stop], and keeps it open. */
+    fun addressSaved(stop: CheckedStop, day: Day) {
+        viewModelScope.launch(dispatcher) {
+            loading.withLock {
+                mutableUiState.update { it.copy(days = it.days.with(day), picked = it.picked + stop) }
+            }
         }
     }
 

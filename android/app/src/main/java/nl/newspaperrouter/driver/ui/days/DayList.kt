@@ -84,10 +84,11 @@ internal fun DayList(
 
                 is DayRow.StopLine -> {
                     val stop = row.day.checkedStop(row.stop)
+                    val isPicked = stop in uiState.picked
                     StopRow(
                         row,
-                        isExpanded = stop in uiState.expanded,
-                        onToggle = { onToggle(stop) },
+                        isExpanded = isPicked || stop in uiState.expanded,
+                        onToggle = { onToggle(stop) }.takeUnless { isPicked },
                         onCheck = { onCheck(listOf(stop)) },
                     )
                 }

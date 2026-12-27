@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     AppState.HOME -> {
                         val daysViewModel = viewModel { container.createDaysViewModel() }
                         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
-                            file?.let(daysViewModel::uploadPicked)
+                            file?.let({ daysViewModel.upload(it, isPicked = true) })
                         }
                         HomeScreen(
                             daysViewModel,

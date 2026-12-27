@@ -6,15 +6,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.newspaperrouter.driver.data.address.CheckedStop
+import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.ui.address.AddressOutcome
 import nl.newspaperrouter.driver.ui.address.AddressScreen
 import nl.newspaperrouter.driver.ui.address.AddressViewModel
 import nl.newspaperrouter.driver.ui.days.CheckNotice
 import nl.newspaperrouter.driver.ui.days.DaysScreen
 import nl.newspaperrouter.driver.ui.days.DaysViewModel
+import nl.newspaperrouter.driver.ui.days.openStops
 
 /**
- * Route lists, or the Check address screen in its place while a stop is being checked. Uploads [sharedFile] once
+ * Route lists, or the Check address screen in its place while stops are being checked. Uploads [sharedFile] once
  * and tells [onSharedFileTaken]; [onPick] opens the file picker.
  */
 @Composable
@@ -41,11 +44,18 @@ fun HomeScreen(
         }
     } else {
         AddressScreen(addressViewModel) { state ->
-            daysViewModel.showCheckNotice(state.outcome?.notice())
-            addressViewModel.close()
+            val saved = state.savedDay
+            saved?.let { daysViewModel.addressSaved(state.stop, it) }
+            val notice = state.outcome?.takeIf { it != AddressOutcome.SAVED }
+            val movedOn = addressViewModel.next({ it.isStillOpenAfter(saved) }, notice)
+            if (!movedOn) daysViewModel.showCheckNotice(notice?.notice())
         }
     }
 }
+
+/** Whether the walk still has to check this stop, given the [day] a save answered with. */
+private fun CheckedStop.isStillOpenAfter(day: Day?): Boolean =
+    day == null || day.id != dayId || this in listOf(day).openStops()
 
 private fun AddressOutcome.notice(): CheckNotice? = when (this) {
     AddressOutcome.SAVED -> null

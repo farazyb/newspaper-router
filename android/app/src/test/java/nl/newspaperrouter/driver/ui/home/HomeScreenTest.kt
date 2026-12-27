@@ -14,10 +14,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.address.FakeAddressRepository
 import nl.newspaperrouter.driver.data.address.SaveResult
 import nl.newspaperrouter.driver.data.address.SearchResult
+import nl.newspaperrouter.driver.data.days.Day
+import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
+import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.days.vouwwijk
 import nl.newspaperrouter.driver.data.driver.DriverCode
 import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
@@ -111,7 +115,7 @@ class HomeScreenTest {
 
     @Test
     fun `check addresses walks the missing ones, keeping each saved address on its row`() {
-        showScreen(FakeAddressRepository(), FakeDaysRepository(listOf(vouwwijk)))
+        showScreen(FakeAddressRepository(), OnlyFirstLoadAnswers())
 
         composeRule.onNodeWithText("Check 2 addresses").performClick()
         composeRule.onNodeWithText("Stop 1 of 2").assertIsDisplayed()
@@ -140,15 +144,21 @@ class HomeScreenTest {
         composeRule.onNodeWithText(ALREADY_RESOLVED).assertIsDisplayed()
     }
 
+    /** Keeps later loads waiting, so what the screen shows after a save comes from the save's answer. */
+    private class OnlyFirstLoadAnswers : DaysRepository {
+        private var fetches = 0
+
+        override suspend fun fetchDays(): List<Day> = if (fetches++ == 0) listOf(vouwwijk) else awaitCancellation()
+
+        override suspend fun upload(pdf: ByteArray): UploadResult = awaitCancellation()
+    }
+
     private fun openCheck() {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Check address"))
         composeRule.onNodeWithText("Check address").performClick()
     }
 
-    private fun showScreen(
-        addressRepository: FakeAddressRepository,
-        repository: FakeDaysRepository = daysRepository,
-    ) {
+    private fun showScreen(addressRepository: FakeAddressRepository, repository: DaysRepository = daysRepository) {
         val daysViewModel = DaysViewModel(
             repository,
             FakeDriverRepository(DriverCode("D001")),

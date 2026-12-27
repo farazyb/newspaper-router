@@ -1,11 +1,11 @@
 package nl.newspaperrouter.driver.data.address
 
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import nl.newspaperrouter.driver.data.days.Stop
 import nl.newspaperrouter.driver.data.days.Title
 import nl.newspaperrouter.driver.data.days.vouwwijk
-import mockwebserver3.MockResponse
-import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals

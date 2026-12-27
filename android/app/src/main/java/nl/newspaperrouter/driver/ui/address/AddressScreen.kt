@@ -3,35 +3,46 @@ package nl.newspaperrouter.driver.ui.address
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
@@ -39,52 +50,66 @@ import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.data.address.Suggestion
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.LinkButton
-import nl.newspaperrouter.driver.ui.theme.PrimaryButton
 import nl.newspaperrouter.driver.ui.theme.Radius
-import nl.newspaperrouter.driver.ui.theme.SecondaryButton
 import nl.newspaperrouter.driver.ui.theme.Sizes
 import nl.newspaperrouter.driver.ui.theme.Spacing
+import nl.newspaperrouter.driver.ui.theme.Spinner
 import nl.newspaperrouter.driver.ui.theme.brandTextFieldColors
 
-/** Check address screen, showing the state held by [viewModel]; [onFinished] hears how it ended. */
+/** Check address screen, showing the state held by [viewModel]; [onFinished] hears how each stop's check ended. */
 @Composable
 fun AddressScreen(viewModel: AddressViewModel, onFinished: (AddressUiState) -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = uiState ?: return
-    LaunchedEffect(state.outcome) { state.outcome?.let { onFinished(state) } }
+    LaunchedEffect(state.position, state.outcome) { state.outcome?.let { onFinished(state) } }
     BackHandler(onBack = viewModel::close)
     AddressContent(state, viewModel)
 }
 
 @Composable
 private fun AddressContent(state: AddressUiState, viewModel: AddressViewModel) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DriverTheme.colors.ground)
-            .safeDrawingPadding()
-            .padding(horizontal = Spacing.s20, vertical = Spacing.s24),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s16),
-    ) {
+    Scaffold(
+        modifier = Modifier.imePadding(),
+        containerColor = DriverTheme.colors.ground,
+        bottomBar = {
+            Box(Modifier.navigationBarsPadding()) {
+                AddressBottomBar(state, viewModel::save, viewModel::retry)
+            }
+        },
+    ) { bars ->
+        val scroll = remember(state.position) { ScrollState(0) }
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = bars.calculateTopPadding())
+                .verticalScroll(scroll)
+                .padding(horizontal = Spacing.s20)
+                .padding(top = Spacing.s16, bottom = bars.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(Spacing.s24),
         ) {
-            Column {
-                LinkButton(stringResource(R.string.address_back), viewModel::close)
-                Text(stringResource(R.string.address_title), style = DriverTheme.typography.pageTitle)
-            }
+            AddressHeading(state, viewModel::close, viewModel::skip)
             PrintedLine(state.stop)
             Suggestions(state, viewModel::select)
-            LookupMessage(state)
             OtherAddress(state, viewModel::type, viewModel::search)
         }
-        state.saveProblem?.let { Text(stringResource(it.words()), color = DriverTheme.colors.warn) }
-        if (state.canRetry) {
-            PrimaryButton(stringResource(R.string.days_try_again), viewModel::retry)
-        } else {
-            SaveButton(state, viewModel::save)
+    }
+}
+
+@Composable
+private fun AddressHeading(state: AddressUiState, onBack: () -> Unit, onSkip: () -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            LinkButton(stringResource(R.string.address_back), onBack)
+            if (state.canSkip) LinkButton(stringResource(R.string.address_skip), onSkip)
         }
+        if (state.total > 1) {
+            Text(
+                stringResource(R.string.address_walk, state.position, state.total),
+                style = DriverTheme.typography.label,
+                color = DriverTheme.colors.mute,
+            )
+        }
+        Text(stringResource(R.string.address_title), style = DriverTheme.typography.pageTitle)
     }
 }
 
@@ -92,9 +117,11 @@ private fun AddressContent(state: AddressUiState, viewModel: AddressViewModel) {
 private fun PrintedLine(stop: CheckedStop) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s4)) {
         Label(R.string.address_on_route_list)
+        Text(stop.printedLine, style = DriverTheme.typography.bodyStrong)
         Text(
-            stringResource(R.string.days_stop, stop.printedLine, stop.titles.joinToString(", ")),
-            style = DriverTheme.typography.bodyStrong,
+            stop.titles.joinToString(", "),
+            style = DriverTheme.typography.secondary,
+            color = DriverTheme.colors.mute,
         )
     }
 }
@@ -149,55 +176,44 @@ private fun SuggestionRow(suggestion: Suggestion, selected: Boolean, enabled: Bo
 }
 
 @Composable
-private fun LookupMessage(state: AddressUiState) {
-    if (state.status == AddressStatus.LOOKING) {
-        Text(stringResource(R.string.address_looking), color = DriverTheme.colors.mute)
-    }
-    state.lookupProblem?.let { Text(stringResource(it.words()), color = DriverTheme.colors.warn) }
-}
-
-@StringRes
-private fun LookupProblem.words(): Int = when (this) {
-    LookupProblem.NONE_FOUND -> R.string.address_none_found
-    LookupProblem.ADDRESSES_UNAVAILABLE -> R.string.days_addresses_unavailable
-    LookupProblem.FAILED -> R.string.address_load_failed
-}
-
-@StringRes
-private fun SaveProblem.words(): Int = when (this) {
-    SaveProblem.ADDRESSES_UNAVAILABLE -> R.string.days_addresses_unavailable
-    SaveProblem.FAILED -> R.string.address_save_failed
-}
-
-@Composable
 private fun OtherAddress(state: AddressUiState, onType: (String) -> Unit, onSearch: () -> Unit) {
     val focus = LocalFocusManager.current
     val search = {
         focus.clearFocus()
         onSearch()
     }
+    val label = stringResource(R.string.address_type_another)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s8)) {
+        Label(R.string.address_type_another)
         OutlinedTextField(
             value = state.typed,
             onValueChange = onType,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.address_type_another)) },
+            // TalkBack would read a content description instead of the typed address.
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (state.typed.isEmpty()) contentDescription = label },
+            trailingIcon = { SearchButton(state, search) },
             singleLine = true,
             shape = Radius.tile,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { search() }),
             colors = brandTextFieldColors(),
         )
-        SecondaryButton(stringResource(R.string.address_search), search, enabled = state.canSearch)
     }
 }
 
 @Composable
-private fun SaveButton(state: AddressUiState, onSave: () -> Unit) {
-    val isSaving = state.status == AddressStatus.SAVING
-    PrimaryButton(
-        text = stringResource(if (isSaving) R.string.address_saving else R.string.address_save),
-        onClick = onSave,
-        enabled = !isSaving && state.selected != null,
-    )
+private fun SearchButton(state: AddressUiState, onSearch: () -> Unit) {
+    val words = stringResource(R.string.address_search)
+    IconButton(
+        onClick = onSearch,
+        enabled = state.canSearch,
+        modifier = Modifier.size(Sizes.touchTarget).semantics { contentDescription = words },
+    ) {
+        if (state.status == AddressStatus.LOOKING && state.lookupFrom == LookupFrom.SEARCH) {
+            Spinner()
+        } else {
+            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(Sizes.icon))
+        }
+    }
 }

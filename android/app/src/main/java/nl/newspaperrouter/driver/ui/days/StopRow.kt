@@ -28,18 +28,20 @@ import nl.newspaperrouter.driver.ui.theme.cardSegment
 
 /**
  * One stop in its street's card: the house number in its own column, then one line per newspaper, the notes and the
- * new subscriber flag. A tap on a resolved stop shows its address; an unresolved one offers [onCheck] instead.
+ * new subscriber flag. A tap on a resolved stop, where [onToggle] is given, shows or hides its address; an
+ * unresolved one offers [onCheck] instead.
  */
 @Composable
-internal fun StopRow(row: DayRow.StopLine, isExpanded: Boolean, onToggle: () -> Unit, onCheck: () -> Unit) {
+internal fun StopRow(row: DayRow.StopLine, isExpanded: Boolean, onToggle: (() -> Unit)?, onCheck: () -> Unit) {
     val colors = DriverTheme.colors
     val stop = row.stop
     val point = stop.deliveryPoint
+    val onTap = onToggle.takeIf { point != null }
     Row(
         Modifier
             .padding(horizontal = Spacing.s20)
             .cardSegment(colors, row.isFirst, row.isLast)
-            .then(if (point == null) Modifier else Modifier.clickable(onClick = onToggle))
+            .then(if (onTap == null) Modifier else Modifier.clickable(onClick = onTap))
             .padding(horizontal = Spacing.s16, vertical = Spacing.s12),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s8),
     ) {
@@ -53,7 +55,7 @@ internal fun StopRow(row: DayRow.StopLine, isExpanded: Boolean, onToggle: () -> 
             if (stop.newSubscriber) NewSubscriberFlag()
             if (point == null) AddressNotFound(onCheck)
         }
-        if (point != null) {
+        if (onTap != null) {
             Icon(
                 painterResource(R.drawable.ic_expand),
                 null,

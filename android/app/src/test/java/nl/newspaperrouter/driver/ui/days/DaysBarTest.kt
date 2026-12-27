@@ -162,7 +162,7 @@ class DaysBarTest {
         val viewModel = showScreen(SlowRepository(emptyList()))
         composeRule.onNodeWithText("Pick route list").performClick()
 
-        viewModel.uploadPicked(file)
+        viewModel.upload(file, isPicked = true)
 
         composeRule.onNodeWithText("Pick route list").assertIsNotEnabled().assert(spinning)
     }
@@ -172,7 +172,7 @@ class DaysBarTest {
         val viewModel = showScreen(SlowRepository(listOf(vouwwijk)))
         composeRule.onNodeWithContentDescription("Pick route list").performClick()
 
-        viewModel.uploadPicked(file)
+        viewModel.upload(file, isPicked = true)
 
         composeRule.onNodeWithContentDescription("Pick route list").assertIsNotEnabled().assert(spinning)
         composeRule.onNodeWithText("Check 2 addresses").assertIsNotEnabled()
