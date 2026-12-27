@@ -81,10 +81,10 @@ private fun AddressContent(state: AddressUiState, viewModel: AddressViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = bars.calculateTopPadding())
+                .padding(bars)
                 .verticalScroll(scroll)
                 .padding(horizontal = Spacing.s20)
-                .padding(top = Spacing.s16, bottom = bars.calculateBottomPadding()),
+                .padding(top = Spacing.s16),
             verticalArrangement = Arrangement.spacedBy(Spacing.s24),
         ) {
             AddressHeading(state, viewModel::close, viewModel::skip)
