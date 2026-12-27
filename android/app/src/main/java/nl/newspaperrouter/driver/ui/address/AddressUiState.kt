@@ -29,6 +29,8 @@ data class AddressUiState(
     val lookupProblem: LookupProblem? = null,
     val saveProblem: SaveProblem? = null,
     val outcome: AddressOutcome? = null,
+    val position: Int = 1,
+    val total: Int = 1,
 ) {
     /** Whether the typed address can be looked up now. */
     val canSearch: Boolean get() = status == AddressStatus.LOOKED_UP && typed.isNotBlank()

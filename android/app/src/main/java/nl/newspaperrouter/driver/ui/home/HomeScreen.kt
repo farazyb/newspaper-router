@@ -37,11 +37,11 @@ fun HomeScreen(
     if (address == null) {
         DaysScreen(daysViewModel, onPick, listState) { stops ->
             daysViewModel.showCheckNotice(null)
-            addressViewModel.open(stops.first())
+            addressViewModel.open(stops)
         }
     } else {
-        AddressScreen(addressViewModel) { outcome ->
-            daysViewModel.showCheckNotice(outcome.notice())
+        AddressScreen(addressViewModel) { state ->
+            daysViewModel.showCheckNotice(state.outcome?.notice())
             addressViewModel.close()
         }
     }

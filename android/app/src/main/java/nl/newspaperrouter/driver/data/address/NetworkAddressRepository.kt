@@ -1,6 +1,8 @@
 package nl.newspaperrouter.driver.data.address
 
+import nl.newspaperrouter.driver.data.days.Day
 import java.io.IOException
+import java.time.LocalDate
 
 private const val STOP_NOT_FOUND = "stop_not_found"
 private const val LOOKUP_UNAVAILABLE = "address_lookup_unavailable"
@@ -22,15 +24,15 @@ class NetworkAddressRepository(private val apiClient: AddressApiClient) : Addres
 
     override suspend fun save(stop: CheckedStop, suggestion: Suggestion): SaveResult = try {
         apiClient.save(stop, suggestion.bagAddressId)
-        SaveResult.SAVED
+        SaveResult.Saved(Day("", "", LocalDate.MIN, emptyList(), 0))
     } catch (e: AddressRefusedException) {
         when (e.code) {
-            ALREADY_RESOLVED -> SaveResult.ALREADY_RESOLVED
-            STOP_NOT_FOUND -> SaveResult.STOP_GONE
-            LOOKUP_UNAVAILABLE -> SaveResult.ADDRESSES_UNAVAILABLE
-            else -> SaveResult.FAILED
+            ALREADY_RESOLVED -> SaveResult.AlreadyResolved
+            STOP_NOT_FOUND -> SaveResult.StopGone
+            LOOKUP_UNAVAILABLE -> SaveResult.AddressesUnavailable
+            else -> SaveResult.Failed
         }
     } catch (_: IOException) {
-        SaveResult.FAILED
+        SaveResult.Failed
     }
 }

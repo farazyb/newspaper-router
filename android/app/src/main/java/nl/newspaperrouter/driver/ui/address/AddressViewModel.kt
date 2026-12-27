@@ -30,10 +30,20 @@ class AddressViewModel(private val repository: AddressRepository, private val di
     /** Current screen state. */
     val uiState: StateFlow<AddressUiState?> = mutableUiState.asStateFlow()
 
-    /** Opens the screen for [stop] and looks up its printed line. */
-    fun open(stop: CheckedStop) {
+    /** Opens the screen for the first of [stops] and looks up its printed line. */
+    fun open(stops: List<CheckedStop>) {
+        val stop = stops.first()
         mutableUiState.value = AddressUiState(stop)
         lookUp(stop, stop.printedLine)
+    }
+
+    /** Leaves this stop for later. */
+    fun skip() = Unit
+
+    /** Moves on to the next stop that [isStillOpen]. */
+    fun next(isStillOpen: (CheckedStop) -> Boolean, notice: AddressOutcome?): Boolean {
+        close()
+        return false
     }
 
     /** Closes the screen and drops a lookup or save still waiting for its answer. */
@@ -114,10 +124,10 @@ private fun AddressUiState.after(result: SearchResult): AddressUiState {
 private fun AddressUiState.after(result: SaveResult): AddressUiState {
     val answered = copy(status = AddressStatus.LOOKED_UP)
     return when (result) {
-        SaveResult.SAVED -> answered.copy(outcome = AddressOutcome.SAVED)
-        SaveResult.ALREADY_RESOLVED -> answered.copy(outcome = AddressOutcome.ALREADY_RESOLVED)
-        SaveResult.STOP_GONE -> answered.copy(outcome = AddressOutcome.STOP_GONE)
-        SaveResult.ADDRESSES_UNAVAILABLE -> answered.copy(saveProblem = SaveProblem.ADDRESSES_UNAVAILABLE)
-        SaveResult.FAILED -> answered.copy(saveProblem = SaveProblem.FAILED)
+        is SaveResult.Saved -> answered.copy(outcome = AddressOutcome.SAVED)
+        SaveResult.AlreadyResolved -> answered.copy(outcome = AddressOutcome.ALREADY_RESOLVED)
+        SaveResult.StopGone -> answered.copy(outcome = AddressOutcome.STOP_GONE)
+        SaveResult.AddressesUnavailable -> answered.copy(saveProblem = SaveProblem.ADDRESSES_UNAVAILABLE)
+        SaveResult.Failed -> answered.copy(saveProblem = SaveProblem.FAILED)
     }
 }

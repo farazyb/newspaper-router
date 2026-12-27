@@ -48,10 +48,10 @@ import nl.newspaperrouter.driver.ui.theme.brandTextFieldColors
 
 /** Check address screen, showing the state held by [viewModel]; [onFinished] hears how it ended. */
 @Composable
-fun AddressScreen(viewModel: AddressViewModel, onFinished: (AddressOutcome) -> Unit) {
+fun AddressScreen(viewModel: AddressViewModel, onFinished: (AddressUiState) -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val state = uiState ?: return
-    LaunchedEffect(state.outcome) { state.outcome?.let(onFinished) }
+    LaunchedEffect(state.outcome) { state.outcome?.let { onFinished(state) } }
     BackHandler(onBack = viewModel::close)
     AddressContent(state, viewModel)
 }

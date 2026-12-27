@@ -1,5 +1,6 @@
 package nl.newspaperrouter.driver.data.address
 
+import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DeliveryPoint
 
 /** One BAG address the server offers for a stop, named by its [bagAddressId]. */
@@ -36,19 +37,19 @@ sealed interface SearchResult {
 }
 
 /** Outcome of saving a picked address. */
-enum class SaveResult {
-    /** The stop has the picked address. */
-    SAVED,
+sealed interface SaveResult {
+    /** The stop has the picked address; the server answered with its [day]. */
+    data class Saved(val day: Day) : SaveResult
 
     /** The line was given another address first; that one stays. */
-    ALREADY_RESOLVED,
+    data object AlreadyResolved : SaveResult
 
     /** The driver's route lists no longer have the stop. */
-    STOP_GONE,
+    data object StopGone : SaveResult
 
     /** The server could not reach the address register; nothing was saved. */
-    ADDRESSES_UNAVAILABLE,
+    data object AddressesUnavailable : SaveResult
 
     /** The call failed: no connection, timeout or a server error. */
-    FAILED,
+    data object Failed : SaveResult
 }

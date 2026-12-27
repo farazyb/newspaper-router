@@ -1,6 +1,9 @@
 package nl.newspaperrouter.driver.data.address
 
 import kotlinx.coroutines.test.runTest
+import nl.newspaperrouter.driver.data.days.Stop
+import nl.newspaperrouter.driver.data.days.Title
+import nl.newspaperrouter.driver.data.days.vouwwijk
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -28,32 +31,43 @@ class NetworkAddressRepositoryTest {
     fun `asks for the addresses closest to the text in the day of the stop`() = runTest {
         server.enqueue(
             MockResponse.Builder().body(
-                """[{"bag_address_id":"0034200000111452","street":"Audre Lordestraat","number":1,"letter":"A",
-                |"addition":"","postcode":"1349NC","city":"Almere","latitude":52.33741382,"longitude":5.34083228}]
+                """[{"bag_address_id":"0000200000000005","street":"Drukkerslaan","number":5,"letter":"",
+                |"addition":"","postcode":"0123EF","city":"Voorbeeldstad","latitude":52.0,"longitude":5.0}]
                 """.trimMargin(),
             ).build(),
         )
 
-        val result = repository().search(audreLordestraatStop, "AUDRE LORDESTR 1")
+        val result = repository().search(drukkerslaanStop, "DRUKKERSLN 5")
 
-        assertEquals(SearchResult.Found(audreLordestraat.take(1)), result)
+        assertEquals(SearchResult.Found(drukkerslaan.take(1)), result)
         val url = server.takeRequest().url
         assertEquals("/api/days/1/addresses", url.encodedPath)
-        assertEquals("AUDRE LORDESTR 1", url.queryParameter("q"))
+        assertEquals("DRUKKERSLN 5", url.queryParameter("q"))
     }
 
     @Test
     fun `saves a pick as the printed line and the bag address id`() = runTest {
-        server.enqueue(MockResponse.Builder().body("""{"id":1}""").build())
+        server.enqueue(
+            MockResponse.Builder().body(
+                """{"id":1,"driver_code":"D001","district_code":"9901 100","district_name":"Vouwwijk",
+                |"delivery_date":"2026-12-24","mutations":[],"stops":[{"street":"DRUKKERSLN","number":"5",
+                |"titles":[{"code":"HP","count":1,"days":"","name":""}],"notes":[],"new_subscriber":false,
+                |"delivery_point":{"bag_address_id":"0000200000000005","street":"Drukkerslaan","number":5,
+                |"letter":"","addition":"","postcode":"0123EF","city":"Voorbeeldstad",
+                |"latitude":52.0,"longitude":5.0}}]}
+                """.trimMargin(),
+            ).build(),
+        )
 
-        val result = repository().save(audreLordestraatStop, audreLordestraat[1])
+        val result = repository().save(drukkerslaanStop, drukkerslaan[1])
 
-        assertEquals(SaveResult.SAVED, result)
+        val stop = Stop("DRUKKERSLN", "5", listOf(Title("HP", 1)), drukkerslaan.first().address)
+        assertEquals(SaveResult.Saved(vouwwijk.copy(stops = listOf(stop))), result)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/days/1/addresses", request.url.encodedPath)
         assertEquals(
-            """{"street":"AUDRE LORDESTR","number":"1","bag_address_id":"0034200000114753"}""",
+            """{"street":"DRUKKERSLN","number":"5","bag_address_id":"0000200000000015"}""",
             request.body?.utf8(),
         )
     }
@@ -68,12 +82,12 @@ class NetworkAddressRepositoryTest {
         answers.forEach(server::enqueue)
         val repository = repository()
 
-        val searched = answers.map { repository.search(audreLordestraatStop, "AUDRE LORDESTR 1") }
+        val searched = answers.map { repository.search(drukkerslaanStop, "DRUKKERSLN 5") }
         answers.forEach(server::enqueue)
-        val saved = answers.map { repository.save(audreLordestraatStop, audreLordestraat[1]) }
+        val saved = answers.map { repository.save(drukkerslaanStop, drukkerslaan[1]) }
 
         assertEquals(listOf(SearchResult.StopGone, SearchResult.AddressesUnavailable, SearchResult.Failed), searched)
-        assertEquals(listOf(SaveResult.STOP_GONE, SaveResult.ADDRESSES_UNAVAILABLE, SaveResult.FAILED), saved)
+        assertEquals(listOf(SaveResult.StopGone, SaveResult.AddressesUnavailable, SaveResult.Failed), saved)
     }
 
     @Test
@@ -82,10 +96,10 @@ class NetworkAddressRepositoryTest {
         server.enqueue(refusal(422, "address_not_found"))
         val repository = repository()
 
-        val alreadyResolved = repository.save(audreLordestraatStop, audreLordestraat[1])
-        val refused = repository.save(audreLordestraatStop, audreLordestraat[1])
+        val alreadyResolved = repository.save(drukkerslaanStop, drukkerslaan[1])
+        val refused = repository.save(drukkerslaanStop, drukkerslaan[1])
 
-        assertEquals(listOf(SaveResult.ALREADY_RESOLVED, SaveResult.FAILED), listOf(alreadyResolved, refused))
+        assertEquals(listOf(SaveResult.AlreadyResolved, SaveResult.Failed), listOf(alreadyResolved, refused))
     }
 
     @Test
@@ -93,8 +107,8 @@ class NetworkAddressRepositoryTest {
         val repository = repository()
         server.close()
 
-        assertEquals(SearchResult.Failed, repository.search(audreLordestraatStop, "AUDRE LORDESTR 1"))
-        assertEquals(SaveResult.FAILED, repository.save(audreLordestraatStop, audreLordestraat[1]))
+        assertEquals(SearchResult.Failed, repository.search(drukkerslaanStop, "DRUKKERSLN 5"))
+        assertEquals(SaveResult.Failed, repository.save(drukkerslaanStop, drukkerslaan[1]))
     }
 
     @Test
@@ -102,7 +116,7 @@ class NetworkAddressRepositoryTest {
         server.enqueue(MockResponse.Builder().body("[]").headersDelay(500, TimeUnit.MILLISECONDS).build())
         val impatient = OkHttpClient.Builder().readTimeout(100, TimeUnit.MILLISECONDS).build()
 
-        val result = repository(impatient).search(audreLordestraatStop, "AUDRE LORDESTR 1")
+        val result = repository(impatient).search(drukkerslaanStop, "DRUKKERSLN 5")
 
         assertEquals(SearchResult.Found(emptyList()), result)
     }
