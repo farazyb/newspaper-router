@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { getButton, settle } from '../testing/page-actions';
+import { getButton, readBusyStatuses, settle } from '../testing/page-actions';
 import { HomePage } from './home-page';
 
 function renderHomePage(): {
@@ -24,6 +24,13 @@ function renderHomePage(): {
 }
 
 describe('HomePage', () => {
+  it('shows a spinner until it knows who is calling', () => {
+    const { page, http } = renderHomePage();
+
+    http.expectOne('/api/me');
+    expect(readBusyStatuses(page)).toEqual(['Loading…']);
+  });
+
   it('asks for an invite link when there is no session', async () => {
     const { page, http } = renderHomePage();
 

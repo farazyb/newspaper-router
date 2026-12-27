@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import { logInOnAdminPage } from '../fixtures/admin';
 
 function statusCard(page: Page) {
@@ -118,4 +118,27 @@ test('check again taps without a highlight flash or double-tap zoom', async ({
     'rgba(0, 0, 0, 0)',
   );
   await expect(button).toHaveCSS('touch-action', 'manipulation');
+});
+
+async function holdHealth(page: Page): Promise<Locator> {
+  await page.route('**/api/health', () => undefined);
+  await logInOnAdminPage(page);
+  return statusRow(page, 'Server').getByTestId('spinner');
+}
+
+test('the spinner turns while the status is being checked', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  await expect(await holdHealth(page)).toHaveCSS('animation-name', 'spin');
+});
+
+test('the spinner stays still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  const spinner = await holdHealth(page);
+
+  await expect(spinner).toBeVisible();
+  await expect(spinner).toHaveCSS('animation-name', 'none');
 });

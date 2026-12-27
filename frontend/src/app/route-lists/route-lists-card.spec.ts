@@ -6,7 +6,12 @@ import {
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { DriversDashboard } from '../drivers/drivers-dashboard';
-import { getButton, readErrors, settle } from '../testing/page-actions';
+import {
+  getButton,
+  readBusyStatuses,
+  readErrors,
+  settle,
+} from '../testing/page-actions';
 
 const JORIS = {
   code: 'D001',
@@ -132,10 +137,10 @@ describe('RouteListsCard', () => {
     expect(page.textContent).toContain('No route lists yet.');
   });
 
-  it('says the route lists are loading until they arrive', () => {
+  it('says with a spinner that the route lists are loading until they arrive', () => {
     const { page } = renderDashboard();
 
-    expect(page.textContent).toContain('Loading route lists…');
+    expect(readBusyStatuses(page)).toContain('Loading route lists…');
   });
 
   it('says the route lists could not load and loads them again on Try again', async () => {

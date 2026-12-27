@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { hasSpinner } from '../testing/page-actions';
 import { StatusPanel } from './status-panel';
 
 function renderStatusPanel(): {
@@ -58,12 +59,12 @@ describe('StatusPanel', () => {
     expect(rowText(page, 'Agent')).toContain('Checking…');
   });
 
-  it('shows neutral dots on both rows before the health response', () => {
+  it('shows a spinner on both rows before the health response', () => {
     const { page, http } = renderStatusPanel();
 
     http.expectOne('/api/health');
-    expect(dotTone(page, 'Server')).toBe('neutral');
-    expect(dotTone(page, 'Agent')).toBe('neutral');
+    expect(hasSpinner(findRow(page, 'Server'))).toBe(true);
+    expect(hasSpinner(findRow(page, 'Agent'))).toBe(true);
   });
 
   it('disables the check again button before the health response', () => {

@@ -8,6 +8,8 @@ import { TestBed } from '@angular/core/testing';
 import {
   findButton,
   getButton,
+  hasSpinner,
+  readBusyStatuses,
   readErrors,
   settle,
   typeInto,
@@ -215,6 +217,28 @@ describe('AdminPage', () => {
     TestBed.inject(ApplicationRef).tick();
 
     expect(getButton(page, 'Logging in…').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Logging in…'))).toBe(true);
+  });
+
+  it('shows a spinner until it knows who is calling', () => {
+    const { page, http } = renderAdminPage();
+
+    http.expectOne('/api/me');
+    expect(readBusyStatuses(page)).toEqual(['Loading…']);
+  });
+
+  it('shows a spinner on Log out until the server answers', async () => {
+    const { page, http } = renderAdminPage();
+    http.expectOne('/api/me').flush({ role: 'admin' });
+    await flushEmptyDashboard(http);
+    await settle();
+
+    getButton(page, 'Log out').click();
+    TestBed.inject(ApplicationRef).tick();
+
+    http.expectOne('/api/admin/logout');
+    expect(getButton(page, 'Log out').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Log out'))).toBe(true);
   });
 
   it('shows the login form when Log out finds the session already ended', async () => {

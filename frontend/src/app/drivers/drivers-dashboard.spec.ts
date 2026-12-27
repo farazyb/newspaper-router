@@ -8,6 +8,8 @@ import { TestBed } from '@angular/core/testing';
 import {
   findButton,
   getButton,
+  hasSpinner,
+  readBusyStatuses,
   readErrors,
   settle,
   typeInto,
@@ -173,14 +175,14 @@ describe('DriversDashboard', () => {
     );
   });
 
-  it('says the drivers are loading until the list arrives', () => {
+  it('says with a spinner that the drivers are loading until the list arrives', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(DriversDashboard);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+    expect(readBusyStatuses(fixture.nativeElement as HTMLElement)).toContain(
       'Loading drivers…',
     );
   });
@@ -207,6 +209,22 @@ describe('DriversDashboard', () => {
     expect(readErrors(page)).toEqual([]);
   });
 
+  it('shows a spinner beside Drivers while the list is fetched again', async () => {
+    const { page, http } = await renderDashboard([]);
+
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush({ code: 'D001', name: 'Anna', invite_link: INVITE_LINK });
+    TestBed.inject(ApplicationRef).tick();
+
+    http.expectOne('/api/admin/drivers');
+    expect(
+      hasSpinner(page.querySelector('#drivers-title')?.parentElement),
+    ).toBe(true);
+  });
+
   it('keeps Create driver disabled until a name is typed', async () => {
     const { page } = await renderDashboard([]);
 
@@ -228,6 +246,16 @@ describe('DriversDashboard', () => {
     expect(readErrors(page)).toEqual([
       'Could not create the driver. Try again.',
     ]);
+  });
+
+  it('shows a spinner on Create driver while the driver is being made', async () => {
+    const { page } = await renderDashboard([]);
+
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(hasSpinner(getButton(page, 'Creating…'))).toBe(true);
   });
 
   it('creates a driver, shows its invite link and lists it', async () => {
@@ -291,6 +319,7 @@ describe('DriversDashboard', () => {
     TestBed.inject(ApplicationRef).tick();
 
     expect(getButton(page, 'New link').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'New link'))).toBe(true);
   });
 
   it('tells the admin when the new link could not be made', async () => {
@@ -340,6 +369,7 @@ describe('DriversDashboard', () => {
 
     http.expectOne('/api/admin/drivers/D001/devices/1');
     expect(getButton(page, 'Revoking…').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Revoking…'))).toBe(true);
   });
 
   it('revokes one device after the confirm step and shows the list without it', async () => {
@@ -473,6 +503,17 @@ describe('DriversDashboard', () => {
     await reloadDrivers(http, [withoutDevices('D001', 'Anne')]);
 
     expect(readDriverRows(page)[0]?.slice(0, 2)).toEqual(['Anne', 'D001']);
+  });
+
+  it('shows a spinner on Save name while the new name is being saved', async () => {
+    const { page } = await renderDashboard([withoutDevices('D001', 'Anna')]);
+
+    getButton(page, 'Rename').click();
+    await settle();
+    getButton(page, 'Save name').click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(hasSpinner(getButton(page, 'Saving…'))).toBe(true);
   });
 
   it('keeps Save name disabled while the new name is blank', async () => {

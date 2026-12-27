@@ -42,3 +42,14 @@ export function readErrors(page: HTMLElement): string[] {
     .filter((alert) => alert.querySelector('svg'))
     .map((alert) => alert.textContent.trim());
 }
+
+export function hasSpinner(element: Element | null | undefined): boolean {
+  return !!element?.querySelector('[data-testid="spinner"]');
+}
+
+/** The words of every status message on the page that also shows a spinner. */
+export function readBusyStatuses(page: HTMLElement): string[] {
+  return Array.from(page.querySelectorAll('[role="status"]'))
+    .filter(hasSpinner)
+    .map((status) => status.textContent.trim());
+}
