@@ -8,7 +8,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +16,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 
 private const val TURN_MILLIS = 1000
 private const val FULL_TURN = 360f
@@ -36,7 +38,7 @@ fun Spinner(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing), RepeatMode.Restart),
         label = "spinner angle",
     )
-    Canvas(modifier.size(Sizes.spinner).progressSemantics()) {
+    Canvas(modifier.size(Sizes.spinner).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
         val width = Sizes.spinnerStroke.toPx()
         val stroke = Stroke(width, cap = StrokeCap.Round)
         val topLeft = Offset(width, width)

@@ -29,6 +29,8 @@ object Radius {
 object Sizes {
     val hairline = 1.dp
     val statusDot = 8.dp
+    val icon = 20.dp
+    val barIcon = 22.dp
     val spinner = 20.dp
     val spinnerStroke = 2.dp
     val chip = 32.dp

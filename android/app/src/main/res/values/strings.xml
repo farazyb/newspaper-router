@@ -39,7 +39,9 @@
     <string name="address_save">Save address</string>
     <string name="address_saving">Saving address…</string>
     <string name="join_title">Join this phone</string>
-    <string name="join_invite_link">Paste your invite link</string>
+    <string name="join_invite_link">Invite link</string>
+    <string name="join_help">Your admin sends you an invite link. Copy it, then paste it here.</string>
+    <string name="join_paste">Paste</string>
     <string name="join_button">Join</string>
     <string name="join_joining">Joining…</string>
     <string name="join_not_an_invite">This is not an invite link.</string>
