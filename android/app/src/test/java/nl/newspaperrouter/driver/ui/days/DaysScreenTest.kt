@@ -66,7 +66,7 @@ class DaysScreenTest {
         showScreen(listOf(inkthaven, vouwwijk))
 
         val tops = listOf("9901 100 Vouwwijk", "3 stops · 2 to check", "9901 200 Inkthaven", "1 stop")
-            .map { composeRule.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
+            .map { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top }
 
         assertEquals(tops.sortedBy { it.value }, tops)
     }
@@ -131,7 +131,7 @@ class DaysScreenTest {
         showScreen(listOf(vouwwijk.copy(stops = listOf(stop))))
 
         val tops = listOf("TEL", "achter het hek", "eerst bellen", "New subscriber")
-            .map { composeRule.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
+            .map { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top }
 
         assertEquals(tops.sortedBy { it.value }, tops)
     }
@@ -150,7 +150,7 @@ class DaysScreenTest {
         showScreen(listOf(vouwwijk.copy(mutations = listOf(line))))
 
         val tops = listOf("Vouwwijk", "Mutations", line, "Vouwpad")
-            .map { composeRule.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
+            .map { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top }
 
         assertEquals(tops.sortedBy { it.value }, tops)
     }
