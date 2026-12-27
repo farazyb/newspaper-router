@@ -9,7 +9,10 @@ import { LoadingMessage } from '../messages/loading-message';
   imports: [DriverMessage, LoadingMessage, ServerFailure],
   template: `
     @if (hasServerFailed()) {
-      <app-server-failure (retried)="currentUser.reload()" />
+      <app-server-failure
+        [retrying]="currentUser.isLoading()"
+        (retried)="currentUser.reload()"
+      />
     } @else if (currentUser.error()) {
       <app-driver-message
         heading="Ask your admin for an invite link"
