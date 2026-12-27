@@ -97,7 +97,7 @@ describe('HomePage', () => {
     expect(page.querySelector('h1')?.textContent).toBe('Welcome');
   });
 
-  it('shows nothing while it checks the session', () => {
+  it('shows no heading while it checks the session', () => {
     const { page, http } = renderHomePage();
 
     http.expectOne('/api/me');
