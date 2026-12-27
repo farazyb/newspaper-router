@@ -136,7 +136,9 @@ class DaysViewModelTest {
 
     @Test
     fun `try again after a failed upload sends the same file`() = runTest(dispatcher) {
-        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.Failed, UploadResult.Uploaded(almerePoort)))
+        val repository = FakeDaysRepository(
+            uploadResults = mutableListOf(UploadResult.Failed, UploadResult.Uploaded(almerePoort)),
+        )
         val viewModel = viewModel(repository)
         viewModel.upload(file)
         advanceUntilIdle()

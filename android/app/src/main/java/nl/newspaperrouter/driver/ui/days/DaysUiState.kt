@@ -33,6 +33,8 @@ data class DaysUiState(
     val uploadButton: BarControl? = null,
     /** Whether the running load was started by Try again. */
     val isRetryingLoad: Boolean = false,
+    /** How many uploads have opened their day, so the screen starts each one at its top. */
+    val openedUploads: Int = 0,
 ) {
     /** The delivery dates there are route lists for, newest first. */
     val dates: List<LocalDate> get() = days.map { it.deliveryDate }.distinct().sortedDescending()
@@ -46,6 +48,10 @@ data class DaysUiState(
     /** The route lists delivered on [date], in district order. */
     fun daysOn(date: LocalDate?): List<Day> = days.filter { it.deliveryDate == date }.sortedBy { it.districtCode }
 }
+
+/** These days with [day] in place of the one it replaces, newest date first. */
+fun List<Day>.with(day: Day): List<Day> = (filterNot { it.id == day.id } + day)
+    .sortedWith(compareByDescending<Day> { it.deliveryDate }.thenBy { it.districtCode })
 
 /** Names [stop] of this route list for the address check. */
 fun Day.checkedStop(stop: Stop) = CheckedStop(id, stop.street, stop.number, stop.titles.map { it.code })

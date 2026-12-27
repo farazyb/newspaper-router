@@ -14,7 +14,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -42,6 +46,11 @@ fun DaysScreen(
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var openedUploads by remember { mutableIntStateOf(uiState.openedUploads) }
+    LaunchedEffect(uiState.openedUploads) {
+        if (uiState.openedUploads != openedUploads) listState.scrollToItem(0)
+        openedUploads = uiState.openedUploads
+    }
     Scaffold(
         containerColor = DriverTheme.colors.ground,
         bottomBar = {

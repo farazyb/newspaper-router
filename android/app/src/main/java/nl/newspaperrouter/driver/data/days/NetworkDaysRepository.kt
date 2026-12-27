@@ -1,7 +1,6 @@
 package nl.newspaperrouter.driver.data.days
 
 import java.io.IOException
-import java.time.LocalDate
 
 /** [DaysRepository] that talks to the backend through [apiClient]. */
 class NetworkDaysRepository(private val apiClient: DaysApiClient) : DaysRepository {
@@ -12,8 +11,7 @@ class NetworkDaysRepository(private val apiClient: DaysApiClient) : DaysReposito
     }
 
     override suspend fun upload(pdf: ByteArray): UploadResult = try {
-        apiClient.upload(pdf)
-        UploadResult.Uploaded(Day("", "", LocalDate.MIN, emptyList(), 0))
+        UploadResult.Uploaded(apiClient.upload(pdf))
     } catch (e: RefusedUploadException) {
         uploadResultOf(e.code)
     } catch (_: IOException) {

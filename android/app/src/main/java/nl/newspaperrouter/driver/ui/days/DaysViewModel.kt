@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nl.newspaperrouter.driver.data.address.CheckedStop
+import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.driver.DriverRepository
@@ -41,7 +42,20 @@ class DaysViewModel(
     /** Loads the driver code and the days, showing [LoadState.LOADING] while it waits. */
     fun refresh() {
         mutableUiState.update { it.copy(load = LoadState.LOADING) }
-        viewModelScope.launch(dispatcher) { load() }
+        viewModelScope.launch(dispatcher) {
+            loading.withLock {
+                val days = repository.fetchDays()
+                val driverCode = driverRepository.fetchDriverCode()
+                mutableUiState.update {
+                    it.copy(
+                        load = if (days == null) LoadState.FAILED else LoadState.LOADED,
+                        days = days ?: it.days,
+                        driverCode = driverCode ?: it.driverCode,
+                        isRetryingLoad = false,
+                    )
+                }
+            }
+        }
     }
 
     /** Notes that [button] opened the file picker, so the upload of the picked file is shown in it. */
@@ -93,19 +107,6 @@ class DaysViewModel(
         }
     }
 
-    private suspend fun load() = loading.withLock {
-        val days = repository.fetchDays()
-        val driverCode = driverRepository.fetchDriverCode()
-        mutableUiState.update {
-            it.copy(
-                load = if (days == null) LoadState.FAILED else LoadState.LOADED,
-                days = days ?: it.days,
-                driverCode = driverCode ?: it.driverCode,
-                isRetryingLoad = false,
-            )
-        }
-    }
-
     private fun send(button: BarControl?, pdf: () -> ByteArray?) {
         viewModelScope.launch(dispatcher) {
             uploading.withLock {
@@ -116,8 +117,19 @@ class DaysViewModel(
                 lastPdf = bytes
                 val result = bytes?.let { repository.upload(it) } ?: UploadResult.NotARouteList
                 mutableUiState.update { it.copy(upload = result.toUploadState()) }
-                if (result is UploadResult.Uploaded) load()
+                if (result is UploadResult.Uploaded) open(result.day)
             }
+        }
+    }
+
+    private suspend fun open(day: Day) = loading.withLock {
+        mutableUiState.update {
+            it.copy(
+                load = LoadState.LOADED,
+                days = it.days.with(day),
+                selectedDate = day.deliveryDate,
+                openedUploads = it.openedUploads + 1,
+            )
         }
     }
 }
