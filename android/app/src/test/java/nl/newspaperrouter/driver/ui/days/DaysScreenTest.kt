@@ -65,10 +65,7 @@ class DaysScreenTest {
     fun `counts the stops of each district and those left to check`() {
         showScreen(listOf(inkthaven, vouwwijk))
 
-        val tops = listOf("9901 100 Vouwwijk", "3 stops · 2 to check", "9901 200 Inkthaven", "1 stop")
-            .map { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top }
-
-        assertEquals(tops.sortedBy { it.value }, tops)
+        assertTopToBottom("9901 100 Vouwwijk", "3 stops · 2 to check", "9901 200 Inkthaven", "1 stop")
     }
 
     @Test
@@ -130,10 +127,7 @@ class DaysScreenTest {
         val stop = vouwwijk.stops[0].copy(notes = listOf("achter het hek", "eerst bellen"), newSubscriber = true)
         showScreen(listOf(vouwwijk.copy(stops = listOf(stop))))
 
-        val tops = listOf("TEL", "achter het hek", "eerst bellen", "New subscriber")
-            .map { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top }
-
-        assertEquals(tops.sortedBy { it.value }, tops)
+        assertTopToBottom("TEL", "achter het hek", "eerst bellen", "New subscriber")
     }
 
     @Test
@@ -149,10 +143,7 @@ class DaysScreenTest {
         val line = "XX · 24-12-2026 · TEL · 1 · ZA · Vouwpad 9, VOORBEELDSTAD · Visser"
         showScreen(listOf(vouwwijk.copy(mutations = listOf(line))))
 
-        val tops = listOf("Vouwwijk", "Mutations", line, "Vouwpad")
-            .map { composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top }
-
-        assertEquals(tops.sortedBy { it.value }, tops)
+        assertTopToBottom("Vouwwijk", "Mutations", line, "Vouwpad")
     }
 
     @Test
@@ -176,6 +167,13 @@ class DaysScreenTest {
     }
 
     private val checked = mutableListOf<List<CheckedStop>>()
+
+    private fun assertTopToBottom(vararg texts: String) {
+        val tops = texts.map {
+            composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot().top
+        }
+        assertEquals(tops.sortedBy { it.value }, tops)
+    }
 
     private fun showScreen(days: List<Day>) {
         showScreen(FakeDaysRepository(days))
