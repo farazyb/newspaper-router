@@ -12,10 +12,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.driver.DriverRepository
 import java.io.IOException
+import java.time.LocalDate
 
 /**
  * Holds the Route lists screen state; loads days from [repository] and the driver code from [driverRepository],
@@ -31,6 +33,7 @@ class DaysViewModel(
     private val uploading = Mutex()
     private val loading = Mutex()
     private var lastPdf: ByteArray? = null
+    private var pickButton: BarControl? = null
 
     /** Current screen state. */
     val uiState: StateFlow<DaysUiState> = mutableUiState.asStateFlow()
@@ -41,29 +44,30 @@ class DaysViewModel(
         viewModelScope.launch(dispatcher) { load() }
     }
 
-    /**
-     * Uploads the PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing for or
-     * cannot read, such as one above the size limit or one the sender withdrew, is shown as not a route list.
-     */
-    fun upload(file: Uri) {
-        viewModelScope.launch(dispatcher) {
-            val pdf = try {
-                readPdf(file)
-            } catch (_: IOException) {
-                null
-            } catch (_: SecurityException) {
-                null
-            }
-            if (pdf == null) {
-                mutableUiState.update { it.copy(upload = UploadState.NOT_A_ROUTE_LIST) }
-            } else {
-                send(pdf)
-            }
-        }
+    /** Notes that [button] opened the file picker, so the upload of the picked file is shown in it. */
+    fun pickFrom(button: BarControl) {
+        pickButton = button
     }
 
-    /** Uploads the file the picker gave. */
-    fun uploadPicked(file: Uri) = upload(file)
+    /**
+     * Uploads the shared PDF behind [file]; a second upload waits for the one running. A file [readPdf] gives nothing
+     * for or cannot read, such as one above the size limit or one the sender withdrew, is shown as not a route list.
+     */
+    fun upload(file: Uri) = send(button = null) { readPdf.orNull(file) }
+
+    /** Uploads the PDF the file picker gave, as [upload] does. */
+    fun uploadPicked(file: Uri) = send(pickButton) { readPdf.orNull(file) }
+
+    /** Uploads the file of the last failed upload again, or else loads the days again. */
+    fun tryAgain() {
+        val upload = uiState.value.upload
+        if (upload == UploadState.FAILED || upload == UploadState.ADDRESSES_UNAVAILABLE) {
+            lastPdf?.let { pdf -> send(BarControl.TRY_AGAIN) { pdf } }
+        } else {
+            mutableUiState.update { it.copy(isRetryingLoad = true) }
+            refresh()
+        }
+    }
 
     /** Forgets everything of the driver that was joined, so the next driver on this phone starts clean. */
     fun reset() {
@@ -77,9 +81,16 @@ class DaysViewModel(
         mutableUiState.update { it.copy(checkNotice = notice) }
     }
 
-    /** Uploads the file of the last failed upload again. */
-    fun retryUpload() {
-        lastPdf?.let { pdf -> viewModelScope.launch(dispatcher) { send(pdf) } }
+    /** Shows the route lists delivered on [date]. */
+    fun selectDate(date: LocalDate) {
+        mutableUiState.update { it.copy(selectedDate = date) }
+    }
+
+    /** Opens the address of [stop] on its row, or closes it again. */
+    fun toggleAddress(stop: CheckedStop) {
+        mutableUiState.update {
+            it.copy(expanded = if (stop in it.expanded) it.expanded - stop else it.expanded + stop)
+        }
     }
 
     private suspend fun load() = loading.withLock {
@@ -90,17 +101,23 @@ class DaysViewModel(
                 load = if (days == null) LoadState.FAILED else LoadState.LOADED,
                 days = days ?: it.days,
                 driverCode = driverCode ?: it.driverCode,
+                isRetryingLoad = false,
             )
         }
     }
 
-    private suspend fun send(pdf: ByteArray) {
-        uploading.withLock {
-            lastPdf = pdf
-            mutableUiState.update { it.copy(upload = UploadState.UPLOADING, checkNotice = null) }
-            val result = repository.upload(pdf)
-            mutableUiState.update { it.copy(upload = result.toUploadState()) }
-            if (result == UploadResult.UPLOADED) load()
+    private fun send(button: BarControl?, pdf: () -> ByteArray?) {
+        viewModelScope.launch(dispatcher) {
+            uploading.withLock {
+                mutableUiState.update {
+                    it.copy(upload = UploadState.UPLOADING, uploadButton = button, checkNotice = null)
+                }
+                val bytes = pdf()
+                lastPdf = bytes
+                val result = bytes?.let { repository.upload(it) } ?: UploadResult.NOT_A_ROUTE_LIST
+                mutableUiState.update { it.copy(upload = result.toUploadState()) }
+                if (result == UploadResult.UPLOADED) load()
+            }
         }
     }
 }
@@ -111,4 +128,12 @@ private fun UploadResult.toUploadState() = when (this) {
     UploadResult.DISTRICT_NOT_FOUND -> UploadState.DISTRICT_NOT_FOUND
     UploadResult.ADDRESSES_UNAVAILABLE -> UploadState.ADDRESSES_UNAVAILABLE
     UploadResult.FAILED -> UploadState.FAILED
+}
+
+private fun ((Uri) -> ByteArray?).orNull(file: Uri): ByteArray? = try {
+    this(file)
+} catch (_: IOException) {
+    null
+} catch (_: SecurityException) {
+    null
 }

@@ -20,7 +20,8 @@ object Spacing {
 /** Corner shapes of the brand's one round family. */
 object Radius {
     val pill = CircleShape
-    val card = RoundedCornerShape(24.dp)
+    val cardCorner = 24.dp
+    val card = RoundedCornerShape(cardCorner)
     val sheet = RoundedCornerShape(32.dp)
     val tile = RoundedCornerShape(12.dp)
 }
@@ -34,6 +35,8 @@ object Sizes {
     val spinner = 20.dp
     val spinnerStroke = 2.dp
     val chip = 32.dp
+    val numberColumn = 44.dp
+    val placeholder = 56.dp
     val button = 56.dp
     val touchTarget = 44.dp
 }

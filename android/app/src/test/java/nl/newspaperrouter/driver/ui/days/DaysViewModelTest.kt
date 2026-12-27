@@ -121,7 +121,7 @@ class DaysViewModelTest {
         advanceUntilIdle()
         assertEquals(UploadState.FAILED, viewModel.uiState.value.upload)
 
-        viewModel.retryUpload()
+        viewModel.tryAgain()
         advanceUntilIdle()
 
         assertEquals(listOf(listOf<Byte>(7, 8), listOf<Byte>(7, 8)), repository.uploads)
@@ -183,11 +183,8 @@ class DaysViewModelTest {
         advanceUntilIdle()
 
         viewModel.reset()
-        viewModel.retryUpload()
-        advanceUntilIdle()
 
         assertEquals(DaysUiState(), viewModel.uiState.value)
-        assertEquals(1, repository.uploads.size)
     }
 
     private fun viewModel(repository: DaysRepository) =

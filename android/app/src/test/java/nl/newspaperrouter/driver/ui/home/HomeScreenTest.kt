@@ -62,7 +62,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText(SECOND).performScrollTo().performClick()
         composeRule.onNodeWithText("Save address").performClick()
 
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.onNodeWithText(ALREADY_RESOLVED).assertIsDisplayed()
         composeRule.waitForIdle()
         assertEquals(2, daysRepository.fetches)
@@ -77,7 +77,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText(STOP_GONE).assertIsDisplayed()
         openCheck()
         composeRule.onNodeWithText("Back").performClick()
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.onNodeWithText(STOP_GONE).assertDoesNotExist()
     }
 
@@ -93,7 +93,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Check address").performClick()
         composeRule.onNodeWithText("On the route list").assertIsDisplayed()
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.onNodeWithText("Check address").assertIsDisplayed()
     }
 
@@ -104,7 +104,7 @@ class HomeScreenTest {
 
         sharedFile = Uri.parse("content://shared/wijk-900.pdf")
 
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.waitForIdle()
         assertEquals(listOf(listOf<Byte>(7, 8)), daysRepository.uploads)
         assertEquals(null, sharedFile)

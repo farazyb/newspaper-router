@@ -1,8 +1,8 @@
 package nl.newspaperrouter.driver.ui.theme
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage

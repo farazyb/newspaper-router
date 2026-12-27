@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
@@ -120,7 +121,7 @@ fun BarIconButton(
     IconButton(
         onClick = onClick,
         enabled = enabled && !isBusy,
-        modifier = Modifier.size(Sizes.button),
+        modifier = Modifier.size(Sizes.button).semantics { contentDescription = label },
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = colors.darkSoft,
             contentColor = colors.onDark,
@@ -128,6 +129,6 @@ fun BarIconButton(
             disabledContentColor = colors.onDark,
         ),
     ) {
-        if (isBusy) Spinner() else Icon(painterResource(icon), label, Modifier.size(Sizes.barIcon))
+        if (isBusy) Spinner() else Icon(painterResource(icon), null, Modifier.size(Sizes.barIcon))
     }
 }
