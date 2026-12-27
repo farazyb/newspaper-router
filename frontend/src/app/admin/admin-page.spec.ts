@@ -80,6 +80,8 @@ describe('AdminPage', () => {
 
     getButton(page, 'Try again').click();
     TestBed.inject(ApplicationRef).tick();
+    expect(getButton(page, 'Try again').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Try again'))).toBe(true);
     http.expectOne('/api/me').flush({ role: 'admin' });
     await flushEmptyDashboard(http);
     await settle();

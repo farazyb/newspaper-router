@@ -5,7 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { getButton, readBusyStatuses, settle } from '../testing/page-actions';
+import {
+  getButton,
+  hasSpinner,
+  readBusyStatuses,
+  settle,
+} from '../testing/page-actions';
 import { HomePage } from './home-page';
 
 function renderHomePage(): {
@@ -85,6 +90,8 @@ describe('HomePage', () => {
 
     getButton(page, 'Try again').click();
     TestBed.inject(ApplicationRef).tick();
+    expect(getButton(page, 'Try again').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Try again'))).toBe(true);
     http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
     await settle();
     expect(page.querySelector('h1')?.textContent).toBe('Welcome');
