@@ -70,16 +70,16 @@ class DaysApiClient(private val httpClient: OkHttpClient, private val baseUrl: S
     }
 
     /**
-     * Sends [pdf] as the body of the upload and waits up to two minutes, as the server looks up the addresses of a
-     * district's new stops. Blocks the calling thread. Throws [RefusedUploadException] when the server refuses the
-     * file as not a route list, its district as not found or cannot look up the addresses, [IOException] when the
-     * call fails otherwise.
+     * Sends [pdf] as the body of the upload and returns the saved day. It waits up to two minutes, as the server
+     * looks up the addresses of a district's new stops. Blocks the calling thread. Throws [RefusedUploadException]
+     * when the server refuses the file as not a route list, its district as not found or cannot look up the
+     * addresses, [IOException] when the call fails otherwise.
      */
-    fun upload(pdf: ByteArray) {
+    fun upload(pdf: ByteArray): Day {
         val body = pdf.toRequestBody("application/pdf".toMediaType())
         val request = Request.Builder().url("$baseUrl/api/days").post(body).build()
         uploadClient.newCall(request).execute().use { response ->
-            if (response.isSuccessful) return
+            if (response.isSuccessful) return parseDay(response.body.string())
             val code = parseErrorCode(response.body.string())
             if (code in REFUSALS) throw RefusedUploadException(checkNotNull(code))
             throw IOException("Upload failed with HTTP ${response.code}")
@@ -91,9 +91,9 @@ private val REFUSALS = setOf(NOT_A_ROUTE_LIST, DISTRICT_NOT_FOUND, ADDRESS_LOOKU
 
 /** Upload result the server's refusal [code] stands for. */
 fun uploadResultOf(code: String) = when (code) {
-    DISTRICT_NOT_FOUND -> UploadResult.DISTRICT_NOT_FOUND
-    ADDRESS_LOOKUP_UNAVAILABLE -> UploadResult.ADDRESSES_UNAVAILABLE
-    else -> UploadResult.NOT_A_ROUTE_LIST
+    DISTRICT_NOT_FOUND -> UploadResult.DistrictNotFound
+    ADDRESS_LOOKUP_UNAVAILABLE -> UploadResult.AddressesUnavailable
+    else -> UploadResult.NotARouteList
 }
 
 internal fun toDeliveryPoint(answer: DeliveryPointAnswer) =
@@ -117,10 +117,16 @@ private fun toDay(answer: DayAnswer) = Day(
     mutations = answer.mutations,
 )
 
-private fun parseDays(text: String): List<Day> = try {
-    lenientJson.decodeFromString<List<DayAnswer>>(text).map(::toDay)
+private fun parseDays(text: String): List<Day> =
+    parse { lenientJson.decodeFromString<List<DayAnswer>>(text).map(::toDay) }
+
+/** The day in a reply to a write; throws [IOException] when [text] is not one. */
+internal fun parseDay(text: String): Day = parse { toDay(lenientJson.decodeFromString<DayAnswer>(text)) }
+
+private fun <T> parse(read: () -> T): T = try {
+    read()
 } catch (e: SerializationException) {
-    throw IOException("Days reply is not a list of days", e)
+    throw IOException("Days reply is not in the expected shape", e)
 } catch (e: DateTimeParseException) {
     throw IOException("Days reply has a date that is not a date", e)
 }

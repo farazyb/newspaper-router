@@ -11,11 +11,10 @@ class NetworkDaysRepository(private val apiClient: DaysApiClient) : DaysReposito
     }
 
     override suspend fun upload(pdf: ByteArray): UploadResult = try {
-        apiClient.upload(pdf)
-        UploadResult.UPLOADED
+        UploadResult.Uploaded(apiClient.upload(pdf))
     } catch (e: RefusedUploadException) {
         uploadResultOf(e.code)
     } catch (_: IOException) {
-        UploadResult.FAILED
+        UploadResult.Failed
     }
 }

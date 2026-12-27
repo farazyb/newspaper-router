@@ -29,7 +29,7 @@ class JoinScreenMessageTest(
         val viewModel = JoinViewModel(FakeJoinRepository(result), Dispatchers.Unconfined)
         composeRule.setContent { DriverTheme { JoinScreen(viewModel, hasLostAccess = false) } }
 
-        composeRule.onNodeWithText("Paste your invite link").performTextInput(pastedText)
+        composeRule.onNodeWithText("Invite link").performTextInput(pastedText)
         composeRule.onNodeWithText("Join").performClick()
 
         composeRule.onNodeWithText(message).assertIsDisplayed()

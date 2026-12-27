@@ -3,31 +3,42 @@ package nl.newspaperrouter.driver.ui.join
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import nl.newspaperrouter.driver.R
 import nl.newspaperrouter.driver.data.join.JoinProblem
+import nl.newspaperrouter.driver.ui.theme.BarButton
+import nl.newspaperrouter.driver.ui.theme.BarMessage
+import nl.newspaperrouter.driver.ui.theme.BottomBar
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
-import nl.newspaperrouter.driver.ui.theme.PrimaryButton
+import nl.newspaperrouter.driver.ui.theme.FieldPill
 import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.Spacing
 import nl.newspaperrouter.driver.ui.theme.brandTextFieldColors
+import nl.newspaperrouter.driver.ui.theme.screenEnter
 
 /**
  * Join screen: the driver pastes an invite link and joins this phone; state held by [viewModel].
@@ -41,46 +52,68 @@ fun JoinScreen(viewModel: JoinViewModel, hasLostAccess: Boolean) {
 
 @Composable
 private fun JoinContent(uiState: JoinUiState, hasLostAccess: Boolean, onJoin: (String) -> Unit) {
-    val colors = DriverTheme.colors
     var pastedText by rememberSaveable { mutableStateOf("") }
     val isJoining = uiState == JoinUiState.Joining
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.ground)
-            .safeDrawingPadding()
-            .padding(horizontal = Spacing.s20, vertical = Spacing.s24),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s24),
-    ) {
-        Text(stringResource(R.string.join_title), style = DriverTheme.typography.pageTitle)
-        InviteLinkField(pastedText) { pastedText = it }
-        Spacer(Modifier.weight(1f))
+    Column(Modifier.fillMaxSize().background(DriverTheme.colors.ground).screenEnter(Unit).safeDrawingPadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.s20),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s8),
+            ) {
+                Text(stringResource(R.string.join_title), style = DriverTheme.typography.pageTitle)
+                Text(stringResource(R.string.join_help), color = DriverTheme.colors.mute)
+                InviteLinkField(pastedText, Modifier.padding(top = Spacing.s12, bottom = Spacing.s12)) {
+                    pastedText = it
+                }
+            }
+        }
         val message = when {
             uiState is JoinUiState.Refused -> describeProblem(uiState.problem)
             hasLostAccess && uiState == JoinUiState.Ready -> R.string.join_no_access
             else -> null
         }
-        if (message != null) Text(stringResource(message), color = colors.warn)
-        PrimaryButton(
-            text = stringResource(if (isJoining) R.string.join_joining else R.string.join_button),
-            onClick = { onJoin(pastedText) },
-            enabled = !isJoining,
-        )
+        BottomBar(message = message?.let { BarMessage(stringResource(it), R.drawable.ic_alert) }) {
+            BarButton(
+                text = stringResource(if (isJoining) R.string.join_joining else R.string.join_button),
+                onClick = { onJoin(pastedText) },
+                isBusy = isJoining,
+            )
+        }
     }
 }
 
 @Composable
-private fun InviteLinkField(text: String, onTextChange: (String) -> Unit) {
+private fun InviteLinkField(text: String, modifier: Modifier, onTextChange: (String) -> Unit) {
     OutlinedTextField(
         value = text,
         onValueChange = onTextChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.join_invite_link)) },
+        modifier = modifier.fillMaxWidth(),
+        placeholder = {
+            Text(
+                stringResource(R.string.join_invite_link),
+                style = DriverTheme.typography.body,
+                color = DriverTheme.colors.mute,
+            )
+        },
+        trailingIcon = { PasteButton(onTextChange) },
         singleLine = true,
         shape = Radius.tile,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         colors = brandTextFieldColors(),
     )
+}
+
+@Composable
+private fun PasteButton(onPaste: (String) -> Unit) {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    FieldPill(stringResource(R.string.join_paste)) {
+        scope.launch {
+            val copied = clipboard.getClipEntry()?.clipData?.getItemAt(0)?.coerceToText(context)
+            copied?.let { onPaste(it.toString().trim()) }
+        }
+    }
 }
 
 @StringRes

@@ -2,13 +2,17 @@ package nl.newspaperrouter.driver
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,8 +25,8 @@ private const val WAIT_MILLIS = 30_000L
 private const val PICKED = "Audre Lordestraat 1A, 1349NC Almere"
 
 /**
- * Shares a small route list PDF to the joined real app and sees its stops with their newspaper lines, BAG address,
- * note and new subscriber flag, and its mutations, on Route lists, against the real backend, see [BackendAdmin],
+ * Shares a small route list PDF to the joined real app and sees its stops with their newspaper lines, BAG address on
+ * tap, note and new subscriber flag, and its mutations, on Route lists, against the real backend, see [BackendAdmin],
  * which looks the addresses up in PDOK.
  */
 class ShareRouteListTest {
@@ -40,22 +44,48 @@ class ShareRouteListTest {
             ActivityScenario.launch<MainActivity>(sharePdf("route-list.pdf")).use {
                 waitForText("1315 900 Almere Poort")
                 listOf(
-                    "Saturday 23 May 2026",
-                    "3 stops",
+                    "Saturday 23 May",
+                    "3 stops · 2 to check",
                     "Mutations",
                     "XX · 23-05-2026 · TEL · 1 · ZA · Testlaan 8, ALMERE · Smit",
-                    "AUDRE LORDESTR",
-                    "1 A · TEL · ZA · Bakker",
-                    "Audre Lordestraat 1A, 1349NC Almere",
+                    "Audre Lordestraat",
+                    "1 A",
+                    "ZA · Bakker",
                     "New subscriber",
-                    "3 · NRC · DO-ZA · De Boer",
-                    "3 · HP ×3 · Winkel Voorbeeld",
-                    "3 · TEL ×2",
+                    "DO-ZA · De Boer",
+                    "HP ×3",
+                    "Winkel Voorbeeld",
+                    "TEL ×2",
                     "achter het hek",
                     "VOORBEELDWEG",
-                    "26 · TEL · ZA · Jansen",
-                ).forEach { composeRule.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
-                composeRule.onAllNodesWithText("Address not found").assertCountEquals(2)
+                    "ZA · Jansen",
+                ).forEach { scrollTo(it).assertIsDisplayed() }
+                composeRule.onNodeWithText("2 stops have no address yet.").assertIsDisplayed()
+
+                scrollTo("ZA · Bakker").performClick()
+                composeRule.onNodeWithText(PICKED).assertIsDisplayed()
+            }
+        } finally {
+            backend.deleteDriver(driver.code)
+        }
+    }
+
+    @Test
+    fun checkingTheAddressesWalksTheUnresolvedStopsOneAfterAnotherAndReturnsToTheDay() {
+        val driver = backend.createDriver("Walk test")
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { join(driver) }
+
+            ActivityScenario.launch<MainActivity>(sharePdf("route-list.pdf")).use {
+                waitForText("Check 2 addresses")
+                composeRule.onNodeWithText("Check 2 addresses").performClick()
+                waitForText("Stop 1 of 2")
+                composeRule.onNodeWithText("Skip this stop").performClick()
+                waitForText("Stop 2 of 2")
+                composeRule.onNodeWithText("Back").performClick()
+
+                waitForText("Check 2 addresses")
+                composeRule.onNodeWithText("Route lists").assertIsDisplayed()
             }
         } finally {
             backend.deleteDriver(driver.code)
@@ -99,11 +129,17 @@ class ShareRouteListTest {
             .putExtra(Intent.EXTRA_STREAM, Uri.fromFile(file))
     }
 
+    /** Presses Join by its click action: the keyboard moves the button while it opens, so a tap can miss it. */
     private fun join(driver: DriverInviteLink) {
-        waitForText("Paste your invite link")
-        composeRule.onNodeWithText("Paste your invite link").performTextInput(driver.inviteLink)
-        composeRule.onNodeWithText("Join").performClick()
+        waitForText("Invite link")
+        composeRule.onNodeWithText("Invite link").performTextInput(driver.inviteLink)
+        composeRule.onNodeWithText("Join").performSemanticsAction(SemanticsActions.OnClick)
         waitForText("Joined as ${driver.code}")
+    }
+
+    private fun scrollTo(text: String): SemanticsNodeInteraction {
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+        return composeRule.onNodeWithText(text)
     }
 
     private fun waitForText(text: String) {

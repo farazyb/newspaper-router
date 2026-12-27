@@ -3,10 +3,10 @@
     <string name="app_name">Newspaper Router</string>
     <string name="days_title">Route lists</string>
     <string name="days_joined_as">Joined as %1$s</string>
-    <string name="days_loading">Loading…</string>
+    <string name="days_loading">Loading your route lists…</string>
     <string name="days_empty">No route lists yet. Share a route list PDF from WhatsApp or email, or pick one.</string>
     <string name="days_pick">Pick route list</string>
-    <string name="days_uploading">Uploading route list…</string>
+    <string name="days_uploading">Uploading route list… This can take up to 2 minutes.</string>
     <string name="days_not_a_route_list">This file is not a route list. Share or pick a route list PDF.</string>
     <string name="days_district_not_found">The district on this route list was not found. Nothing was saved.</string>
     <string name="days_addresses_unavailable">Could not look up the addresses. Nothing was saved. Try again later.</string>
@@ -15,10 +15,22 @@
     <string name="days_load_failed">Could not load your route lists. Try again.</string>
     <string name="days_try_again">Try again</string>
     <string name="days_separator">" · "</string>
-    <string name="days_stop">%1$s · %2$s</string>
     <string name="days_title_count">%1$s ×%2$d</string>
     <string name="days_new_subscriber">New subscriber</string>
     <string name="days_mutations">Mutations</string>
+    <string name="days_to_check">%1$s · %2$d to check</string>
+    <plurals name="days_open_stops">
+        <item quantity="one">%d stop has no address yet.</item>
+        <item quantity="other">%d stops have no address yet.</item>
+    </plurals>
+    <plurals name="days_check_addresses">
+        <item quantity="one">Check %d address</item>
+        <item quantity="other">Check %d addresses</item>
+    </plurals>
+    <plurals name="days_all_found">
+        <item quantity="one">The stop has an address.</item>
+        <item quantity="other">All %d stops have an address.</item>
+    </plurals>
     <plurals name="days_stops">
         <item quantity="one">%d stop</item>
         <item quantity="other">%d stops</item>
@@ -34,12 +46,17 @@
     <string name="address_load_failed">Could not load the addresses. Try again.</string>
     <string name="address_save_failed">Could not save the address. Try again.</string>
     <string name="address_back">Back</string>
+    <string name="address_skip">Skip this stop</string>
+    <string name="address_walk">Stop %1$d of %2$d</string>
+    <string name="address_counts">This address counts for every driver. The app cannot undo it.</string>
     <string name="days_line_already_resolved">This line already has an address. The saved address is shown.</string>
     <string name="days_stop_gone">This stop is no longer on your route list.</string>
     <string name="address_save">Save address</string>
     <string name="address_saving">Saving address…</string>
     <string name="join_title">Join this phone</string>
-    <string name="join_invite_link">Paste your invite link</string>
+    <string name="join_invite_link">Invite link</string>
+    <string name="join_help">Your admin sends you an invite link. Copy it, then paste it here.</string>
+    <string name="join_paste">Paste</string>
     <string name="join_button">Join</string>
     <string name="join_joining">Joining…</string>
     <string name="join_not_an_invite">This is not an invite link.</string>

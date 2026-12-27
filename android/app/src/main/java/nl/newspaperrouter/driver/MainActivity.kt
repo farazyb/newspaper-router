@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import nl.newspaperrouter.driver.ui.app.AppState
+import nl.newspaperrouter.driver.ui.app.StartingScreen
 import nl.newspaperrouter.driver.ui.days.sharedPdf
 import nl.newspaperrouter.driver.ui.days.sharedPdfOnLaunch
 import nl.newspaperrouter.driver.ui.home.HomeScreen
@@ -39,7 +40,7 @@ class MainActivity : ComponentActivity() {
             DriverTheme {
                 val appState by viewModel { container.createAppViewModel() }.appState.collectAsStateWithLifecycle()
                 when (appState) {
-                    AppState.STARTING -> Unit
+                    AppState.STARTING -> StartingScreen()
 
                     AppState.JOIN, AppState.NO_ACCESS -> {
                         val daysViewModel = viewModel { container.createDaysViewModel() }
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
                     AppState.HOME -> {
                         val daysViewModel = viewModel { container.createDaysViewModel() }
                         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
-                            file?.let(daysViewModel::upload)
+                            file?.let({ daysViewModel.upload(it, isPicked = true) })
                         }
                         HomeScreen(
                             daysViewModel,

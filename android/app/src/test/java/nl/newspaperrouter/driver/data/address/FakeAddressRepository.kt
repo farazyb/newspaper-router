@@ -2,18 +2,26 @@ package nl.newspaperrouter.driver.data.address
 
 import kotlinx.coroutines.CompletableDeferred
 import nl.newspaperrouter.driver.data.days.DeliveryPoint
+import nl.newspaperrouter.driver.data.days.vouwwijk
 
-/** The real addresses closest to the printed line `AUDRE LORDESTR 1`, which no address matches exactly. */
-val audreLordestraat = listOf(
-    suggestion("0034200000111452", 1, "A"),
-    suggestion("0034200000114753", 1, "B"),
-    suggestion("0034200000112343", 5, ""),
+/** The addresses closest to the printed line `DRUKKERSLN 5` of [vouwwijk], all invented. */
+val drukkerslaan = listOf(
+    suggestion("0000200000000005", 5, ""),
+    suggestion("0000200000000015", 5, "A"),
+    suggestion("0000200000000007", 7, ""),
 )
 
-val audreLordestraatStop = CheckedStop(1, "AUDRE LORDESTR", "1", listOf("NRC"))
+val drukkerslaanStop = CheckedStop(1, "DRUKKERSLN", "5", listOf("HP"))
+
+/** [vouwwijk] after the first of [drukkerslaan] was saved for its line. */
+val vouwwijkWithDrukkerslaan = vouwwijk.copy(
+    stops = vouwwijk.stops.map {
+        if (it.street == drukkerslaanStop.street) it.copy(deliveryPoint = drukkerslaan.first().address) else it
+    },
+)
 
 private fun suggestion(bagAddressId: String, number: Int, letter: String) =
-    Suggestion(bagAddressId, DeliveryPoint("Audre Lordestraat", number, letter, "", "1349NC", "Almere"))
+    Suggestion(bagAddressId, DeliveryPoint("Drukkerslaan", number, letter, "", "0123EF", "Voorbeeldstad"))
 
 /**
  * Answers each search with the next of [searchResults] and each save with the next of [saveResults], the last one
@@ -21,8 +29,8 @@ private fun suggestion(bagAddressId: String, number: Int, letter: String) =
  */
 class FakeAddressRepository(
     private val searchResults: MutableList<SearchResult?> =
-        mutableListOf(SearchResult.Found(audreLordestraat)),
-    private val saveResults: MutableList<SaveResult?> = mutableListOf(SaveResult.SAVED),
+        mutableListOf(SearchResult.Found(drukkerslaan)),
+    private val saveResults: MutableList<SaveResult?> = mutableListOf(SaveResult.Saved(vouwwijkWithDrukkerslaan)),
 ) : AddressRepository {
     val searches = mutableListOf<Pair<CheckedStop, String>>()
     val saves = mutableListOf<Pair<CheckedStop, Suggestion>>()

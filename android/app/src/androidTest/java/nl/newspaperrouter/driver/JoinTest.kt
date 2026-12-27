@@ -1,10 +1,11 @@
 package nl.newspaperrouter.driver
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import org.junit.Rule
@@ -40,10 +41,11 @@ class JoinTest {
         }
     }
 
+    /** Presses Join by its click action: the keyboard moves the button while it opens, so a tap can miss it. */
     private fun join(driver: DriverInviteLink) {
-        composeRule.waitUntil(WAIT_MILLIS) { isShown("Paste your invite link") }
-        composeRule.onNodeWithText("Paste your invite link").performTextInput(driver.inviteLink)
-        composeRule.onNodeWithText("Join").performClick()
+        composeRule.waitUntil(WAIT_MILLIS) { isShown("Invite link") }
+        composeRule.onNodeWithText("Invite link").performTextInput(driver.inviteLink)
+        composeRule.onNodeWithText("Join").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(WAIT_MILLIS) { isShown("Joined as ${driver.code}") }
     }
 

@@ -14,11 +14,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import nl.newspaperrouter.driver.data.address.FakeAddressRepository
 import nl.newspaperrouter.driver.data.address.SaveResult
 import nl.newspaperrouter.driver.data.address.SearchResult
+import nl.newspaperrouter.driver.data.days.Day
+import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
-import nl.newspaperrouter.driver.data.days.almerePoortWithAddresses
+import nl.newspaperrouter.driver.data.days.UploadResult
+import nl.newspaperrouter.driver.data.days.vouwwijk
 import nl.newspaperrouter.driver.data.driver.DriverCode
 import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
 import nl.newspaperrouter.driver.ui.address.AddressViewModel
@@ -33,15 +37,14 @@ import org.robolectric.annotation.GraphicsMode
 
 private const val ALREADY_RESOLVED = "This line already has an address. The saved address is shown."
 private const val STOP_GONE = "This stop is no longer on your route list."
-private const val SECOND = "Audre Lordestraat 1B, 1349NC Almere"
+private const val SECOND = "Drukkerslaan 5A, 0123EF Voorbeeldstad"
+private const val SAVED_ADDRESS = "Drukkerslaan 5, 0123EF Voorbeeldstad"
 
-private val resolvedDay = almerePoortWithAddresses.copy(
-    stops = almerePoortWithAddresses.stops.filter { it.deliveryPoint != null },
-)
+private val resolved = vouwwijk.copy(stops = vouwwijk.stops.take(1))
 
-/** Four days without anything to check, then one with an unresolved stop, so that one is below the fold. */
-private val days = (1..4).map { resolvedDay.copy(districtCode = "1315 90$it", id = it.toLong()) } +
-    almerePoortWithAddresses.copy(districtCode = "1315 909", id = 9)
+/** Four districts without anything to check, then one with an unresolved stop, so that one is below the fold. */
+private val days = (1..4).map { resolved.copy(districtCode = "9901 10$it", id = it + 10L) } +
+    vouwwijk.copy(districtCode = "9901 109", stops = listOf(vouwwijk.stops[0], vouwwijk.stops[2]))
 
 /** The address check of issue #84: going to it from the route lists and back. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,13 +59,13 @@ class HomeScreenTest {
 
     @Test
     fun `says on route lists that the line already had an address, with the days loaded again`() {
-        showScreen(FakeAddressRepository(saveResults = mutableListOf(SaveResult.ALREADY_RESOLVED)))
+        showScreen(FakeAddressRepository(saveResults = mutableListOf(SaveResult.AlreadyResolved)))
 
         openCheck()
         composeRule.onNodeWithText(SECOND).performScrollTo().performClick()
         composeRule.onNodeWithText("Save address").performClick()
 
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.onNodeWithText(ALREADY_RESOLVED).assertIsDisplayed()
         composeRule.waitForIdle()
         assertEquals(2, daysRepository.fetches)
@@ -77,7 +80,7 @@ class HomeScreenTest {
         composeRule.onNodeWithText(STOP_GONE).assertIsDisplayed()
         openCheck()
         composeRule.onNodeWithText("Back").performClick()
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.onNodeWithText(STOP_GONE).assertDoesNotExist()
     }
 
@@ -89,11 +92,11 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Back").performClick()
 
         composeRule.onNodeWithText("Check address").assertIsDisplayed()
-        composeRule.onNodeWithText("1315 901 Almere Poort").assertDoesNotExist()
+        composeRule.onNodeWithText("9901 101 Vouwwijk").assertDoesNotExist()
         composeRule.onNodeWithText("Check address").performClick()
         composeRule.onNodeWithText("On the route list").assertIsDisplayed()
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.onNodeWithText("Check address").assertIsDisplayed()
     }
 
@@ -104,10 +107,50 @@ class HomeScreenTest {
 
         sharedFile = Uri.parse("content://shared/wijk-900.pdf")
 
-        composeRule.onNodeWithText("Route lists").assertIsDisplayed()
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
         composeRule.waitForIdle()
         assertEquals(listOf(listOf<Byte>(7, 8)), daysRepository.uploads)
         assertEquals(null, sharedFile)
+    }
+
+    @Test
+    fun `check addresses walks the missing ones, keeping each saved address on its row`() {
+        showScreen(FakeAddressRepository(), OnlyFirstLoadAnswers())
+
+        composeRule.onNodeWithText("Check 2 addresses").performClick()
+        composeRule.onNodeWithText("Stop 1 of 2").assertIsDisplayed()
+        composeRule.onNodeWithText("NRC, AD").assertIsDisplayed()
+        composeRule.onNodeWithText("Skip this stop").performClick()
+        composeRule.onNodeWithText(SECOND).performScrollTo().performClick()
+        composeRule.onNodeWithText("Save address").performClick()
+
+        composeRule.onNodeWithText("Check 1 address").assertIsDisplayed()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(SAVED_ADDRESS))
+        composeRule.onNodeWithText(SAVED_ADDRESS).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the walk goes on past a line that already had an address, saying so`() {
+        showScreen(
+            FakeAddressRepository(saveResults = mutableListOf(SaveResult.AlreadyResolved)),
+            FakeDaysRepository(listOf(vouwwijk)),
+        )
+
+        composeRule.onNodeWithText("Check 2 addresses").performClick()
+        composeRule.onNodeWithText(SECOND).performScrollTo().performClick()
+        composeRule.onNodeWithText("Save address").performClick()
+
+        composeRule.onNodeWithText("Stop 2 of 2").assertIsDisplayed()
+        composeRule.onNodeWithText(ALREADY_RESOLVED).assertIsDisplayed()
+    }
+
+    /** Keeps later loads waiting, so what the screen shows after a save comes from the save's answer. */
+    private class OnlyFirstLoadAnswers : DaysRepository {
+        private var fetches = 0
+
+        override suspend fun fetchDays(): List<Day> = if (fetches++ == 0) listOf(vouwwijk) else awaitCancellation()
+
+        override suspend fun upload(pdf: ByteArray): UploadResult = awaitCancellation()
     }
 
     private fun openCheck() {
@@ -115,9 +158,9 @@ class HomeScreenTest {
         composeRule.onNodeWithText("Check address").performClick()
     }
 
-    private fun showScreen(addressRepository: FakeAddressRepository) {
+    private fun showScreen(addressRepository: FakeAddressRepository, repository: DaysRepository = daysRepository) {
         val daysViewModel = DaysViewModel(
-            daysRepository,
+            repository,
             FakeDriverRepository(DriverCode("D001")),
             { byteArrayOf(7, 8) },
             Dispatchers.Unconfined,

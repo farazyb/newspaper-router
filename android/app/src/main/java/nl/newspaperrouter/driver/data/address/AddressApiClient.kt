@@ -6,7 +6,9 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import nl.newspaperrouter.driver.data.api.lenientJson
 import nl.newspaperrouter.driver.data.api.parseErrorCode
+import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DeliveryPointAnswer
+import nl.newspaperrouter.driver.data.days.parseDay
 import nl.newspaperrouter.driver.data.days.toDeliveryPoint
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -54,13 +56,13 @@ class AddressApiClient(httpClient: OkHttpClient, private val baseUrl: String) {
     }
 
     /**
-     * Saves the address [bagAddressId] for the line of [stop]. Blocks the calling thread; throws
+     * Saves the address [bagAddressId] for the line of [stop] and returns the day. Blocks the calling thread; throws
      * [AddressRefusedException] when the server answers with an error, [IOException] when the call fails.
      */
-    fun save(stop: CheckedStop, bagAddressId: String) {
+    fun save(stop: CheckedStop, bagAddressId: String): Day {
         val picked = PickedAddress(stop.street, stop.number, bagAddressId)
         val body = Json.encodeToString(picked).toRequestBody("application/json".toMediaType())
-        execute(Request.Builder().url(addressesUrl(stop.dayId)).post(body).build())
+        return parseDay(execute(Request.Builder().url(addressesUrl(stop.dayId)).post(body).build()))
     }
 
     private fun addressesUrl(dayId: Long): HttpUrl = "$baseUrl/api/days/$dayId/addresses".toHttpUrl()
