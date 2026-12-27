@@ -166,8 +166,8 @@ class DaysScreenTest {
     @Config(qualifiers = "w360dp-h760dp")
     fun `opens the uploaded day from its top`() {
         val long = vouwwijk.copy(stops = List(30) { vouwwijk.stops[0].copy(number = "${it + 1}") })
-        val viewModel =
-            showScreen(FakeDaysRepository(listOf(long), mutableListOf(UploadResult.Uploaded(vouwwijkEarlier))))
+        val uploaded = UploadResult.Uploaded(vouwwijkEarlier.copy(stops = long.stops))
+        val viewModel = showScreen(FakeDaysRepository(listOf(long), mutableListOf(uploaded)))
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
 
         viewModel.upload(Uri.parse("content://shared/wijk-900.pdf"))
