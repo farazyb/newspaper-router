@@ -38,6 +38,7 @@ import nl.newspaperrouter.driver.ui.theme.FieldPill
 import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.Spacing
 import nl.newspaperrouter.driver.ui.theme.brandTextFieldColors
+import nl.newspaperrouter.driver.ui.theme.screenEnter
 
 /**
  * Join screen: the driver pastes an invite link and joins this phone; state held by [viewModel].
@@ -53,7 +54,7 @@ fun JoinScreen(viewModel: JoinViewModel, hasLostAccess: Boolean) {
 private fun JoinContent(uiState: JoinUiState, hasLostAccess: Boolean, onJoin: (String) -> Unit) {
     var pastedText by rememberSaveable { mutableStateOf("") }
     val isJoining = uiState == JoinUiState.Joining
-    Column(Modifier.fillMaxSize().background(DriverTheme.colors.ground).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(DriverTheme.colors.ground).screenEnter(Unit).safeDrawingPadding()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.s20),

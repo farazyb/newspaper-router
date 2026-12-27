@@ -2,6 +2,7 @@ package nl.newspaperrouter.driver.ui.theme
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -88,10 +90,12 @@ private fun Message(message: BarMessage) {
 @Composable
 fun RowScope.BarButton(text: String, onClick: () -> Unit, enabled: Boolean = true, isBusy: Boolean = false) {
     val colors = DriverTheme.colors
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled && !isBusy,
-        modifier = Modifier.weight(1f).heightIn(min = Sizes.button),
+        modifier = Modifier.weight(1f).heightIn(min = Sizes.button).pressScale(interaction),
+        interactionSource = interaction,
         shape = Radius.pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.onDark,
@@ -118,10 +122,12 @@ fun BarIconButton(
     isBusy: Boolean = false,
 ) {
     val colors = DriverTheme.colors
+    val interaction = remember { MutableInteractionSource() }
     IconButton(
         onClick = onClick,
         enabled = enabled && !isBusy,
-        modifier = Modifier.size(Sizes.button).semantics { contentDescription = label },
+        modifier = Modifier.size(Sizes.button).pressScale(interaction).semantics { contentDescription = label },
+        interactionSource = interaction,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = colors.darkSoft,
             contentColor = colors.onDark,

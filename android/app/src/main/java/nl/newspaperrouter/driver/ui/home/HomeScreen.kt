@@ -1,10 +1,13 @@
 package nl.newspaperrouter.driver.ui.home
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.data.days.Day
@@ -15,6 +18,8 @@ import nl.newspaperrouter.driver.ui.days.CheckNotice
 import nl.newspaperrouter.driver.ui.days.DaysScreen
 import nl.newspaperrouter.driver.ui.days.DaysViewModel
 import nl.newspaperrouter.driver.ui.days.openStops
+import nl.newspaperrouter.driver.ui.theme.DriverTheme
+import nl.newspaperrouter.driver.ui.theme.screenEnter
 
 /**
  * Route lists, or the Check address screen in its place while stops are being checked. Uploads [sharedFile] once
@@ -37,18 +42,20 @@ fun HomeScreen(
             onSharedFileTaken()
         }
     }
-    if (address == null) {
-        DaysScreen(daysViewModel, onPick, listState) { stops ->
-            daysViewModel.showCheckNotice(null)
-            addressViewModel.open(stops)
-        }
-    } else {
-        AddressScreen(addressViewModel) { state ->
-            val saved = state.savedDay
-            saved?.let { daysViewModel.addressSaved(state.stop, it) }
-            val notice = state.outcome?.takeIf { it != AddressOutcome.SAVED }
-            val movedOn = addressViewModel.next({ it.isStillOpenAfter(saved) }, notice)
-            if (!movedOn) daysViewModel.showCheckNotice(notice?.notice())
+    Box(Modifier.background(DriverTheme.colors.ground).screenEnter(address?.position)) {
+        if (address == null) {
+            DaysScreen(daysViewModel, onPick, listState) { stops ->
+                daysViewModel.showCheckNotice(null)
+                addressViewModel.open(stops)
+            }
+        } else {
+            AddressScreen(addressViewModel) { state ->
+                val saved = state.savedDay
+                saved?.let { daysViewModel.addressSaved(state.stop, it) }
+                val notice = state.outcome?.takeIf { it != AddressOutcome.SAVED }
+                val movedOn = addressViewModel.next({ it.isStillOpenAfter(saved) }, notice)
+                if (!movedOn) daysViewModel.showCheckNotice(notice?.notice())
+            }
         }
     }
 }

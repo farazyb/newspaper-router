@@ -1,8 +1,10 @@
 package nl.newspaperrouter.driver.ui.days
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +42,7 @@ import nl.newspaperrouter.driver.ui.theme.Radius
 import nl.newspaperrouter.driver.ui.theme.Sizes
 import nl.newspaperrouter.driver.ui.theme.Spacing
 import nl.newspaperrouter.driver.ui.theme.cardSegment
+import nl.newspaperrouter.driver.ui.theme.pressScale
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -131,10 +135,12 @@ private fun DayHeading(uiState: DaysUiState, onDate: (LocalDate) -> Unit) {
 @Composable
 private fun DateChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
     val colors = DriverTheme.colors
+    val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
             .heightIn(min = Sizes.touchTarget)
-            .selectable(isSelected, role = Role.Tab, onClick = onClick),
+            .pressScale(interaction)
+            .selectable(isSelected, interaction, LocalIndication.current, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Box(

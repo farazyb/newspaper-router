@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import nl.newspaperrouter.driver.R
 import nl.newspaperrouter.driver.ui.theme.DriverTheme
 import nl.newspaperrouter.driver.ui.theme.Spacing
+import nl.newspaperrouter.driver.ui.theme.screenEnter
 
 /** Full screen telling the driver this app is too old; it has no button and makes no calls. */
 @Composable
@@ -26,6 +27,7 @@ fun UpdateScreen() {
         modifier = Modifier
             .fillMaxSize()
             .background(colors.ground)
+            .screenEnter(Unit)
             .safeDrawingPadding()
             .padding(horizontal = Spacing.s20, vertical = Spacing.s48),
         contentAlignment = Alignment.BottomStart,
