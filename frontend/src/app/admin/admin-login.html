@@ -7,13 +7,15 @@
     [formField]="loginForm.password"
   />
   @if (errorMessage()) {
-  <p class="error" role="alert">{{ errorMessage() }}</p>
+  <app-error-message>{{ errorMessage() }}</app-error-message>
   }
   <button
     type="submit"
     class="button button-primary mt-3"
     [disabled]="isLoggingIn()"
   >
-    {{ isLoggingIn() ? 'Logging in…' : 'Log in' }}
+    @if (isLoggingIn()) {
+    <app-spinner />
+    } {{ isLoggingIn() ? 'Logging in…' : 'Log in' }}
   </button>
 </form>

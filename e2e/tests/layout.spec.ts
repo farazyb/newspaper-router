@@ -6,15 +6,23 @@ import {
   expect,
   test,
 } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { logInOnAdminPage } from '../fixtures/admin';
-import { createDriver, test as joinedPhoneTest } from '../fixtures/driver';
+import {
+  createDriver,
+  shareRouteList,
+  test as joinedPhoneTest,
+} from '../fixtures/driver';
 
 const WIDTHS = [320, 375, 639, 640, 768, 1023, 1024, 1280, 1920];
 const DRIVER_COLUMN_MAX_WIDTH = 512;
 const MESSAGE_MAX_GAP_TO_BOTTOM = 96;
 const MESSAGE_MAX_OFFSET_FROM_MIDDLE = 8;
 const SAME_ROW_MAX_OFFSET = 56;
+const COLUMNS_FROM_WIDTH = 1024;
+const SAME_LINE_MAX_OFFSET = 1;
 const LONG_NAME = 'Annemarie van den Berg-Hoogendoorn de Vries';
+const SAMSUNG_APP = 'NewspaperRouter/0.1.0 (Android 16; SM-A546B)';
 const ANDROID_CHROME =
   'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const IPHONE_SAFARI =
@@ -206,6 +214,24 @@ joinedPhoneTest(
   },
 );
 
+for (const path of ['/', '/admin']) {
+  test(`server failure screen on ${path} fits every width, sits at the bottom on a phone and in the middle from 640px`, async ({
+    page,
+  }) => {
+    await page.route('**/api/me', (route) => route.abort());
+    await page.goto(path);
+    const heading = page.getByRole('heading', {
+      name: 'Could not reach the server',
+    });
+    const tryAgain = page.getByRole('button', { name: 'Try again' });
+    await expect(heading).toBeVisible();
+
+    await expectNoSidewaysScrollAtEveryWidth(page);
+    await expectMessageAtBottomBelowSm(page, heading, tryAgain);
+    await expectMessageInMiddleFromSm(page, heading, tryAgain);
+  });
+}
+
 test('admin login fits every width', async ({ page }) => {
   await page.goto('/admin');
   await expect(page.getByLabel('Password')).toBeVisible();
@@ -294,4 +320,187 @@ test('a failed new link message fits a 320px phone', async ({
     page.getByText('Could not make a new link. Try again.'),
   ).toBeVisible();
   await expectNoSidewaysScroll(page, 320);
+});
+
+async function offsetBetweenCenters(first: Locator, second: Locator) {
+  const [firstBox, secondBox] = await boxesOf(first, second);
+  return Math.abs(
+    firstBox.y + firstBox.height / 2 - (secondBox.y + secondBox.height / 2),
+  );
+}
+
+test('driver actions are one line from 1024px and New link is full width while stacked', async ({
+  page,
+  request,
+}) => {
+  const driver = await createDriver(request, LONG_NAME);
+  await logInOnAdminPage(page);
+  const row = page.getByRole('listitem').filter({ hasText: driver.code });
+  const newLink = row.getByRole('button', {
+    name: `New link for ${driver.code}`,
+  });
+  const rename = row.getByRole('button', { name: `Rename ${driver.code}` });
+  const deleteDriver = row.getByRole('button', {
+    name: `Delete driver ${driver.code}`,
+  });
+
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    const message = `actions are laid out wrongly at ${String(width)}px`;
+    if (width < COLUMNS_FROM_WIDTH) {
+      await expect
+        .poll(
+          async () => {
+            const [rowBox, linkBox] = await boxesOf(row, newLink);
+            return rowBox.width - linkBox.width;
+          },
+          { message },
+        )
+        .toBe(0);
+    } else {
+      await expect
+        .poll(() => offsetBetweenCenters(newLink, rename), { message })
+        .toBeLessThanOrEqual(SAME_LINE_MAX_OFFSET);
+      await expect
+        .poll(() => offsetBetweenCenters(newLink, deleteDriver), { message })
+        .toBeLessThanOrEqual(SAME_LINE_MAX_OFFSET);
+    }
+  }
+});
+
+test('the question before revoking a device fits every width', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const driverCode = await addDriverWithTwoPhones(request, playwright, baseURL);
+  await logInOnAdminPage(page);
+  await page
+    .getByRole('button', {
+      name: `Revoke device 1 (Android · Chrome) of ${driverCode}`,
+    })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Revoke device', exact: true }),
+  ).toBeVisible();
+
+  await expectNoSidewaysScrollAtEveryWidth(page);
+});
+
+test('a driver list that could not load fits every width', async ({ page }) => {
+  await page.route('**/api/admin/drivers', (route) =>
+    route.fulfill({ status: 500 }),
+  );
+  await logInOnAdminPage(page);
+  await expect(
+    page.getByText('Could not load the drivers. Try again.'),
+  ).toBeVisible();
+
+  await expectNoSidewaysScrollAtEveryWidth(page);
+});
+
+test('route lists come after Drivers, stacked below 1024px and in columns from 1024px', async ({
+  page,
+  request,
+}) => {
+  const name = `${LONG_NAME} ${randomUUID().slice(0, 8)}`;
+  const driver = await createDriver(request, name);
+  await shareRouteList(
+    request,
+    driver.invite_link,
+    'unresolved-route-list.pdf',
+  );
+  await logInOnAdminPage(page);
+  const row = page
+    .getByRole('list', { name: 'Route lists' })
+    .getByRole('listitem')
+    .filter({ hasText: name });
+  const date = row.getByText('Sat 23 May 2026');
+  const toCheck = row.getByText('1 to check');
+
+  await expect
+    .poll(() =>
+      verticalDistance(
+        page.getByRole('heading', { name: 'Drivers' }),
+        page.getByRole('heading', { name: 'Route lists' }),
+      ),
+    )
+    .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoSidewaysScroll(page, width);
+    const message = `route list is laid out wrongly at ${String(width)}px`;
+    if (width < COLUMNS_FROM_WIDTH) {
+      await expect
+        .poll(() => verticalDistance(date, toCheck), { message })
+        .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
+    } else {
+      await expect
+        .poll(() => offsetBetweenCenters(date, toCheck), { message })
+        .toBeLessThanOrEqual(SAME_LINE_MAX_OFFSET);
+    }
+  }
+});
+
+async function linesOfPhrase(paragraph: Locator, phrase: RegExp) {
+  return paragraph.evaluate((element, source) => {
+    const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+      const match = new RegExp(source).exec(text.textContent ?? '');
+      if (match) {
+        const range = document.createRange();
+        range.setStart(text, match.index);
+        range.setEnd(text, match.index + match[0].length);
+        return range.getClientRects().length;
+      }
+    }
+    return 0;
+  }, phrase.source);
+}
+
+test('each date of a device stays on one line on a phone', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const driverCode = await addDriverWithTwoPhones(request, playwright, baseURL);
+  await logInOnAdminPage(page);
+  const dates = page
+    .getByRole('listitem')
+    .filter({ hasText: driverCode })
+    .locator('p')
+    .filter({ hasText: 'Last seen' })
+    .first();
+
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => linesOfPhrase(dates, /Joined \d+ \w+ \d{4}/))
+      .toBe(1);
+    await expect
+      .poll(() => linesOfPhrase(dates, /Last seen \d+ \w+ \d{4}/))
+      .toBe(1);
+  }
+});
+
+test('a phone model code stays on one line on a 320px phone', async ({
+  page,
+  request,
+  playwright,
+  baseURL,
+}) => {
+  const driver = await createDriver(request, LONG_NAME);
+  await joinByApi(playwright, baseURL, driver.invite_link, SAMSUNG_APP);
+  await logInOnAdminPage(page);
+  await page.setViewportSize({ width: 320, height: 900 });
+
+  const model = page
+    .getByRole('listitem')
+    .filter({ hasText: driver.code })
+    .locator('p')
+    .filter({ hasText: 'SM-A546B' });
+
+  await expect.poll(() => linesOfPhrase(model, /SM-A546B/)).toBe(1);
 });

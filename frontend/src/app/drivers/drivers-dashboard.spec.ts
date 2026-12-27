@@ -8,6 +8,9 @@ import { TestBed } from '@angular/core/testing';
 import {
   findButton,
   getButton,
+  hasSpinner,
+  readBusyStatuses,
+  readErrors,
   settle,
   typeInto,
 } from '../testing/page-actions';
@@ -42,9 +45,9 @@ function withDevices(userAgents: string[]): DriverOverview {
     })),
     usage: {
       last_active: '2026-12-08T11:00:00Z',
-      days: 3,
-      tokens: 12500,
-      cost: 0.42,
+      days: 0,
+      tokens: 0,
+      cost: 0,
     },
   };
 }
@@ -53,10 +56,16 @@ function readDevices(page: HTMLElement): string[][] {
   return Array.from(
     page.querySelectorAll('ul[aria-label="Drivers"] ul > li'),
   ).map((device) =>
-    Array.from(device.children)
-      .filter((line) => line.tagName !== 'APP-REVOKE-DEVICE-BUTTON')
-      .map((line) => line.textContent.trim()),
+    Array.from(device.querySelectorAll(':scope > div > p')).map((line) =>
+      line.textContent.trim(),
+    ),
   );
+}
+
+function flushNoRouteLists(http: HttpTestingController): void {
+  for (const request of http.match('/api/days')) {
+    request.flush([]);
+  }
 }
 
 async function renderDashboard(drivers: DriverOverview[]) {
@@ -67,6 +76,7 @@ async function renderDashboard(drivers: DriverOverview[]) {
   fixture.detectChanges();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne('/api/admin/drivers').flush(drivers);
+  flushNoRouteLists(http);
   await settle();
   return { page: fixture.nativeElement as HTMLElement, http };
 }
@@ -82,9 +92,9 @@ function getCreateButton(page: HTMLElement): HTMLButtonElement {
 function readDriverRows(page: HTMLElement): string[][] {
   return Array.from(page.querySelectorAll('ul[aria-label="Drivers"] > li')).map(
     (row) =>
-      Array.from(row.children)
-        .filter((cell) => cell.tagName !== 'APP-DRIVER-ACTIONS')
-        .map((cell) => (cell.lastElementChild ?? cell).textContent.trim()),
+      Array.from(row.querySelectorAll('p'))
+        .filter((line) => !line.closest('app-driver-actions'))
+        .map((line) => line.textContent.trim()),
   );
 }
 
@@ -98,15 +108,15 @@ async function reloadDrivers(
 }
 
 describe('DriversDashboard', () => {
-  it('lists drivers by driver code and name', async () => {
+  it('lists each driver by name over driver code', async () => {
     const { page } = await renderDashboard([
       withoutDevices('D001', 'Anna'),
       withoutDevices('D002', 'Bram'),
     ]);
 
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00'],
-      ['D002', 'Bram', 'No devices', 'Never', '0', '0', '€0.00'],
+      ['Anna', 'D001', 'No devices. Send a new link.', 'Never'],
+      ['Bram', 'D002', 'No devices. Send a new link.', 'Never'],
     ]);
   });
 
@@ -121,27 +131,98 @@ describe('DriversDashboard', () => {
     ]);
   });
 
+  it('shows the driver app as Android app with the phone model', async () => {
+    const { page } = await renderDashboard([
+      withDevices([
+        'NewspaperRouter/0.1.0 (Android 16; Pixel 9)',
+        'NewspaperRouter/0.1.0 (Android 14; moto g(7) power)',
+      ]),
+    ]);
+
+    expect(readDevices(page).map(([device]) => device)).toEqual([
+      'Android app · Pixel 9',
+      'Android app · moto g(7) power',
+    ]);
+  });
+
+  it('shows only Android app when the phone model is not known', async () => {
+    const { page } = await renderDashboard([
+      withDevices(['NewspaperRouter/0.1.0 (Android 16; unknown)']),
+    ]);
+
+    expect(readDevices(page)[0]?.[0]).toBe('Android app');
+  });
+
   it('calls a device it cannot read an unknown device', async () => {
     const { page } = await renderDashboard([withDevices(['curl/8.5.0'])]);
 
     expect(readDevices(page)[0]?.[0]).toBe('Unknown device');
   });
 
-  it('shows when the driver was last active and their days, tokens and cost', async () => {
+  it('shows when the driver was last active and no days, tokens or cost', async () => {
     const { page } = await renderDashboard([withDevices([ANDROID_CHROME])]);
 
-    expect(readDriverRows(page)[0]?.slice(3, 7)).toEqual([
-      '8 Dec 2026',
-      '3',
-      '12,500',
-      '€0.42',
-    ]);
+    expect(readDriverRows(page)[0]?.slice(-1)).toEqual(['8 Dec 2026']);
+    expect(page.textContent).toContain('Last active');
+    expect(page.textContent).not.toMatch(/Days|Tokens|Cost|€/);
   });
 
-  it('says so when there are no drivers yet', async () => {
+  it('tells how to add the first driver when there are none', async () => {
     const { page } = await renderDashboard([]);
 
-    expect(page.textContent).toContain('No drivers yet.');
+    expect(page.textContent).toContain(
+      'No drivers yet. Type a name under New driver to make the first invite link.',
+    );
+  });
+
+  it('says with a spinner that the drivers are loading until the list arrives', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(DriversDashboard);
+    fixture.detectChanges();
+
+    expect(readBusyStatuses(fixture.nativeElement as HTMLElement)).toContain(
+      'Loading drivers…',
+    );
+  });
+
+  it('says the drivers could not load and loads them again on Try again', async () => {
+    const { page, http } = await renderDashboard([]);
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush({ code: 'D001', name: 'Anna', invite_link: INVITE_LINK });
+    TestBed.inject(ApplicationRef).tick();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+
+    expect(readErrors(page)).toEqual([
+      'Could not load the drivers. Try again.',
+    ]);
+    getButton(page, 'Try again').click();
+    await reloadDrivers(http, [withoutDevices('D001', 'Anna')]);
+    expect(page.textContent).toContain('Anna');
+    expect(readErrors(page)).toEqual([]);
+  });
+
+  it('shows a spinner beside Drivers while the list is fetched again', async () => {
+    const { page, http } = await renderDashboard([]);
+
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    http
+      .expectOne('/api/admin/drivers')
+      .flush({ code: 'D001', name: 'Anna', invite_link: INVITE_LINK });
+    TestBed.inject(ApplicationRef).tick();
+
+    http.expectOne('/api/admin/drivers');
+    expect(
+      hasSpinner(page.querySelector('#drivers-title')?.parentElement),
+    ).toBe(true);
   });
 
   it('keeps Create driver disabled until a name is typed', async () => {
@@ -162,9 +243,19 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not create the driver. Try again.',
-    );
+    ]);
+  });
+
+  it('shows a spinner on Create driver while the driver is being made', async () => {
+    const { page } = await renderDashboard([]);
+
+    typeInto(page, '#driver-name', 'Anna');
+    getCreateButton(page).click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(hasSpinner(getButton(page, 'Creating…'))).toBe(true);
   });
 
   it('creates a driver, shows its invite link and lists it', async () => {
@@ -184,7 +275,7 @@ describe('DriversDashboard', () => {
 
     expect(page.textContent).toContain(INVITE_LINK);
     expect(readDriverRows(page)).toEqual([
-      ['D001', 'Anna', 'No devices', 'Never', '0', '0', '€0.00'],
+      ['Anna', 'D001', 'No devices. Send a new link.', 'Never'],
     ]);
     expect(page.querySelector<HTMLInputElement>('#driver-name')?.value).toBe(
       '',
@@ -228,6 +319,7 @@ describe('DriversDashboard', () => {
     TestBed.inject(ApplicationRef).tick();
 
     expect(getButton(page, 'New link').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'New link'))).toBe(true);
   });
 
   it('tells the admin when the new link could not be made', async () => {
@@ -241,16 +333,53 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain('Could not make a new link. Try again.');
+    expect(readErrors(page)).toEqual(['Could not make a new link. Try again.']);
     expect(getButton(page, 'New link').disabled).toBe(false);
   });
 
-  it('revokes one device and shows the list without it', async () => {
+  it('asks before revoking a device and goes back to Revoke on Cancel', async () => {
+    const { page, http } = await renderDashboard([
+      withDevices(['NewspaperRouter/0.1.0 (Android 16; Pixel 9)']),
+    ]);
+    document.body.append(page);
+
+    getButton(page, 'Revoke').click();
+    await settle();
+
+    http.expectNone('/api/admin/drivers/D001/devices/1');
+    expect(document.activeElement?.textContent.trim()).toBe(
+      'Revoke Pixel 9 of Anna? This device loses access at once.',
+    );
+    getButton(page, 'Cancel').click();
+    await settle();
+    expect(page.textContent).not.toContain('loses access at once');
+    expect(document.activeElement?.textContent.trim()).toBe('Revoke');
+    page.remove();
+  });
+
+  it('keeps Revoke device disabled while the device is being revoked', async () => {
+    const { page, http } = await renderDashboard([
+      withDevices([ANDROID_CHROME]),
+    ]);
+    getButton(page, 'Revoke').click();
+    await settle();
+
+    getButton(page, 'Revoke device').click();
+    TestBed.inject(ApplicationRef).tick();
+
+    http.expectOne('/api/admin/drivers/D001/devices/1');
+    expect(getButton(page, 'Revoking…').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Revoking…'))).toBe(true);
+  });
+
+  it('revokes one device after the confirm step and shows the list without it', async () => {
     const { page, http } = await renderDashboard([
       withDevices([ANDROID_CHROME, IPHONE_SAFARI]),
     ]);
 
     getButton(page, 'Revoke').click();
+    await settle();
+    getButton(page, 'Revoke device').click();
     const revoke = http.expectOne('/api/admin/drivers/D001/devices/1');
     expect(revoke.request.method).toBe('DELETE');
     revoke.flush(null, { status: 204, statusText: 'No Content' });
@@ -281,14 +410,21 @@ describe('DriversDashboard', () => {
     ]);
 
     getButton(page, 'Revoke').click();
+    await settle();
+    getButton(page, 'Revoke device').click();
     http
       .expectOne('/api/admin/drivers/D001/devices/1')
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not revoke the device. Try again.',
-    );
+    ]);
+    getButton(page, 'Cancel').click();
+    await settle();
+    getButton(page, 'Revoke').click();
+    await settle();
+    expect(readErrors(page)).toEqual([]);
   });
 
   it('asks to confirm before deleting a driver and can be cancelled', async () => {
@@ -343,9 +479,9 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not delete the driver. Try again.',
-    );
+    ]);
   });
 
   it('renames a driver from their current name', async () => {
@@ -366,7 +502,18 @@ describe('DriversDashboard', () => {
     rename.flush({ code: 'D001', name: 'Anne' });
     await reloadDrivers(http, [withoutDevices('D001', 'Anne')]);
 
-    expect(readDriverRows(page)[0]?.slice(0, 2)).toEqual(['D001', 'Anne']);
+    expect(readDriverRows(page)[0]?.slice(0, 2)).toEqual(['Anne', 'D001']);
+  });
+
+  it('shows a spinner on Save name while the new name is being saved', async () => {
+    const { page } = await renderDashboard([withoutDevices('D001', 'Anna')]);
+
+    getButton(page, 'Rename').click();
+    await settle();
+    getButton(page, 'Save name').click();
+    TestBed.inject(ApplicationRef).tick();
+
+    expect(hasSpinner(getButton(page, 'Saving…'))).toBe(true);
   });
 
   it('keeps Save name disabled while the new name is blank', async () => {
@@ -392,8 +539,8 @@ describe('DriversDashboard', () => {
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await settle();
 
-    expect(page.textContent).toContain(
+    expect(readErrors(page)).toEqual([
       'Could not rename the driver. Try again.',
-    );
+    ]);
   });
 });

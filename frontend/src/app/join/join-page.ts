@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DriverMessage } from '../access/driver-message';
+import { Spinner } from '../messages/spinner';
 import { DriverAccess } from './driver-access';
 
 type JoinState =
@@ -37,7 +38,7 @@ const REFUSED_STATES: Partial<Record<number, JoinState>> = {
 
 @Component({
   selector: 'app-join-page',
-  imports: [DriverMessage],
+  imports: [DriverMessage, Spinner],
   template: `
     <app-driver-message [heading]="message().heading" [text]="message().text">
       @if (state() === 'ready') {
@@ -48,6 +49,8 @@ const REFUSED_STATES: Partial<Record<number, JoinState>> = {
         >
           Join on this browser
         </button>
+      } @else if (state() === 'joining' || state() === 'joined') {
+        <app-spinner class="mt-6 h-14 items-center sm:self-start" />
       }
     </app-driver-message>
   `,

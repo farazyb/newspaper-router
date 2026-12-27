@@ -41,26 +41,24 @@ type Step = 'choosing' | 'renaming' | 'deleting';
           [driverCode]="driver().code"
           (made)="newLinkMade.emit($event)"
         />
-        <div class="flex gap-4 lg:justify-end">
-          <button
-            #renameButton
-            type="button"
-            class="text-button"
-            [attr.aria-label]="'Rename ' + driver().code"
-            (click)="step.set('renaming')"
-          >
-            Rename
-          </button>
-          <button
-            #deleteButton
-            type="button"
-            class="text-button"
-            [attr.aria-label]="'Delete driver ' + driver().code"
-            (click)="step.set('deleting')"
-          >
-            Delete driver
-          </button>
-        </div>
+        <button
+          #renameButton
+          type="button"
+          class="text-button"
+          [attr.aria-label]="'Rename ' + driver().code"
+          (click)="step.set('renaming')"
+        >
+          Rename
+        </button>
+        <button
+          #deleteButton
+          type="button"
+          class="text-button"
+          [attr.aria-label]="'Delete driver ' + driver().code"
+          (click)="step.set('deleting')"
+        >
+          Delete driver
+        </button>
       }
     }
   `,
@@ -81,7 +79,7 @@ export class DriverActions {
   protected readonly step = signal<Step>('choosing');
   protected readonly hostClass = computed(() =>
     this.step() === 'choosing'
-      ? 'col-span-full flex flex-col gap-1 lg:col-span-1'
+      ? 'col-span-full flex flex-wrap gap-x-4 gap-y-1 lg:col-span-1 lg:-mt-2.5 lg:justify-end'
       : 'col-span-full',
   );
 

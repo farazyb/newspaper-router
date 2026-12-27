@@ -4,11 +4,17 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { appRoutes } from '../app.routes';
-import { findButton, getButton, settle } from '../testing/page-actions';
+import {
+  findButton,
+  getButton,
+  hasSpinner,
+  settle,
+} from '../testing/page-actions';
 
 async function openInviteLink(url: string): Promise<{
   harness: RouterTestingHarness;
@@ -97,6 +103,7 @@ describe('JoinPage', () => {
     expect(harness.routeNativeElement?.textContent).toContain(
       'Setting up this browser.',
     );
+    expect(hasSpinner(harness.routeNativeElement)).toBe(true);
   });
 
   it('tells the driver they are in when the server accepts the link', async () => {
@@ -120,6 +127,7 @@ describe('JoinPage', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
     expect(TestBed.inject(Location).path(true)).toBe('');
+    TestBed.inject(ApplicationRef).tick();
     http.expectOne('/api/me');
   });
 

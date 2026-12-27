@@ -119,6 +119,7 @@ One family, round:
 - **Status dot:** 8px circle in `ok`/`warn`/`hair`, always beside text.
 - **Icon tile:** 40–44px, radius 12, `alt` fill.
 - **Tabs (segmented):** pills inside dark surface; selected = `on-dark` fill + `dark` text, others transparent + `on-dark` text.
+- **Spinner:** 20px ring, 2.4 stroke, current text colour, shown while something loads or is sent, beside its words or inside its button. One turn per second; still when reduced motion is on.
 - **Icons:** stroke icons, 1.8–2.4 stroke, round caps/joins, in current text colour. No emoji, no filled icon sets.
 
 ## Motion

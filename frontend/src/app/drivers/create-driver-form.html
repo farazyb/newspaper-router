@@ -13,10 +13,12 @@
       class="button button-primary flex-[1_0_auto]"
       [disabled]="creation.isRunning() || driverForm().invalid()"
     >
-      {{ creation.isRunning() ? 'Creating…' : 'Create driver' }}
+      @if (creation.isRunning()) {
+      <app-spinner />
+      } {{ creation.isRunning() ? 'Creating…' : 'Create driver' }}
     </button>
   </div>
   @if (creation.errorMessage()) {
-  <p class="error" role="alert">{{ creation.errorMessage() }}</p>
+  <app-error-message>{{ creation.errorMessage() }}</app-error-message>
   }
 </form>
