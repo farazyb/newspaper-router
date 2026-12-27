@@ -7,6 +7,11 @@
   "targets": {
     "e2e": {
       "command": "playwright test",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/android/app/src/androidTest/assets/*.pdf"
+      ],
       "options": {
         "cwd": "e2e"
       },
