@@ -1,4 +1,4 @@
-"""Fake PDOK Locatieserver for the Android device test: answers searches with saved PDOK answers.
+"""Fake PDOK Locatieserver for the Android device test and the end-to-end tests: answers searches with saved PDOK answers.
 
 Run with `uv run python backend/tests/fake_pdok.py <port>` and point the backend's `PDOK_URL` at it.
 """
