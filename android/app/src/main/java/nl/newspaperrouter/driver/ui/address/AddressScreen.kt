@@ -175,6 +175,10 @@ private fun SuggestionRow(suggestion: Suggestion, selected: Boolean, enabled: Bo
     }
 }
 
+/**
+ * The field for another address. It carries its name as a content description only while empty: TalkBack would read
+ * the description instead of the typed address.
+ */
 @Composable
 private fun OtherAddress(state: AddressUiState, onType: (String) -> Unit, onSearch: () -> Unit) {
     val focus = LocalFocusManager.current
@@ -188,7 +192,6 @@ private fun OtherAddress(state: AddressUiState, onType: (String) -> Unit, onSear
         OutlinedTextField(
             value = state.typed,
             onValueChange = onType,
-            // TalkBack would read a content description instead of the typed address.
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { if (state.typed.isEmpty()) contentDescription = label },
