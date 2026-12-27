@@ -9,6 +9,7 @@ from typing import Any
 from backend.database import transaction
 from backend.days.domain.route_list import RouteList
 from backend.days.domain.stop import Stop
+from backend.days.domain.title import Title
 from backend.days.ports.day_repository import DayRepository
 from conftest import MemoryAddressRegister, MemoryTables
 from fastapi import FastAPI
@@ -278,7 +279,7 @@ def test_a_stop_that_has_an_address_keeps_it_when_its_line_is_resolved(
     pick(anna, day_id, AUDRE_LORDESTRAAT_1_B.bag_address_id)
     own_address = LISELOTT_LINSENHOFFSTRAAT_3.to_delivery_point()
     looked_up_before_the_pick = Stop(
-        street=STREET, number="1", titles=["NRC"], delivery_point=own_address
+        street=STREET, number="1", titles=[Title(code="NRC")], delivery_point=own_address
     )
     saved_day(day_repository, 2, "Almere", looked_up_before_the_pick)
 
@@ -292,7 +293,7 @@ def test_a_stop_saved_unresolved_after_its_line_was_resolved_takes_that_address(
 ) -> None:
     anna = join_phone(app, logged_in_client, "Anna")
     pick(anna, share_unresolved(anna), AUDRE_LORDESTRAAT_1_B.bag_address_id)
-    read_before_the_pick = Stop(street=STREET, number="1", titles=["NRC"])
+    read_before_the_pick = Stop(street=STREET, number="1", titles=[Title(code="NRC")])
 
     day = saved_day(day_repository, 1, "Almere", read_before_the_pick)
 

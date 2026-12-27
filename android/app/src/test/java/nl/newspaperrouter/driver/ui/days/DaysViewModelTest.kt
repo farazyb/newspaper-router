@@ -79,6 +79,21 @@ class DaysViewModelTest {
     }
 
     @Test
+    fun `a first load that answers after an upload does not hide the uploaded day`() = runTest(dispatcher) {
+        val repository = SlowFirstLoadRepository()
+        val viewModel = viewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+        viewModel.upload(file)
+        advanceUntilIdle()
+
+        repository.firstAnswer.complete(emptyList())
+        advanceUntilIdle()
+
+        assertEquals(listOf(almerePoort), viewModel.uiState.value.days)
+    }
+
+    @Test
     fun `shows uploading while the server has not answered`() = runTest(dispatcher) {
         val viewModel = viewModel(HangingRepository())
 
@@ -177,6 +192,15 @@ class DaysViewModelTest {
 
     private fun viewModel(repository: DaysRepository) =
         DaysViewModel(repository, FakeDriverRepository(DriverCode("D001")), { byteArrayOf(7, 8) }, dispatcher)
+
+    private class SlowFirstLoadRepository : DaysRepository {
+        val firstAnswer = CompletableDeferred<List<Day>>()
+        private var fetches = 0
+
+        override suspend fun fetchDays() = if (fetches++ == 0) firstAnswer.await() else listOf(almerePoort)
+
+        override suspend fun upload(pdf: ByteArray) = UploadResult.UPLOADED
+    }
 
     private class HangingRepository : DaysRepository {
         val answer = CompletableDeferred<UploadResult>()

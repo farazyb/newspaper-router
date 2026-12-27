@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from backend.days.domain.day import Day
 from backend.days.domain.delivery_point import DeliveryPoint
 from backend.days.domain.house_number import read_house_number
+from backend.days.domain.mutation import Mutation
 from backend.days.domain.route_list import RouteList
 from backend.days.ports.address_register import AddressRegister
 from backend.days.ports.day_repository import DayRepository
@@ -26,11 +27,13 @@ def share_route_list(
     """Read the PDF in memory, link each stop to its delivery point and save the day.
 
     The PDF itself is never kept. A stop whose line has no exact BAG match is saved unresolved.
+    A stop an AF mutation names is flagged as a new subscriber; the day lists the other
+    mutation lines.
     Raise NotARouteListError, DistrictNotFoundError or AddressRegisterUnavailableError,
     saving nothing, when the file is not a route list, its district is unknown or the
     register does not answer.
     """
-    route_list = parse_route_list(pdf)
+    route_list, mutations = parse_route_list(pdf)
     municipality = find_municipality(route_list, day_repository, address_register)
     lines = list(dict.fromkeys((stop.street, stop.number) for stop in route_list.stops))
     points = resolve_lines(municipality, lines, day_repository, address_register)
@@ -38,9 +41,28 @@ def share_route_list(
         stop.model_copy(update={"delivery_point": points[stop.street, stop.number]})
         for stop in route_list.stops
     ]
-    return day_repository.save_day(
-        driver_id, route_list.model_copy(update={"stops": stops}), municipality
-    )
+    linked = route_list.model_copy(update={"stops": stops})
+    return day_repository.save_day(driver_id, flag_new_subscribers(linked, mutations), municipality)
+
+
+def flag_new_subscribers(route_list: RouteList, mutations: list[Mutation]) -> RouteList:
+    """Flag the stops an AF mutation names and list the mutation lines that flagged none."""
+    stops = [
+        stop.model_copy(
+            update={
+                "new_subscriber": any(
+                    mutation.announces_new_subscriber_at(stop) for mutation in mutations
+                )
+            }
+        )
+        for stop in route_list.stops
+    ]
+    listed = [
+        mutation.text
+        for mutation in mutations
+        if not any(mutation.announces_new_subscriber_at(stop) for stop in route_list.stops)
+    ]
+    return route_list.model_copy(update={"stops": stops, "mutations": listed})
 
 
 def find_municipality(

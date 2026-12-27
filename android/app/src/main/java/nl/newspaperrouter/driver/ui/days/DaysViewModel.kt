@@ -29,6 +29,7 @@ class DaysViewModel(
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(DaysUiState())
     private val uploading = Mutex()
+    private val loading = Mutex()
     private var lastPdf: ByteArray? = null
 
     /** Current screen state. */
@@ -78,7 +79,7 @@ class DaysViewModel(
         lastPdf?.let { pdf -> viewModelScope.launch(dispatcher) { send(pdf) } }
     }
 
-    private suspend fun load() {
+    private suspend fun load() = loading.withLock {
         val days = repository.fetchDays()
         val driverCode = driverRepository.fetchDriverCode()
         mutableUiState.update {

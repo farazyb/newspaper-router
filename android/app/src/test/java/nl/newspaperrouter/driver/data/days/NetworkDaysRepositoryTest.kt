@@ -26,16 +26,22 @@ class NetworkDaysRepositoryTest {
     }
 
     @Test
-    fun `reads the days with their stops and delivery points in server order`() = runTest {
+    fun `reads the days with their stops, newspaper lines and mutations in server order`() = runTest {
         server.enqueue(
             MockResponse.Builder().body(
                 """[{"id":7,"driver_code":"D001","district_code":"1315 900","district_name":"Almere Poort",
                 |"delivery_date":"2026-05-23","stops":[
-                |{"street":"MARKERKANT 12","number":"6 20","titles":["HFD","HP"],"delivery_point":
+                |{"street":"MARKERKANT 12","number":"6 20","titles":[
+                |{"code":"HFD","count":null,"days":"","name":""},
+                |{"code":"HP","count":3,"days":"DO-ZA","name":"De Boer"}],
+                |"notes":["achter het hek"],"new_subscriber":true,"delivery_point":
                 |{"bag_address_id":"0034200000043263","street":"Markerkant 12","number":6,"letter":"",
                 |"addition":"20","postcode":"1314AK","city":"Almere","latitude":52.38640144,
                 |"longitude":5.21572058}},
-                |{"street":"TESTSTRAAT","number":"307","titles":["NRC"],"delivery_point":null}]}]
+                |{"street":"TESTSTRAAT","number":"307",
+                |"titles":[{"code":"NRC","count":null,"days":"","name":""}],
+                |"notes":[],"new_subscriber":false,"delivery_point":null}],
+                |"mutations":["XX · 23-05-2026 · TEL · 1 · ZA · Testlaan 8, ALMERE · Smit"]}]
                 """.trimMargin(),
             ).build(),
         )
@@ -52,12 +58,15 @@ class NetworkDaysRepositoryTest {
                         Stop(
                             "MARKERKANT 12",
                             "6 20",
-                            listOf("HFD", "HP"),
+                            listOf(Title("HFD"), Title("HP", 3, "DO-ZA", "De Boer")),
                             DeliveryPoint("Markerkant 12", 6, "", "20", "1314AK", "Almere"),
+                            listOf("achter het hek"),
+                            newSubscriber = true,
                         ),
-                        Stop("TESTSTRAAT", "307", listOf("NRC")),
+                        Stop("TESTSTRAAT", "307", listOf(Title("NRC"))),
                     ),
                     id = 7,
+                    mutations = listOf("XX · 23-05-2026 · TEL · 1 · ZA · Testlaan 8, ALMERE · Smit"),
                 ),
             ),
             days,

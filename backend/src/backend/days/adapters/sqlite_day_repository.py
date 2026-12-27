@@ -100,24 +100,35 @@ class SqliteDayRepository:
         with transaction(self.database_path) as connection:
             remember_municipality(connection, route_list.district_code, municipality)
             day_id = connection.execute(
-                "INSERT INTO days (driver_id, district_code, district_name, delivery_date)"
-                " VALUES (?, ?, ?, ?)"
+                "INSERT INTO days (driver_id, district_code, district_name, delivery_date,"
+                " mutations) VALUES (?, ?, ?, ?, ?)"
                 " ON CONFLICT (driver_id, district_code, delivery_date)"
-                " DO UPDATE SET district_name = excluded.district_name RETURNING id",
+                " DO UPDATE SET district_name = excluded.district_name,"
+                " mutations = excluded.mutations RETURNING id",
                 (
                     driver_id,
                     route_list.district_code,
                     route_list.district_name,
                     route_list.delivery_date.isoformat(),
+                    json.dumps(route_list.mutations),
                 ),
             ).fetchone()["id"]
             connection.execute("DELETE FROM stops WHERE day_id = ?", (day_id,))
             for position, stop in enumerate(route_list.stops):
                 point_id = self.save_line(connection, municipality, stop)
                 connection.execute(
-                    "INSERT INTO stops (day_id, position, street, number, titles,"
-                    " delivery_point_id) VALUES (?, ?, ?, ?, ?, ?)",
-                    (day_id, position, stop.street, stop.number, json.dumps(stop.titles), point_id),
+                    "INSERT INTO stops (day_id, position, street, number, titles, notes,"
+                    " new_subscriber, delivery_point_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        day_id,
+                        position,
+                        stop.street,
+                        stop.number,
+                        json.dumps([title.model_dump() for title in stop.titles]),
+                        json.dumps(stop.notes),
+                        stop.new_subscriber,
+                        point_id,
+                    ),
                 )
             return read_days(connection, "WHERE days.id = ?", (day_id,))[0]
 
@@ -200,10 +211,10 @@ def read_days(
     """
     rows = connection.execute(
         "WITH listed AS (SELECT days.id, drivers.code AS driver_code, district_code,"
-        " district_name, delivery_date"
+        " district_name, delivery_date, mutations"
         f" FROM days JOIN drivers ON drivers.id = days.driver_id {selection})"
         " SELECT listed.*, stops.street AS printed_street, stops.number AS printed_number,"
-        " titles, delivery_point_id, bag_address_id, delivery_points.street,"
+        " titles, notes, new_subscriber, delivery_point_id, bag_address_id, delivery_points.street,"
         " delivery_points.number, letter, addition, postcode, city, latitude, longitude"
         " FROM listed JOIN stops ON stops.day_id = listed.id"
         " LEFT JOIN delivery_points ON delivery_points.id = stops.delivery_point_id"
@@ -222,6 +233,7 @@ def read_day(rows: list[sqlite3.Row]) -> Day:
         district_name=first["district_name"],
         delivery_date=date.fromisoformat(first["delivery_date"]),
         stops=[read_stop(row) for row in rows],
+        mutations=json.loads(first["mutations"]),
     )
 
 
@@ -235,5 +247,7 @@ def read_stop(row: sqlite3.Row) -> Stop:
         street=row["printed_street"],
         number=row["printed_number"],
         titles=json.loads(row["titles"]),
+        notes=json.loads(row["notes"]),
+        new_subscriber=row["new_subscriber"],
         delivery_point=point,
     )

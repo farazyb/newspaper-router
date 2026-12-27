@@ -1,21 +1,8 @@
 from backend.days.adapters.http import MAX_UPLOAD_BYTES
-from conftest import create_invite_code, open_on_phone
+from conftest import PDF, join_phone, share
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from route_list_pdf import Line, Street, build_route_list_pdf
-
-PDF = {"Content-Type": "application/pdf"}
-
-
-def share(phone: TestClient, pdf: bytes) -> tuple[int, dict[str, object]]:
-    response = phone.post("/api/days", content=pdf, headers=PDF)
-    return response.status_code, response.json()
-
-
-def join_phone(app: FastAPI, admin: TestClient, name: str) -> TestClient:
-    phone = open_on_phone(app)
-    phone.post("/api/join", json={"code": create_invite_code(admin, name)})
-    return phone
 
 
 def almere_poort(
@@ -27,6 +14,17 @@ def almere_poort(
         code=code,
         date_text=date_text,
     )
+
+
+def unresolved_stop(number: str, code: str) -> dict[str, object]:
+    return {
+        "street": "TESTSTRAAT",
+        "number": number,
+        "titles": [{"code": code, "count": None, "days": "", "name": ""}],
+        "notes": [],
+        "new_subscriber": False,
+        "delivery_point": None,
+    }
 
 
 def test_sharing_a_route_list_returns_its_day_with_stops_in_pdf_order(
@@ -44,9 +42,10 @@ def test_sharing_a_route_list_returns_its_day_with_stops_in_pdf_order(
         "district_name": "Almere Poort",
         "delivery_date": "2026-05-23",
         "stops": [
-            {"street": "TESTSTRAAT", "number": "317", "titles": ["HFD"], "delivery_point": None},
-            {"street": "TESTSTRAAT", "number": "331", "titles": ["NRC"], "delivery_point": None},
+            unresolved_stop("317", "HFD"),
+            unresolved_stop("331", "NRC"),
         ],
+        "mutations": [],
     }
 
 
