@@ -221,6 +221,18 @@ class AddressScreenTest {
         composeRule.onNodeWithText("Skip this stop").assertDoesNotExist()
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-h420dp")
+    fun `scrolls the field clear of the bar on a screen as short as with the keyboard open`() {
+        showScreen(FakeAddressRepository())
+
+        composeRule.onNodeWithContentDescription(OTHER).performScrollTo()
+
+        val field = composeRule.onNodeWithContentDescription(OTHER).getUnclippedBoundsInRoot()
+        val message = composeRule.onNodeWithText(COUNTS).getUnclippedBoundsInRoot()
+        assertTrue("field behind the bar", field.bottom <= message.top)
+    }
+
     private fun showLookupThatFails(failure: SearchResult) {
         showScreen(FakeAddressRepository(mutableListOf(failure, SearchResult.Found(drukkerslaan))))
     }
