@@ -33,7 +33,7 @@ test('admin sees the route lists drivers shared, with the addresses left to chec
   const routeLists = page.getByRole('list', { name: 'Route lists' });
   const rows = routeLists.getByRole('listitem');
   await expect(rows.filter({ hasText: joris })).toContainText(
-    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 2.*1 to check/s,
+    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 3.*2 to check/s,
   );
   await expect(rows.filter({ hasText: mina })).toContainText(
     /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 1.*1 to check/s,
