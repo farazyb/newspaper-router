@@ -10,12 +10,13 @@ import {
 } from '@angular/core';
 import { form, FormField, pattern } from '@angular/forms/signals';
 import { ErrorMessage } from '../messages/error-message';
+import { Spinner } from '../messages/spinner';
 import { Driver, Drivers } from './drivers';
 import { PendingAction } from './pending-action';
 
 @Component({
   selector: 'app-rename-driver-form',
-  imports: [ErrorMessage, FormField],
+  imports: [ErrorMessage, FormField, Spinner],
   template: `
     <form (submit)="renameDriver($event)">
       <label [for]="'driver-name-' + driver().code">
@@ -35,6 +36,9 @@ import { PendingAction } from './pending-action';
           class="button button-secondary max-sm:flex-1"
           [disabled]="rename.isRunning() || nameForm().invalid()"
         >
+          @if (rename.isRunning()) {
+            <app-spinner />
+          }
           {{ rename.isRunning() ? 'Saving…' : 'Save name' }}
         </button>
         <button type="button" class="text-button" (click)="cancelled.emit()">

@@ -1,6 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ErrorMessage } from '../messages/error-message';
+import { LoadFailure } from '../messages/load-failure';
+import { LoadingMessage } from '../messages/loading-message';
+import { Spinner } from '../messages/spinner';
+import { RouteListsCard } from '../route-lists/route-lists-card';
 import { CreateDriverForm } from './create-driver-form';
 import { DriverList } from './driver-list';
 import { DriverInviteLink, Drivers } from './drivers';
@@ -8,7 +11,15 @@ import { InviteLinkPanel } from './invite-link-panel';
 
 @Component({
   selector: 'app-drivers-dashboard',
-  imports: [CreateDriverForm, DriverList, ErrorMessage, InviteLinkPanel],
+  imports: [
+    CreateDriverForm,
+    DriverList,
+    InviteLinkPanel,
+    LoadFailure,
+    LoadingMessage,
+    RouteListsCard,
+    Spinner,
+  ],
   templateUrl: './drivers-dashboard.html',
   host: { class: 'grid grid-cols-1 items-start gap-6 lg:grid-cols-2' },
 })

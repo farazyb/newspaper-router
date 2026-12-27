@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Spinner } from '../messages/spinner';
 import { HealthService } from './health';
 
 interface RowStatus {
@@ -9,6 +10,7 @@ interface RowStatus {
 
 @Component({
   selector: 'app-status-panel',
+  imports: [Spinner],
   templateUrl: './status-panel.html',
 })
 export class StatusPanel {

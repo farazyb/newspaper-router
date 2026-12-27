@@ -2,13 +2,17 @@ import { Component, computed } from '@angular/core';
 import { currentUserResource, isServerFailure } from '../access/current-user';
 import { DriverMessage } from '../access/driver-message';
 import { ServerFailure } from '../access/server-failure';
+import { LoadingMessage } from '../messages/loading-message';
 
 @Component({
   selector: 'app-home-page',
-  imports: [DriverMessage, ServerFailure],
+  imports: [DriverMessage, LoadingMessage, ServerFailure],
   template: `
     @if (hasServerFailed()) {
-      <app-server-failure (retried)="currentUser.reload()" />
+      <app-server-failure
+        [retrying]="currentUser.isLoading()"
+        (retried)="currentUser.reload()"
+      />
     } @else if (currentUser.error()) {
       <app-driver-message
         heading="Ask your admin for an invite link"
@@ -16,6 +20,10 @@ import { ServerFailure } from '../access/server-failure';
       />
     } @else if (currentUser.hasValue()) {
       <app-driver-message heading="Welcome" [text]="welcomeText()" />
+    } @else {
+      <app-loading-message class="driver-screen justify-center">
+        <span class="sr-only">Loading…</span>
+      </app-loading-message>
     }
   `,
 })

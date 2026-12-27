@@ -6,8 +6,13 @@ import {
   expect,
   test,
 } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { logInOnAdminPage } from '../fixtures/admin';
-import { createDriver, test as joinedPhoneTest } from '../fixtures/driver';
+import {
+  createDriver,
+  shareRouteList,
+  test as joinedPhoneTest,
+} from '../fixtures/driver';
 
 const WIDTHS = [320, 375, 639, 640, 768, 1023, 1024, 1280, 1920];
 const DRIVER_COLUMN_MAX_WIDTH = 512;
@@ -393,6 +398,49 @@ test('a driver list that could not load fits every width', async ({ page }) => {
   ).toBeVisible();
 
   await expectNoSidewaysScrollAtEveryWidth(page);
+});
+
+test('route lists come after Drivers, stacked below 1024px and in columns from 1024px', async ({
+  page,
+  request,
+}) => {
+  const name = `${LONG_NAME} ${randomUUID().slice(0, 8)}`;
+  const driver = await createDriver(request, name);
+  await shareRouteList(
+    request,
+    driver.invite_link,
+    'unresolved-route-list.pdf',
+  );
+  await logInOnAdminPage(page);
+  const row = page
+    .getByRole('list', { name: 'Route lists' })
+    .getByRole('listitem')
+    .filter({ hasText: name });
+  const date = row.getByText('Sat 23 May 2026');
+  const toCheck = row.getByText('1 to check');
+
+  await expect
+    .poll(() =>
+      verticalDistance(
+        page.getByRole('heading', { name: 'Drivers' }),
+        page.getByRole('heading', { name: 'Route lists' }),
+      ),
+    )
+    .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoSidewaysScroll(page, width);
+    const message = `route list is laid out wrongly at ${String(width)}px`;
+    if (width < COLUMNS_FROM_WIDTH) {
+      await expect
+        .poll(() => verticalDistance(date, toCheck), { message })
+        .toBeGreaterThan(SAME_ROW_MAX_OFFSET);
+    } else {
+      await expect
+        .poll(() => offsetBetweenCenters(date, toCheck), { message })
+        .toBeLessThanOrEqual(SAME_LINE_MAX_OFFSET);
+    }
+  }
 });
 
 async function linesOfPhrase(paragraph: Locator, phrase: RegExp) {

@@ -1,11 +1,43 @@
 import { type Request, expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { logInOnAdminPage } from '../fixtures/admin';
+import { createDriver, shareRouteList } from '../fixtures/driver';
 
 test('admin logs in and sees the dashboard @smoke', async ({ page }) => {
   await logInOnAdminPage(page);
 
   await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
   await expect(page.getByLabel('Password')).toBeHidden();
+});
+
+test('admin sees the route lists drivers shared, with the addresses left to check', async ({
+  page,
+  request,
+}) => {
+  const run = randomUUID().slice(0, 8);
+  const joris = `Joris Voorbeeld ${run}`;
+  const mina = `Mina Testman ${run}`;
+  await shareRouteList(
+    request,
+    (await createDriver(request, joris)).invite_link,
+    'route-list.pdf',
+  );
+  await shareRouteList(
+    request,
+    (await createDriver(request, mina)).invite_link,
+    'unresolved-route-list.pdf',
+  );
+
+  await logInOnAdminPage(page);
+
+  const routeLists = page.getByRole('list', { name: 'Route lists' });
+  const rows = routeLists.getByRole('listitem');
+  await expect(rows.filter({ hasText: joris })).toContainText(
+    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 2.*1 to check/s,
+  );
+  await expect(rows.filter({ hasText: mina })).toContainText(
+    /Sat 23 May 2026.*1315 900 Almere Poort.*Stops 1.*1 to check/s,
+  );
 });
 
 test.describe('light mode', () => {

@@ -5,7 +5,12 @@ import {
 } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { getButton, settle } from '../testing/page-actions';
+import {
+  getButton,
+  hasSpinner,
+  readBusyStatuses,
+  settle,
+} from '../testing/page-actions';
 import { HomePage } from './home-page';
 
 function renderHomePage(): {
@@ -24,6 +29,13 @@ function renderHomePage(): {
 }
 
 describe('HomePage', () => {
+  it('shows a spinner until it knows who is calling', () => {
+    const { page, http } = renderHomePage();
+
+    http.expectOne('/api/me');
+    expect(readBusyStatuses(page)).toEqual(['Loading…']);
+  });
+
   it('asks for an invite link when there is no session', async () => {
     const { page, http } = renderHomePage();
 
@@ -78,12 +90,14 @@ describe('HomePage', () => {
 
     getButton(page, 'Try again').click();
     TestBed.inject(ApplicationRef).tick();
+    expect(getButton(page, 'Try again').disabled).toBe(true);
+    expect(hasSpinner(getButton(page, 'Try again'))).toBe(true);
     http.expectOne('/api/me').flush({ role: 'driver', driver_code: 'D001' });
     await settle();
     expect(page.querySelector('h1')?.textContent).toBe('Welcome');
   });
 
-  it('shows nothing while it checks the session', () => {
+  it('shows no heading while it checks the session', () => {
     const { page, http } = renderHomePage();
 
     http.expectOne('/api/me');

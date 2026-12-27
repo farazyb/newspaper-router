@@ -1,9 +1,10 @@
-import { Component, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { Spinner } from '../messages/spinner';
 import { DriverMessage } from './driver-message';
 
 @Component({
   selector: 'app-server-failure',
-  imports: [DriverMessage],
+  imports: [DriverMessage, Spinner],
   template: `
     <app-driver-message
       heading="Could not reach the server"
@@ -12,8 +13,12 @@ import { DriverMessage } from './driver-message';
       <button
         type="button"
         class="button button-primary mt-6 sm:self-start"
+        [disabled]="retrying()"
         (click)="retried.emit()"
       >
+        @if (retrying()) {
+          <app-spinner />
+        }
         Try again
       </button>
     </app-driver-message>
@@ -21,5 +26,6 @@ import { DriverMessage } from './driver-message';
   host: { class: 'block' },
 })
 export class ServerFailure {
+  readonly retrying = input.required<boolean>();
   readonly retried = output();
 }
