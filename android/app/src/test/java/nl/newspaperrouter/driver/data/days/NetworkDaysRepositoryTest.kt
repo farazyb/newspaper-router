@@ -82,12 +82,12 @@ class NetworkDaysRepositoryTest {
     }
 
     @Test
-    fun `uploads the pdf as the body of the post`() = runTest {
-        server.enqueue(MockResponse.Builder().body("""{"district_code":"1315 900"}""").build())
+    fun `uploads the pdf as the body of the post and reads back the saved day`() = runTest {
+        server.enqueue(MockResponse.Builder().body(SAVED_DAY).build())
 
         val result = repository().upload(byteArrayOf(1, 2, 3))
 
-        assertEquals(UploadResult.UPLOADED, result)
+        assertEquals(UploadResult.Uploaded(savedDay), result)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/days", request.url.encodedPath)
@@ -99,42 +99,44 @@ class NetworkDaysRepositoryTest {
     fun `reports a file that is not a route list`() = runTest {
         server.enqueue(MockResponse.Builder().code(422).body(NOT_A_ROUTE_LIST).build())
 
-        assertEquals(UploadResult.NOT_A_ROUTE_LIST, repository().upload(byteArrayOf(1)))
+        assertEquals(UploadResult.NotARouteList, repository().upload(byteArrayOf(1)))
     }
 
     @Test
     fun `reports a district the server does not find`() = runTest {
         server.enqueue(MockResponse.Builder().code(422).body(errorAnswer("district_not_found")).build())
 
-        assertEquals(UploadResult.DISTRICT_NOT_FOUND, repository().upload(byteArrayOf(1)))
+        assertEquals(UploadResult.DistrictNotFound, repository().upload(byteArrayOf(1)))
     }
 
     @Test
     fun `reports that the server could not look up the addresses`() = runTest {
         server.enqueue(MockResponse.Builder().code(503).body(errorAnswer("address_lookup_unavailable")).build())
 
-        assertEquals(UploadResult.ADDRESSES_UNAVAILABLE, repository().upload(byteArrayOf(1)))
+        assertEquals(UploadResult.AddressesUnavailable, repository().upload(byteArrayOf(1)))
     }
 
     @Test
     fun `waits longer than the default ten seconds for the server to link the stops`() = runTest {
-        server.enqueue(MockResponse.Builder().headersDelay(SLOW_ANSWER_SECONDS, TimeUnit.SECONDS).build())
+        server.enqueue(
+            MockResponse.Builder().body(SAVED_DAY).headersDelay(SLOW_ANSWER_SECONDS, TimeUnit.SECONDS).build(),
+        )
 
-        assertEquals(UploadResult.UPLOADED, repository().upload(byteArrayOf(1)))
+        assertEquals(UploadResult.Uploaded(savedDay), repository().upload(byteArrayOf(1)))
     }
 
     @Test
     fun `reports another refusal as a failed upload`() = runTest {
         server.enqueue(MockResponse.Builder().code(422).body("""{"code":"validation_error"}""").build())
 
-        assertEquals(UploadResult.FAILED, repository().upload(byteArrayOf(1)))
+        assertEquals(UploadResult.Failed, repository().upload(byteArrayOf(1)))
     }
 
     @Test
     fun `reports a server error as a failed upload`() = runTest {
         server.enqueue(MockResponse.Builder().code(500).build())
 
-        assertEquals(UploadResult.FAILED, repository().upload(byteArrayOf(1)))
+        assertEquals(UploadResult.Failed, repository().upload(byteArrayOf(1)))
     }
 
     @Test
@@ -142,7 +144,7 @@ class NetworkDaysRepositoryTest {
         val repository = repository()
         server.close()
 
-        assertEquals(UploadResult.FAILED, repository.upload(byteArrayOf(1)))
+        assertEquals(UploadResult.Failed, repository.upload(byteArrayOf(1)))
     }
 
     private fun repository() =
@@ -151,6 +153,14 @@ class NetworkDaysRepositoryTest {
     private companion object {
         const val NOT_A_ROUTE_LIST = """{"status":422,"code":"not_a_route_list","detail":"x"}"""
         const val SLOW_ANSWER_SECONDS = 11L
+        const val SAVED_DAY =
+            """{"id":3,"driver_code":"D001","district_code":"9901 100","district_name":"Vouwwijk",
+            "delivery_date":"2026-12-22","mutations":[],"stops":[{"street":"VOUWPAD","number":"1",
+            "titles":[{"code":"TEL","count":null,"days":"ZA","name":"Jansma"}],"notes":[],"new_subscriber":false,
+            "delivery_point":{"bag_address_id":"0000200000000001","street":"Vouwpad","number":1,"letter":"",
+            "addition":"","postcode":"0123AB","city":"Voorbeeldstad","latitude":52.0,"longitude":5.0}}]}"""
+
+        val savedDay = vouwwijkEarlier
 
         fun errorAnswer(code: String) = """{"code":"$code","detail":"x"}"""
     }

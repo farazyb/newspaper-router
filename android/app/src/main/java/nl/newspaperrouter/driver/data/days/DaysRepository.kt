@@ -10,19 +10,19 @@ interface DaysRepository {
 }
 
 /** Outcome of uploading a route list PDF. */
-enum class UploadResult {
-    /** The server saved the day. */
-    UPLOADED,
+sealed interface UploadResult {
+    /** The server saved the [day] and answered with it. */
+    data class Uploaded(val day: Day) : UploadResult
 
     /** The server says the file is not a route list; nothing was saved. */
-    NOT_A_ROUTE_LIST,
+    data object NotARouteList : UploadResult
 
     /** The server finds no district by the route list's district name; nothing was saved. */
-    DISTRICT_NOT_FOUND,
+    data object DistrictNotFound : UploadResult
 
     /** The server could not reach the address register; nothing was saved. */
-    ADDRESSES_UNAVAILABLE,
+    data object AddressesUnavailable : UploadResult
 
     /** The upload failed: no connection, timeout or a server error. */
-    FAILED,
+    data object Failed : UploadResult
 }

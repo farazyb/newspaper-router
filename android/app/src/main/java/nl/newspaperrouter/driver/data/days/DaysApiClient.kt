@@ -91,9 +91,9 @@ private val REFUSALS = setOf(NOT_A_ROUTE_LIST, DISTRICT_NOT_FOUND, ADDRESS_LOOKU
 
 /** Upload result the server's refusal [code] stands for. */
 fun uploadResultOf(code: String) = when (code) {
-    DISTRICT_NOT_FOUND -> UploadResult.DISTRICT_NOT_FOUND
-    ADDRESS_LOOKUP_UNAVAILABLE -> UploadResult.ADDRESSES_UNAVAILABLE
-    else -> UploadResult.NOT_A_ROUTE_LIST
+    DISTRICT_NOT_FOUND -> UploadResult.DistrictNotFound
+    ADDRESS_LOOKUP_UNAVAILABLE -> UploadResult.AddressesUnavailable
+    else -> UploadResult.NotARouteList
 }
 
 internal fun toDeliveryPoint(answer: DeliveryPointAnswer) =

@@ -41,7 +41,7 @@ val almerePoortWithAddresses = almerePoort.copy(
 /** Serves [days] and answers each upload with the next of [uploadResults], remembering the uploaded files. */
 class FakeDaysRepository(
     private val days: List<Day>? = emptyList(),
-    private val uploadResults: MutableList<UploadResult> = mutableListOf(UploadResult.UPLOADED),
+    private val uploadResults: MutableList<UploadResult> = mutableListOf(UploadResult.Uploaded(almerePoort)),
 ) : DaysRepository {
     val uploads = mutableListOf<List<Byte>>()
     var fetches = 0

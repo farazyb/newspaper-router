@@ -14,6 +14,8 @@ import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
 import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.days.almerePoort
+import nl.newspaperrouter.driver.data.days.vouwwijk
+import nl.newspaperrouter.driver.data.days.vouwwijkEarlier
 import nl.newspaperrouter.driver.data.driver.DriverCode
 import nl.newspaperrouter.driver.data.driver.FakeDriverRepository
 import org.junit.After
@@ -23,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.FileNotFoundException
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -66,16 +69,34 @@ class DaysViewModelTest {
     }
 
     @Test
-    fun `uploading a file shows the loaded days afterwards`() = runTest(dispatcher) {
-        val repository = FakeDaysRepository(listOf(almerePoort))
+    fun `an upload opens the day the server answers with, without loading again`() = runTest(dispatcher) {
+        val repository = FakeDaysRepository(listOf(vouwwijk), mutableListOf(UploadResult.Uploaded(vouwwijkEarlier)))
         val viewModel = viewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
 
         viewModel.upload(file)
         advanceUntilIdle()
 
         assertEquals(listOf(listOf<Byte>(7, 8)), repository.uploads)
         assertEquals(UploadState.IDLE, viewModel.uiState.value.upload)
-        assertEquals(listOf(almerePoort), viewModel.uiState.value.days)
+        assertEquals(listOf(vouwwijk, vouwwijkEarlier), viewModel.uiState.value.days)
+        assertEquals(LocalDate.of(2026, 12, 22), viewModel.uiState.value.shownDate)
+        assertEquals(1, repository.fetches)
+    }
+
+    @Test
+    fun `a route list uploaded again replaces the one shown`() = runTest(dispatcher) {
+        val again = vouwwijk.copy(stops = vouwwijk.stops.take(1))
+        val repository = FakeDaysRepository(listOf(vouwwijk), mutableListOf(UploadResult.Uploaded(again)))
+        val viewModel = viewModel(repository)
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        viewModel.upload(file)
+        advanceUntilIdle()
+
+        assertEquals(listOf(again), viewModel.uiState.value.days)
     }
 
     @Test
@@ -105,7 +126,7 @@ class DaysViewModelTest {
 
     @Test
     fun `shows a file that is not a route list`() = runTest(dispatcher) {
-        val viewModel = viewModel(FakeDaysRepository(uploadResults = mutableListOf(UploadResult.NOT_A_ROUTE_LIST)))
+        val viewModel = viewModel(FakeDaysRepository(uploadResults = mutableListOf(UploadResult.NotARouteList)))
 
         viewModel.upload(file)
         advanceUntilIdle()
@@ -115,7 +136,7 @@ class DaysViewModelTest {
 
     @Test
     fun `try again after a failed upload sends the same file`() = runTest(dispatcher) {
-        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.FAILED, UploadResult.UPLOADED))
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.Failed, UploadResult.Uploaded(almerePoort)))
         val viewModel = viewModel(repository)
         viewModel.upload(file)
         advanceUntilIdle()
@@ -139,7 +160,7 @@ class DaysViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, repository.started)
-        repository.answer.complete(UploadResult.UPLOADED)
+        repository.answer.complete(UploadResult.Uploaded(almerePoort))
         advanceUntilIdle()
         assertEquals(2, repository.started)
     }
@@ -176,7 +197,7 @@ class DaysViewModelTest {
     fun `reset forgets the driver code, the days and a failed upload`() = runTest(dispatcher) {
         val repository = FakeDaysRepository(
             listOf(almerePoort),
-            mutableListOf(UploadResult.FAILED, UploadResult.UPLOADED),
+            mutableListOf(UploadResult.Failed, UploadResult.Uploaded(almerePoort)),
         )
         val viewModel = viewModel(repository)
         viewModel.upload(file)
@@ -196,7 +217,7 @@ class DaysViewModelTest {
 
         override suspend fun fetchDays() = if (fetches++ == 0) firstAnswer.await() else listOf(almerePoort)
 
-        override suspend fun upload(pdf: ByteArray) = UploadResult.UPLOADED
+        override suspend fun upload(pdf: ByteArray) = UploadResult.Uploaded(almerePoort)
     }
 
     private class HangingRepository : DaysRepository {

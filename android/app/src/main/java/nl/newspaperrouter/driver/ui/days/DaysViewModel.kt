@@ -114,20 +114,20 @@ class DaysViewModel(
                 }
                 val bytes = pdf()
                 lastPdf = bytes
-                val result = bytes?.let { repository.upload(it) } ?: UploadResult.NOT_A_ROUTE_LIST
+                val result = bytes?.let { repository.upload(it) } ?: UploadResult.NotARouteList
                 mutableUiState.update { it.copy(upload = result.toUploadState()) }
-                if (result == UploadResult.UPLOADED) load()
+                if (result is UploadResult.Uploaded) load()
             }
         }
     }
 }
 
 private fun UploadResult.toUploadState() = when (this) {
-    UploadResult.UPLOADED -> UploadState.IDLE
-    UploadResult.NOT_A_ROUTE_LIST -> UploadState.NOT_A_ROUTE_LIST
-    UploadResult.DISTRICT_NOT_FOUND -> UploadState.DISTRICT_NOT_FOUND
-    UploadResult.ADDRESSES_UNAVAILABLE -> UploadState.ADDRESSES_UNAVAILABLE
-    UploadResult.FAILED -> UploadState.FAILED
+    is UploadResult.Uploaded -> UploadState.IDLE
+    UploadResult.NotARouteList -> UploadState.NOT_A_ROUTE_LIST
+    UploadResult.DistrictNotFound -> UploadState.DISTRICT_NOT_FOUND
+    UploadResult.AddressesUnavailable -> UploadState.ADDRESSES_UNAVAILABLE
+    UploadResult.Failed -> UploadState.FAILED
 }
 
 private fun ((Uri) -> ByteArray?).orNull(file: Uri): ByteArray? = try {

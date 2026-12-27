@@ -19,6 +19,7 @@ import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
 import nl.newspaperrouter.driver.data.days.UploadResult
+import nl.newspaperrouter.driver.data.days.almerePoort
 import nl.newspaperrouter.driver.data.days.inkthaven
 import nl.newspaperrouter.driver.data.days.vouwwijk
 import nl.newspaperrouter.driver.data.driver.DriverCode
@@ -180,7 +181,7 @@ class DaysBarTest {
     @Test
     fun `spins inside try again while the failed file uploads again`() {
         val repository = SlowRepository(listOf(vouwwijk))
-        repository.answer.complete(UploadResult.FAILED)
+        repository.answer.complete(UploadResult.Failed)
         showScreen(repository).upload(file)
         composeRule.onNodeWithText(UPLOAD_FAILED).assertIsDisplayed()
         repository.answer = CompletableDeferred()
@@ -193,7 +194,7 @@ class DaysBarTest {
 
     @Test
     fun `says the file is not a route list`() {
-        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.NOT_A_ROUTE_LIST))
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.NotARouteList))
         showScreen(repository).upload(file)
 
         composeRule
@@ -204,7 +205,7 @@ class DaysBarTest {
 
     @Test
     fun `says the district was not found and offers no try again`() {
-        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.DISTRICT_NOT_FOUND))
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.DistrictNotFound))
         showScreen(repository).upload(file)
 
         composeRule
@@ -216,7 +217,7 @@ class DaysBarTest {
     @Test
     fun `says the addresses could not be looked up and try again sends the file again`() {
         val repository = FakeDaysRepository(
-            uploadResults = mutableListOf(UploadResult.ADDRESSES_UNAVAILABLE, UploadResult.UPLOADED),
+            uploadResults = mutableListOf(UploadResult.AddressesUnavailable, UploadResult.Uploaded(almerePoort)),
         )
         showScreen(repository).upload(file)
         composeRule
@@ -230,7 +231,7 @@ class DaysBarTest {
 
     @Test
     fun `after a failed upload the driver can still pick another file`() {
-        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.FAILED))
+        val repository = FakeDaysRepository(uploadResults = mutableListOf(UploadResult.Failed))
         showScreen(repository).upload(file)
 
         composeRule.onNodeWithContentDescription("Pick route list").performClick()
@@ -243,7 +244,7 @@ class DaysBarTest {
         val repository = object : DaysRepository {
             override suspend fun fetchDays(): List<Day>? = null
 
-            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.FAILED
+            override suspend fun upload(pdf: ByteArray): UploadResult = UploadResult.Failed
         }
         showScreen(repository).upload(file)
 

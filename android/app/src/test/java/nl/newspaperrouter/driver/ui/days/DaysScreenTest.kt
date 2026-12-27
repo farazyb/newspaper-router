@@ -1,18 +1,22 @@
 package nl.newspaperrouter.driver.ui.days
 
+import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import kotlinx.coroutines.Dispatchers
 import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.DaysRepository
 import nl.newspaperrouter.driver.data.days.FakeDaysRepository
+import nl.newspaperrouter.driver.data.days.UploadResult
 import nl.newspaperrouter.driver.data.days.inkthaven
 import nl.newspaperrouter.driver.data.days.vouwwijk
 import nl.newspaperrouter.driver.data.days.vouwwijkEarlier
@@ -158,11 +162,26 @@ class DaysScreenTest {
         composeRule.onAllNodesWithText("Mutations").assertCountEquals(0)
     }
 
+    @Test
+    @Config(qualifiers = "w360dp-h760dp")
+    fun `opens the uploaded day from its top`() {
+        val long = vouwwijk.copy(stops = List(30) { vouwwijk.stops[0].copy(number = "${it + 1}") })
+        val viewModel =
+            showScreen(FakeDaysRepository(listOf(long), mutableListOf(UploadResult.Uploaded(vouwwijkEarlier))))
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+
+        viewModel.upload(Uri.parse("content://shared/wijk-900.pdf"))
+
+        composeRule.onNodeWithText("Tuesday 22 December").assertIsDisplayed()
+    }
+
     private val checked = mutableListOf<List<CheckedStop>>()
 
-    private fun showScreen(days: List<Day>) = showScreen(FakeDaysRepository(days))
+    private fun showScreen(days: List<Day>) {
+        showScreen(FakeDaysRepository(days))
+    }
 
-    private fun showScreen(repository: DaysRepository) {
+    private fun showScreen(repository: DaysRepository): DaysViewModel {
         val viewModel = DaysViewModel(
             repository,
             FakeDriverRepository(DriverCode("D001")),
@@ -172,5 +191,6 @@ class DaysScreenTest {
         composeRule.setContent {
             DriverTheme { DaysScreen(viewModel, onPick = {}, onCheck = { checked += it }) }
         }
+        return viewModel
     }
 }
