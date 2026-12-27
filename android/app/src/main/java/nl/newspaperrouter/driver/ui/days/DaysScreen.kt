@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nl.newspaperrouter.driver.R
+import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.data.days.Day
 import nl.newspaperrouter.driver.data.days.Stop
 import nl.newspaperrouter.driver.data.days.Title
@@ -50,7 +51,7 @@ fun DaysScreen(
     viewModel: DaysViewModel,
     onPick: () -> Unit,
     listState: LazyListState = rememberLazyListState(),
-    onCheck: (Day, Stop) -> Unit = { _, _ -> },
+    onCheck: (List<CheckedStop>) -> Unit = {},
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,7 +72,7 @@ fun DaysScreen(
             LoadState.LOADED -> Unit
         }
         if (uiState.load == LoadState.LOADED || uiState.days.isNotEmpty()) {
-            DaysList(uiState, listState, onCheck, Modifier.weight(1f))
+            DaysList(uiState, listState, { day, stop -> onCheck(listOf(CheckedStop(day.id, stop.street, stop.number, stop.titles.map { it.code }))) }, Modifier.weight(1f))
         }
         uiState.checkNotice?.let { Text(stringResource(it.words()), color = colors.mute) }
         UploadNotice(uiState.upload)

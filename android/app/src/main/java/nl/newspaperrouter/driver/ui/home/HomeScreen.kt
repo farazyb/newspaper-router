@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import nl.newspaperrouter.driver.data.address.CheckedStop
 import nl.newspaperrouter.driver.ui.address.AddressOutcome
 import nl.newspaperrouter.driver.ui.address.AddressScreen
 import nl.newspaperrouter.driver.ui.address.AddressViewModel
@@ -36,9 +35,9 @@ fun HomeScreen(
         }
     }
     if (address == null) {
-        DaysScreen(daysViewModel, onPick, listState) { day, stop ->
+        DaysScreen(daysViewModel, onPick, listState) { stops ->
             daysViewModel.showCheckNotice(null)
-            addressViewModel.open(CheckedStop(day.id, stop.street, stop.number, stop.titles.map { it.code }))
+            addressViewModel.open(stops.first())
         }
     } else {
         AddressScreen(addressViewModel) { outcome ->

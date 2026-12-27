@@ -62,6 +62,9 @@ class DaysViewModel(
         }
     }
 
+    /** Uploads the file the picker gave. */
+    fun uploadPicked(file: Uri) = upload(file)
+
     /** Forgets everything of the driver that was joined, so the next driver on this phone starts clean. */
     fun reset() {
         viewModelScope.coroutineContext.cancelChildren()
